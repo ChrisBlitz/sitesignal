@@ -335,7 +335,7 @@ Each notes when it is built.
 
 - One lead per business per physical location. Permits for the same business at the same location are grouped under
   it. Other locations, and distinct businesses in one building, are separate leads. The guarantee counts leads,
-  never permits. (Grouping built in M8; counting is M9.)
+  never permits. (Built: grouping in M8, one qualification per lead in M9.)
   - The database refuses a duplicate on every write path. "Suite", "Ste", "Unit" and "#" read the same, as do
     standard street abbreviations and legal endings such as LLC. Different suites or floors are different locations.
     An address with no unit counts as the same location as one in that building with a unit. (Built; the last point
@@ -355,6 +355,19 @@ Each notes when it is built.
 - Phone and email each have their own state and confirmation. Each optional detail shows its source; the opening
   window is always an estimate. These two differ from the design PDF. (Built.)
 - A saved draft can't be discarded, and one permit can't produce two leads. (Built.)
+- A qualified lead is locked. Reopening it needs a reason, returns it to In research, and it must be qualified
+  again. (Built.)
+- A correction to a qualified lead's permit that leaves any of the nine unmet returns the lead to In research, with
+  the reason recorded. (Built.)
+- Early Watch, Not relevant and incorrect leads still block a second lead for the same business and location.
+  Reopen the old one instead. (Built.)
+- An admin can undo "incorrect" with a reason while the lead has never been delivered to a company. Once delivered
+  it is final. (Marking and undoing built in M9; **M11 must refuse the undo for a delivered lead**, and must never
+  assign a lead marked incorrect.)
+- Early Watch needs a waiting reason and a date to check again. The estimated opening is optional and labelled an
+  estimate. No business name is needed. Not relevant needs a reason. (Built.)
+- A later permit for the same business and location can be added to a qualified or Early Watch lead, and takes its
+  status. The lead keeps its number and date. (Built.)
 
 ## Permits
 
