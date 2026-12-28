@@ -1,6 +1,6 @@
 # M10 plan: companies, onboarding and settings
 
-Status: **awaiting approval. Nothing here is built.**
+Status: **approved with all seven recommendations, and built. Awaiting approval to close.**
 
 ## Goal
 

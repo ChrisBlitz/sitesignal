@@ -325,8 +325,8 @@ Each notes when it is built.
 - M1 to M8 are complete.
 - **M9 (qualification, Early Watch, mark incorrect) is complete.** The owner approved closing it on December 28,
   2026, after an audit and its fixes (commits `dae01de`, `95bca50`, `e850f70`, `adc5fe9`).
-- M10 (companies, onboarding, settings) is planned in `docs/m10-plan.md` and **not started**. It needs the
-  owner's approval.
+- M10 (companies, onboarding, settings) is built, following `docs/m10-plan.md`, and **awaits the owner's approval to
+  close**. M11 is not started.
 
 ## Known limitations carried forward from M9
 
@@ -402,9 +402,10 @@ Each notes when it is built.
 - **Signed-in admins**, through the app or the API: they can change leads only through the database functions.
   The nine requirements, duplicate rule, lead locking and history apply.
 - **The server key** (`SUPABASE_SECRET_KEY`): can't write `leads`, `lead_permits`, `lead_contacts`, `early_watch`
-  or the history tables. It is still powerful. It can create an admin and then act as that account, add permits and
-  edit permit facts, change a permit's research status where no lead stands in the way, and manage companies and
-  accounts. Treat it as full control of the business data.
+  or the history tables. Nor can it block or unblock a company, or write the block history. It is still powerful.
+  It can create an admin and then act as that account, add permits and edit permit facts, change a permit's research
+  status where no lead stands in the way, and manage companies and accounts. Treat it as full control of the
+  business data.
 - **The database owner** (hosting dashboard, direct database password): can switch off or bypass any protection
   and rewrite history. Nothing in the app can prevent this.
 
@@ -412,6 +413,7 @@ Each notes when it is built.
 
 - In the database, at assignment time: the lead is qualified and not marked incorrect, its county is live, no
   duplicate lead conflicts with it, at most three companies hold it, and no company gets it twice.
+- Never assign to a blocked company, or one that hasn't finished onboarding.
 - Refuse undoing "incorrect" once a lead has been delivered.
 - Keep a snapshot of each lead exactly as delivered to each company.
 - Count leads, not permits, and leave incorrect leads out of the guarantee.
@@ -434,7 +436,25 @@ Each notes when it is built.
 
 - Registration takes the email only. Name, company and password are set after the address is confirmed. (Built.)
 - A manual company status change can only block service, never override subscription or eligibility rules, and
-  records who, when and why. (M10)
+  records who, when and why. (Built in M10: admins can only block and unblock. **M11 and M15 must hold back leads
+  and reports from a blocked company.**)
+
+## Companies (approved and built December 28, 2026)
+
+- After account setup a company onboards: at least one covered county, or a waitlist entry, and at least one
+  specialty. Website, phone and employee count (1–5, 6–15, 16–30, 31 or more) are optional. Size blocks nobody.
+  Existing accounts without these are sent to onboarding at their next visit.
+- A county that isn't covered can only be waited for. It is never a service area.
+- Status is worked out, not stored: Blocked, Setup incomplete, Waitlist, No subscription. M17 adds the
+  subscription states.
+- Customers own their profile, areas and specialties. A blocked customer can sign in and change settings, and sees
+  that the account is on hold without the reason.
+- Account settings (name, report emails) is M16.
+
+**Not decided. Ask the owner before M18:**
+
+- Can a customer narrow areas or specialties in the middle of a period and still get the guarantee refund?
+- Does a period in which an admin blocked a paying customer qualify for a refund?
 
 ## Open business risk: lead supply (recorded December 28, 2026)
 
