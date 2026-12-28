@@ -1,0 +1,998 @@
+
+# SPEC.md — Commercial Cleaning Lead Intelligence
+
+**Version:** 1.0  
+**Status:** Pre-validation / MVP specification  
+**Product:** Permit-based commercial cleaning lead generation  
+**Initial market:** Loudoun County, Virginia
+
+---
+
+# 1. Product Overview
+
+## 1.1 Elevator Pitch
+
+A B2B lead intelligence platform that helps small commercial cleaning companies discover businesses opening or remodeling commercial spaces.
+
+The platform uses public building permit records to identify commercial projects, researches the businesses associated with those projects, verifies business contact information, and delivers qualified sales prospects to local cleaning companies.
+
+Customers receive two email reports per month containing relevant businesses they can contact about potential cleaning contracts.
+
+## 1.2 Problem
+
+Small commercial cleaning companies frequently rely on:
+- Referrals.
+- Networking.
+- Existing relationships.
+- Random cold calling.
+- Manual internet research.
+
+Many smaller operators lack dedicated sales teams and don't have the time to monitor building permits, identify incoming businesses, and research their contact information.
+
+Consequently, they may miss opportunities to approach businesses before or around the time they establish operations in a new space.
+
+## 1.3 Solution
+
+Transform public building permits into researched business prospects.
+
+The platform:
+
+1. Collects commercial building permit records.
+2. Identifies relevant projects.
+3. Researches the actual business associated with each project.
+4. Finds a working business contact.
+5. Explains why the business may need commercial cleaning.
+6. Matches the opportunity to appropriate cleaning companies.
+7. Delivers qualified prospects through email and a customer dashboard.
+
+The platform sells researched opportunities, not raw permit data.
+
+## 1.4 Core Value Proposition
+
+**Better-targeted sales prospects instead of randomly cold-calling offices.**
+
+Secondary benefit: Saving owners time on prospect research.
+
+Early access to businesses is a potential advantage, not a guaranteed benefit.
+
+The platform must never claim that a business is actively looking for cleaning services unless that information has been independently verified.
+
+---
+
+# 2. Target Customer
+
+## 2.1 Primary Customer
+
+Commercial cleaning companies that:
+
+- Have approximately 5–20 employees.
+- Clean commercial offices and/or medical spaces.
+- Serve Loudoun County, Virginia.
+- Have an owner who personally handles sales.
+- Want additional recurring commercial cleaning contracts.
+
+## 2.2 Excluded Customers
+
+Do not initially target:
+
+- Residential cleaning companies.
+- Solo cleaning operators.
+- Large commercial cleaning companies with dedicated sales departments.
+- Companies that do not serve the geographic area of the prospect.
+
+## 2.3 Customer Roles
+
+### Company Owner
+
+The primary customer.
+
+Can:
+- Register and manage an account.
+- Configure service areas.
+- Select cleaning specialties.
+- View assigned prospects.
+- Download and view reports.
+- Track outreach outcomes.
+- Manage subscription and billing.
+
+### Platform Administrator
+
+The internal operator.
+
+Can:
+- Import permits.
+- Research businesses.
+- Create and qualify leads.
+- Verify contacts.
+- Match prospects to customers.
+- Generate reports.
+- Send reports.
+- Monitor customer accounts.
+- Manage billing credits.
+
+---
+
+# 3. Technology Stack
+
+Use the following stack throughout the MVP.
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js App Router |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| Components | shadcn/ui |
+| Icons | Lucide React |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| Security | Supabase RLS |
+| Payments | Stripe |
+| Email | Resend |
+| Validation | Zod |
+| Forms | React Hook Form |
+| Unit testing | Vitest |
+| E2E testing | Playwright |
+| Hosting | Vercel |
+| Package manager | pnpm |
+
+Use stable, compatible versions.
+
+Do not introduce alternative frameworks or unnecessary services.
+
+---
+
+# 4. Product Features
+
+## 4.1 Authentication
+
+Customers must be able to:
+
+- Register.
+- Log in.
+- Log out.
+- Reset passwords.
+- Manage account information.
+
+Use Supabase Auth.
+
+Every customer must belong to an organization.
+
+## 4.2 Organization Setup
+
+During onboarding, collect:
+
+- Company name.
+- Company website.
+- Business phone.
+- Approximate employee count.
+- Geographic service areas.
+- Cleaning specialties.
+
+Initial cleaning specialties:
+
+- General office cleaning.
+- Medical office cleaning.
+
+Initial geographic coverage:
+
+- Loudoun County, Virginia.
+
+Fairfax County must not be automatically enabled.
+
+Customers may select additional service areas only when those areas are supported by the platform.
+
+## 4.3 Permit Intake
+
+Administrators need a way to add public building permit records.
+
+Initial methods:
+
+- Manual permit entry.
+- CSV import.
+
+Do not assume automated access to county permit databases is available or permitted.
+
+Each permit must contain:
+
+- Permit number.
+- Issuing authority.
+- Issue date.
+- Property address.
+- County.
+- Project description.
+- Project type.
+- Original source URL.
+- Import date.
+
+Prevent duplicate permit records using the issuing authority and permit number.
+
+## 4.4 Lead Research
+
+Administrators research each relevant permit to identify the actual business associated with the commercial project.
+
+Each researched lead must contain:
+
+### Mandatory Information
+
+| Field | Requirement |
+|---|---|
+| Business name | Required |
+| Property address | Required |
+| Project type | Required |
+| Business type | Required |
+| Permit issue date | Required |
+| Working business phone or email | At least one |
+| Contact role | Required |
+| Cleaning opportunity rationale | Required |
+| Source permit number | Required |
+
+The contact role identifies who the customer should ask for.
+
+Examples:
+- Office manager.
+- Practice manager.
+- Property manager.
+- Business owner.
+
+### Optional Information
+
+Include when available:
+
+- Named decision-maker.
+- Direct business email.
+- Square footage.
+- Project cost.
+- Estimated opening window.
+- Builder contact.
+- Property manager contact.
+
+Missing optional information must display as "Not found."
+
+Estimated opening dates must always be labeled as estimates.
+
+Never invent missing information.
+
+## 4.5 Lead Qualification
+
+Every lead must have one of three statuses:
+
+### Early Watch
+
+The permit is potentially relevant, but the actual business has not been sufficiently identified or verified.
+
+Early Watch records are not qualified leads.
+
+### Qualified
+
+All mandatory information is present and the administrator has approved the lead.
+
+Only qualified leads can be distributed to customers.
+
+### Disqualified
+
+The project is irrelevant, residential, outside the supported market, or otherwise unsuitable.
+
+Disqualified leads cannot be distributed.
+
+### Qualification Rules
+
+A lead cannot be marked qualified without:
+
+1. Identified business.
+2. Property address.
+3. Business type.
+4. Project type.
+5. Permit issue date.
+6. At least one working business phone or email.
+7. Contact role.
+8. Cleaning rationale.
+9. Source permit number.
+
+Human approval is mandatory.
+
+## 4.6 Customer Matching
+
+Match qualified leads to eligible cleaning companies.
+
+Matching criteria:
+
+1. Geographic service area.
+2. Cleaning specialty.
+3. Active customer eligibility.
+
+Examples:
+
+- Medical office lead → Medical cleaning companies.
+- General office lead → Office cleaning companies.
+
+### Distribution Limit
+
+Each qualified lead may be distributed to a maximum of three distinct cleaning companies.
+
+Additional rules:
+
+- A company cannot receive the same lead twice.
+- A company cannot receive a lead outside its service area.
+- A company must have an applicable cleaning specialty.
+- The distribution limit must be enforced by the database or secure server-side transaction.
+- Concurrent assignments must not exceed the limit.
+
+Lead distribution is limited, not exclusive.
+
+Do not implement exclusive lead pricing in version 1.
+
+## 4.7 Email Reports
+
+Customers receive two reports per month.
+
+Target delivery: Approximately five researched leads per report, subject to availability.
+
+The monthly target is approximately ten leads.
+
+Each report should include:
+
+- Business name.
+- Business type.
+- Property address.
+- Project type.
+- Permit issue date.
+- Permit number.
+- Working business contact.
+- Contact role.
+- Cleaning opportunity rationale.
+- Optional enrichment information.
+
+Reports should be professional, concise, and easy to scan.
+
+Each report must clearly state that the businesses are potential opportunities and are not confirmed to be seeking cleaning services.
+
+Use Resend for delivery.
+
+Record:
+- Report creation date.
+- Reporting period.
+- Number of qualified leads.
+- Delivery status.
+- Delivery timestamp.
+- Associated customer.
+
+## 4.8 Customer Dashboard
+
+The customer dashboard should provide:
+
+### Overview
+
+Display:
+- Total qualified leads received this month.
+- Monthly lead guarantee status.
+- Recent reports.
+- Recent lead activity.
+- Subscription status.
+
+### Leads
+
+Customers can:
+- View all assigned leads.
+- Search by business name.
+- Filter by business type.
+- Filter by project type.
+- Filter by status.
+- View contact information.
+- Open the original permit source.
+
+### Reports
+
+Customers can:
+- View previous reports.
+- View report details.
+- Download reports.
+- See monthly lead counts.
+
+### Account Settings
+
+Customers can:
+- Update company information.
+- Update service areas.
+- Update cleaning specialties.
+- Manage account preferences.
+
+### Billing
+
+Customers can:
+- View their subscription.
+- View billing history.
+- Update payment methods.
+- Cancel their subscription.
+- View applied credits.
+
+Use Stripe's customer billing portal where appropriate.
+
+## 4.9 Lead Activity Tracking
+
+Customers should be able to track what happens after contacting a prospect.
+
+Available statuses:
+
+- Not contacted.
+- Contacted.
+- Responded.
+- Interested.
+- Quote requested.
+- Won.
+- Lost.
+- Not a fit.
+
+Customers can add notes.
+
+Dashboard metrics:
+
+- Leads received.
+- Leads contacted.
+- Responses.
+- Interested prospects.
+- Quotes requested.
+- Contracts won.
+- Contracts lost.
+
+Do not automatically assume a lead generated a contract.
+
+Only customer-confirmed outcomes count as wins.
+
+## 4.10 Monthly Lead Guarantee
+
+The service promises at least six qualified leads per customer per billing month.
+
+Ten is the target, not the guarantee.
+
+| Qualified leads delivered | Billing result |
+|---|---|
+| 6–10+ | Normal monthly price |
+| 0–5 | Full monthly credit |
+
+The credit must equal the subscription amount charged for the affected billing period.
+
+If the period has already been paid, issue the appropriate Stripe refund or customer credit so the affected month is effectively free.
+
+If the period has not yet been paid, apply the credit before charging.
+
+Prevent duplicate credits.
+
+Additional rules:
+
+- Only qualified leads count.
+- Early Watch records do not count.
+- Disqualified records do not count.
+- Missing leads do not carry forward.
+- Never pad reports with weak leads.
+- Do not automatically expand geographic coverage.
+
+The guarantee is based on qualified leads delivered to each individual customer, not the total number of permits collected.
+
+## 4.11 Geographic Expansion
+
+Initial market: Loudoun County, Virginia.
+
+Before launch, manually research two historical full-month Loudoun permit reports.
+
+Decision rules:
+
+- Both months produce at least six qualified leads: launch in Loudoun only.
+- Either month falls below six: investigate adding Fairfax.
+- Fairfax may only be included for customers who serve Fairfax.
+- If both counties together cannot support six qualified leads, reconsider the customer segment or stop.
+
+After launch, two consecutive months below six qualified leads also trigger a geographic or customer-segment review.
+
+---
+
+# 5. Pricing and Subscriptions
+
+## 5.1 Initial Pricing
+
+| Item | Price |
+|---|---:|
+| First month | $99 |
+| Subsequent months | $150/month |
+| Reports | 2/month |
+| Target leads | Approximately 10/month |
+| Minimum guarantee | 6/month |
+| Maximum companies per lead | 3 |
+
+No long-term commitment.
+
+## 5.2 Stripe
+
+Use Stripe for:
+
+- Checkout.
+- Recurring subscriptions.
+- Introductory billing.
+- Payment method management.
+- Subscription cancellation.
+- Webhooks.
+- Refunds and credits.
+- Billing history.
+
+The first subscription period costs $99.
+
+Subsequent monthly periods cost $150.
+
+Implement the introductory pricing using an appropriate Stripe subscription schedule or equivalent supported billing mechanism.
+
+Stripe webhooks are authoritative for subscription and payment status.
+
+Never trust frontend payment status.
+
+Use Stripe test mode during development.
+
+## 5.3 Future Pricing
+
+Potential premium offering:
+
+Exclusive leads at $199+/month.
+
+This is not part of the MVP.
+
+Do not build multiple pricing tiers without approval.
+
+---
+
+# 6. User Flows
+
+## Flow A: Customer Registration
+
+1. Customer visits the marketing website.
+2. Reviews the product and pricing.
+3. Creates an account.
+4. Enters company information.
+5. Selects service areas.
+6. Selects cleaning specialties.
+7. Completes onboarding.
+8. Proceeds to subscription checkout.
+9. Completes Stripe Checkout.
+10. Returns to the customer dashboard.
+
+## Flow B: Permit Research
+
+1. Administrator imports a permit or manually creates one.
+2. Opens the permit record.
+3. Reviews project details.
+4. Identifies the associated business.
+5. Researches a working business contact.
+6. Adds the cleaning rationale.
+7. Adds optional enrichment.
+8. Reviews mandatory fields.
+9. Marks the lead qualified, early watch, or disqualified.
+
+## Flow C: Lead Distribution
+
+1. Administrator opens the qualified leads queue.
+2. Selects a qualified lead.
+3. System finds eligible companies.
+4. Matching considers service area and cleaning specialty.
+5. System excludes companies that already received the lead.
+6. System checks the three-company limit.
+7. Administrator confirms assignment.
+8. Assignments are saved.
+
+## Flow D: Report Generation
+
+1. Administrator selects a reporting period.
+2. System retrieves assigned qualified leads.
+3. System calculates each customer's monthly lead count.
+4. System checks for duplicate assignments.
+5. System determines guarantee eligibility.
+6. Report is generated.
+7. Administrator reviews the report.
+8. Administrator sends the report.
+9. Delivery status is recorded.
+
+## Flow E: Monthly Credit
+
+1. System calculates the number of qualified leads delivered during the billing period.
+2. If the customer received six or more, normal billing applies.
+3. If fewer than six were delivered, a full credit is created.
+4. Stripe refund or customer credit is applied as appropriate.
+5. Credit status is recorded.
+6. Customer sees the credit in their billing dashboard.
+
+## Flow F: Lead Tracking
+
+1. Customer opens a lead.
+2. Reviews business and permit information.
+3. Contacts the business independently.
+4. Updates the lead status.
+5. Adds optional notes.
+6. Dashboard metrics update.
+
+## Flow G: Subscription Management
+
+1. Customer opens billing settings.
+2. Views subscription details.
+3. Opens Stripe's billing portal.
+4. Updates payment details or cancels.
+5. Stripe sends webhook updates.
+6. Application synchronizes subscription status.
+
+---
+
+# 7. Database Schema
+
+Use Supabase PostgreSQL.
+
+All primary keys should use UUIDs.
+
+Use foreign keys, timestamps, constraints, and indexes appropriately.
+
+## 7.1 profiles
+
+User account information.
+
+- id UUID PRIMARY KEY REFERENCES auth.users
+- full_name TEXT
+- email TEXT
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+## 7.2 organizations
+
+Cleaning company information.
+
+- id UUID PRIMARY KEY
+- name TEXT NOT NULL
+- company_size INTEGER
+- website TEXT
+- phone TEXT
+- status TEXT
+- stripe_customer_id TEXT UNIQUE
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+## 7.3 organization_members
+
+Connects profiles to organizations.
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- user_id UUID REFERENCES profiles
+- role TEXT
+- created_at TIMESTAMPTZ
+
+Unique constraint on `(organization_id, user_id)`.
+
+Initial roles:
+- owner
+- member
+
+## 7.4 organization_service_areas
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- county TEXT NOT NULL
+- state TEXT NOT NULL
+- created_at TIMESTAMPTZ
+
+## 7.5 organization_specialties
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- specialty TEXT NOT NULL
+- created_at TIMESTAMPTZ
+
+Initial values:
+- general_office
+- medical_office
+
+## 7.6 permits
+
+- id UUID PRIMARY KEY
+- permit_number TEXT NOT NULL
+- issuing_authority TEXT NOT NULL
+- issue_date DATE
+- property_address TEXT
+- county TEXT
+- project_description TEXT
+- project_type TEXT
+- source_url TEXT
+- imported_at TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+
+Unique constraint on `(issuing_authority, permit_number)`.
+
+## 7.7 leads
+
+- id UUID PRIMARY KEY
+- permit_id UUID REFERENCES permits
+- business_name TEXT
+- property_address TEXT
+- business_type TEXT
+- project_type TEXT
+- permit_issue_date DATE
+- contact_role TEXT
+- cleaning_rationale TEXT
+- estimated_opening_window TEXT
+- square_footage INTEGER
+- project_cost NUMERIC
+- builder_contact TEXT
+- property_manager_contact TEXT
+- status TEXT
+- qualified_at TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+Statuses:
+- early_watch
+- qualified
+- disqualified
+
+A qualified lead must reference a valid permit.
+
+## 7.8 lead_contacts
+
+- id UUID PRIMARY KEY
+- lead_id UUID REFERENCES leads
+- contact_name TEXT
+- job_title TEXT
+- phone TEXT
+- email TEXT
+- contact_type TEXT
+- verification_status TEXT
+- verified_at TIMESTAMPTZ
+- source_url TEXT
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+Verification statuses:
+- unverified
+- verified
+- invalid
+
+A lead must have at least one verified working business phone or email before qualification.
+
+## 7.9 reports
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- period_start DATE
+- period_end DATE
+- batch_number INTEGER
+- qualified_lead_count INTEGER
+- status TEXT
+- sent_at TIMESTAMPTZ
+- delivery_status TEXT
+- created_at TIMESTAMPTZ
+
+## 7.10 lead_assignments
+
+- id UUID PRIMARY KEY
+- lead_id UUID REFERENCES leads
+- organization_id UUID REFERENCES organizations
+- report_id UUID REFERENCES reports
+- assigned_at TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+
+Unique constraint on `(lead_id, organization_id)`.
+
+Maximum three distinct organizations per lead.
+
+Enforce the maximum through a transaction-safe database function or equivalent secure server-side operation.
+
+## 7.11 lead_activity
+
+- id UUID PRIMARY KEY
+- lead_assignment_id UUID REFERENCES lead_assignments
+- status TEXT
+- notes TEXT
+- updated_by UUID REFERENCES profiles
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+Each customer must only access activity associated with their own organization.
+
+## 7.12 subscriptions
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- stripe_subscription_id TEXT UNIQUE
+- plan_name TEXT
+- status TEXT
+- monthly_price NUMERIC
+- current_period_start TIMESTAMPTZ
+- current_period_end TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+## 7.13 billing_credits
+
+- id UUID PRIMARY KEY
+- organization_id UUID REFERENCES organizations
+- report_period_start DATE
+- report_period_end DATE
+- qualified_lead_count INTEGER
+- credit_amount NUMERIC
+- stripe_credit_reference TEXT
+- reason TEXT
+- status TEXT
+- created_at TIMESTAMPTZ
+
+Enforce one guarantee credit per organization per billing period.
+
+## 7.14 webhook_events
+
+- id UUID PRIMARY KEY
+- stripe_event_id TEXT UNIQUE NOT NULL
+- event_type TEXT NOT NULL
+- processing_status TEXT
+- processed_at TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+
+Use this table for Stripe webhook idempotency.
+
+---
+
+# 8. Database Security
+
+Enable Row Level Security on all customer-accessible tables.
+
+### Administrator
+
+Can:
+- Manage permits.
+- Manage leads.
+- Manage contacts.
+- Qualify leads.
+- Assign leads.
+- Generate reports.
+- Manage customers.
+- Review billing.
+
+### Customer
+
+Can:
+- View their organization.
+- View their assigned leads.
+- View their reports.
+- Update their lead activity.
+- Manage permitted organization information.
+- View their own billing records.
+
+Customers must never access another organization's private information.
+
+Never expose Supabase service-role credentials to the browser.
+
+Use secure server-side operations for administrative actions.
+
+Do not trust client-provided organization IDs without membership verification.
+
+---
+
+# 9. Interface and Pages
+
+## Public Website
+
+- Landing page.
+- How it works.
+- Pricing.
+- FAQ.
+- Sign in.
+- Registration.
+
+## Customer Application
+
+- Dashboard.
+- Leads.
+- Lead details.
+- Reports.
+- Report details.
+- Company settings.
+- Service areas.
+- Cleaning specialties.
+- Billing.
+
+## Administrator Application
+
+- Admin overview.
+- Permit database.
+- Permit details.
+- Lead research.
+- Lead qualification queue.
+- Early Watch queue.
+- Qualified leads.
+- Customer matching.
+- Assignment management.
+- Report generation.
+- Customer management.
+- Billing and credits.
+
+---
+
+# 10. MVP Scope
+
+## Included
+
+- Customer registration and authentication.
+- Organization setup.
+- Service areas and specialties.
+- Manual permit entry.
+- CSV import.
+- Lead research.
+- Contact verification.
+- Lead qualification.
+- Early Watch classification.
+- Customer matching.
+- Three-company distribution limit.
+- Administrator dashboard.
+- Customer dashboard.
+- Email reports.
+- Lead activity tracking.
+- Stripe subscriptions.
+- Monthly lead guarantee.
+- Billing credits.
+
+## Explicitly Excluded
+
+- Automated permit scraping.
+- Automated cold calling.
+- Automated sales emails.
+- AI-generated unverified leads.
+- CRM integrations.
+- Mobile applications.
+- Exclusive lead pricing.
+- Advanced analytics.
+- Referral programs.
+- Automatic geographic expansion.
+
+---
+
+# 11. Success Metrics
+
+## Initial Validation
+
+- Research two historical full-month Loudoun permit reports.
+- Achieve at least six qualified leads per month.
+- Approach 20 cleaning companies.
+- Obtain three paying customers at $99 introductory pricing.
+
+## Business Metrics
+
+- Monthly recurring revenue.
+- Paying customers.
+- Customer retention.
+- Customer acquisition cost.
+- Monthly subscription cancellations.
+- Average revenue per customer.
+
+## Lead Quality Metrics
+
+- Qualified leads delivered.
+- Contact verification rate.
+- Business identification rate.
+- Lead relevance.
+- Duplicate rate.
+- Guarantee credit frequency.
+
+## Customer Outcome Metrics
+
+- Leads contacted.
+- Responses.
+- Interested businesses.
+- Quotes requested.
+- Contracts won.
+- Time to contract.
+
+---
+
+# 12. Product Principles
+
+1. Quality beats quantity.
+2. Never fabricate information.
+3. Never distribute incomplete leads as qualified.
+4. Never promise that a business needs cleaning.
+5. Never distribute one lead to more than three companies.
+6. Never distribute outside a customer's service area.
+7. Human approval is mandatory.
+8. Never pad reports to meet the lead guarantee.
+9. Never automatically expand geographic coverage.
+10. Build only what supports research, qualification, delivery, and retention.
+
+**The initial product is a focused lead intelligence service, not a general-purpose CRM or sales automation platform.**

@@ -1,0 +1,314 @@
+# SiteSignal: build handoff
+
+Read this whole file before writing code. Then look through `design/` and reply with a short plan and any questions. Don't build everything in one pass: follow the build order in section 11 and stop after each step so I can check it.
+
+## 1. What this is
+
+SiteSignal sells small commercial cleaning companies a list of businesses that are likely to need a cleaner soon. We find them in public building permits, research each one by hand, and send customers two reports a month.
+
+- First market: Loudoun County, Virginia. More counties later.
+- Customers: small commercial cleaning companies (general office and medical office cleaning).
+- There are two apps: a customer app, and an internal admin app for research, matching and sending reports.
+- "SiteSignal" is a temporary name. Do not use "Permitline" anywhere. Keep the name in one constant (`lib/brand.ts`) and read it from there on every screen, page title and email.
+
+## 2. What exists today
+
+A clickable design prototype. No backend, no database, no real data. Nothing in it saves.
+
+Files in `design/`:
+
+| File | What it is |
+|---|---|
+| `Main.dc.html` | Customer app: every screen, plus the sample data and logic at the bottom |
+| `Admin.dc.html` | Admin app: same structure |
+| `kit.css` | Design tokens, component styles and responsive rules |
+| `System.dc.html` | Color, type and component reference |
+| `Brand.dc.html` | Logo and product name |
+
+These files use a design tool's own template format (`sc-if`, `sc-for`, `{{ }}`), so they won't run in a browser by themselves. Use them as the reference for layout, wording, styles and rules. Rebuild the screens as real components. Do not copy the template syntax into the app.
+
+If the design and this file disagree, this file wins. Tell me about the conflict.
+
+## 3. Rules that must not change
+
+These are decided. Enforce them on the server and in the database, not only in the interface.
+
+### Pricing
+- First month: $99. Every month after: $150.
+
+### Six-lead guarantee
+- Each customer is guaranteed **six qualified leads per monthly billing period**.
+- Ten a month is our target. It is **not guaranteed**, and any screen that shows it must say so.
+- There are two reports a month. Leads from both count toward one total. Never apply the guarantee to a single report.
+- A lead counts in the billing period when it is **delivered**, not when the permit was issued.
+- If a period ends with fewer than six, refund that period's **full plan price** in cash to the customer's card: $99 for the first month, $150 after that.
+- No partial refunds. No account credits. Nothing carries forward.
+- Every period is judged on its own. Two short months in a row mean two separate full refunds. An earlier refund or discount never changes a later one.
+
+### Lead qualification
+A lead can be marked qualified only when all nine are true:
+
+1. Identifiable business (name)
+2. Business type
+3. Address, confirmed as this business's location
+4. Project type
+5. Permit issue date
+6. Permit number
+7. Plausible cleaning opportunity
+8. Working business contact
+9. Someone to ask for
+
+Details:
+- **Cleaning opportunity (7)** needs a written reason, an evidence source, what that source says, and a researcher's confirmation that the evidence supports the reason. There is **no minimum character count**. Editing the reason or the evidence clears the confirmation.
+- **Working contact (8)** needs one business phone **or** email, confirmed by a phone call or an email reply. A website listing alone doesn't count.
+- **Someone to ask for (9)** is a job title, such as office manager, facilities manager, property manager, practice manager or building manager. A person's name is **not** required.
+- **Optional, never blocks qualification:** named decision-maker, direct phone or email, square footage, estimated opening window, builder or property manager.
+- A lead in a county that isn't live can be qualified. Show a warning that no customer can receive it yet.
+
+### Matching
+- A lead goes to **three companies at most**.
+- A company can receive a lead only if it serves the lead's county, does the matching specialty (medical and dental need medical cleaning, everything else needs general office), has an active subscription, and hasn't already been sent this period's report.
+- When a company can't be assigned, show the reason in place of the button.
+- Once a report is sent, its leads can't be removed from that customer.
+
+### Honesty about data
+- Always show whether a fact is verified (with a date), copied from the permit, or our estimate.
+- Solid marks mean verified. Dashed marks mean estimated, missing or still open. Keep this everywhere.
+- Never show an estimate as a fact, and never fill a missing contact with a guess. Show "Not found".
+
+## 4. Customer app
+
+| Screen | What it does |
+|---|---|
+| Overview | Greeting, company, billing period, subscription status. Four numbers: qualified leads this month, contacted, interested, won. Guarantee progress: six slots plus four toward the target. Seven recent leads, two recent reports. |
+| Leads | Search (business, city, permit, address). Filters for county, business type, project type and status. Click a row to open it. |
+| Lead details | Why they may need cleaning and what that's based on, permit facts, who to ask for, business phone and email, extra details, permit source. Status tracking and notes. |
+| Reports | History with reporting period, lead count, billing period total, delivery date and status. Open or download. |
+| Report detail | Reads like a written report, not a spreadsheet. |
+| Company settings | Profile, service areas, specialties. At least one of each is required. |
+| Billing | Plan, price, next billing date, card, history, guarantee refunds, guarantee explained in plain words. Button to the Stripe customer portal. |
+| Account settings | Name, email, report email on or off. Log out asks for confirmation. |
+
+Lead statuses, in order: Not contacted, Contacted, Responded, Interested, Quote requested, Won, Lost, Not a fit. Changes save right away and offer Undo. Each customer has their own status and notes for a lead. Customers must never see each other's.
+
+"Interested businesses" counts Interested plus Quote requested.
+
+## 5. Admin app
+
+Separate route group, admin role only.
+
+| Screen | What it does |
+|---|---|
+| Overview | Permits imported, leads researched, qualified, Early Watch, active customers, reports awaiting delivery. Things that need attention. |
+| Permits | Search and filter. Add one by hand or import a CSV. |
+| Lead research | Queue on the left, original permit and form in the middle, live nine-item checklist on the right. The Qualify button stays off until all nine pass. |
+| Qualified leads | List with how many of the three spots are used. |
+| Early Watch | Real prospects that are too early. Why it's waiting, estimated opening, date to check again. |
+| Customers | Service area, specialties, leads this period, status. |
+| Matching | Pick a lead, see its three spots, assign or remove companies. |
+| Reports | Pick period and customer, preview leads and the email, see the month's guarantee total, then send. Sending needs confirmation. |
+| Billing | Plan, leads this period, refund due, next invoice, payment status. Refund log. |
+
+Permit research statuses: New, In research, Qualified, Early Watch, Not relevant.
+
+CSV columns, in order: `permit_number, address, city, county, project_type, issue_date` (YYYY-MM-DD). Preview before importing. Skip and explain bad rows: missing value, duplicate permit number, unknown project type, bad date.
+
+Project types: Tenant improvement, New construction, Interior alteration, Change of use.
+Business types: Medical office, Dental office, Professional office, Business center.
+
+## 6. Suggested stack
+
+Tailwind and shadcn/ui are required by the design brief. The rest is a suggestion, so say so if you'd choose differently.
+
+- Next.js (App Router), TypeScript, Tailwind, shadcn/ui, Lucide icons
+- Postgres, with login and row-level security (Supabase covers all three)
+- Stripe Billing and the Stripe customer portal
+- A transactional email service, such as Resend
+- Zod for validation shared by forms and server
+- Vitest for the rules in section 3
+
+## 7. Suggested data model
+
+- `companies`: name, website, phone, employee_range, status (active, paused, waitlist), stripe_customer_id
+- `users`: company_id (empty for admins), name, email, role (customer, admin), report_emails
+- `counties`: name, state, is_live
+- `company_counties`, `company_specialties` (office, medical)
+- `permits`: permit_number, address, city, county_id, project_type, issue_date, applicant, description, research_status
+- `leads`: permit_id, business_name, business_type, address_confirmed, phone, email, ask_for_title, contact_confirmed_by, contact_confirmed_at, reason, evidence_source, evidence_detail, evidence_confirmed, qualified_at, plus the optional fields, each with a source (verified, permit, estimate)
+- `early_watch`: permit_id, waiting_reason, estimated_opening, recheck_on
+- `lead_assignments`: lead_id, company_id, report_id, delivered_at. Unique on lead and company. Three per lead at most.
+- `lead_activity`: assignment_id, status, plus separate notes with timestamps
+- `reports`: company_id, name, period_start, period_end, status (draft, sent), sent_at
+- `billing_periods`: company_id, starts_on, ends_on, plan_price_cents, amount_charged_cents, stripe_invoice_id
+- `guarantee_refunds`: billing_period_id (unique), leads_delivered, plan_price_cents, refunded_cents, stripe_refund_id, status, sent_at
+
+Notes:
+- The three-company limit must hold if two admins click at once. Use a transaction with a row lock, or a database trigger.
+- Store money in cents. Store times in UTC and use America/New_York for period boundaries.
+- Row-level security: customers can read only leads delivered to them.
+
+## 8. Refund logic
+
+Run after a billing period closes:
+
+1. Count leads delivered to that company between the period's start and end, across all reports.
+2. Six or more: nothing is due.
+3. Fewer than six: create one refund record for the full plan price of that period.
+4. The unique key on `billing_period_id` stops a double refund. Also send Stripe an idempotency key.
+5. Never look at other periods.
+
+Start with an admin approving each refund before it goes out. It can be automated later.
+
+**Check this first:** a Stripe refund generally can't be larger than what was paid on that charge. If an invoice was discounted below plan price, a card refund can't cover the full amount. The easiest fix is to never discount invoices outside the $99 first month. Confirm in Stripe's current docs, and ask me before building any workaround.
+
+## 9. Design rules
+
+Exact values are in `design/kit.css`.
+
+| Use | Color |
+|---|---|
+| Customer sidebar | `#14243A` |
+| Admin sidebar | `#0D1929` |
+| Buttons and links | `#117A72` (hover `#0D645D`) |
+| Progress and status marks only | `#168C83` |
+| Selected rows | `#E7F4F1` |
+| Page | `#FFFFFF`, with `#F7F8FA` for table heads and side panels |
+| Text | `#182230`, secondary `#697586` on white and `#5B6778` on tints |
+| Borders | `#E4E8ED` |
+| Success, warning, error marks | `#21865B`, `#C58A32`, `#C65353` |
+| Warning and error text | `#85570F`, `#A63C3C` |
+
+- Don't put white text on `#168C83`. It fails the contrast standard, which is why buttons are darker.
+- Font: Geist, with Geist Mono for permit numbers. Body 13/20, page titles 20/28, small text 12/18.
+- Sidebar is 240px, shrinks to 60px icons at 1100px and below, and becomes top navigation on phones. Tables turn into cards at 640px.
+- Test at 1440, 1200, 1024, 768 and 390px. No sideways scrolling.
+- Avoid gradients, glass effects, decorative charts, oversized headings and big rounded cards.
+- Write interface text in plain words. Reuse the wording in the design.
+- Every list needs loading, empty and error states. Every form needs validation and a clear saved message.
+- Use real buttons, links and labels. Everything must work by keyboard. Touch targets are at least 44px on phones.
+
+## 10. Sample data
+
+Everything in the design is fictional: businesses, people, addresses, permits. Use it to seed development only. Keep the "Sample data" banner wherever it shows, and never seed it into production. Permit numbers starting with `SMP-` are fake.
+
+## 11. Build order
+
+1. Project setup, brand constant, design tokens, app shell and sidebar
+2. Database, login, roles, row-level security, seed data
+3. Section 3 rules as plain functions, with tests
+4. Admin: permits, CSV import, research and qualification
+5. Admin: matching, then report preview
+6. Customer: leads, lead details, statuses, notes
+7. Customer: overview, reports, settings
+8. Report emails and downloads
+9. Stripe subscription, portal, billing screens, refunds
+10. Phone and tablet pass, empty and error states, accessibility check
+
+Tests that must exist:
+- Qualifying fails when any one of the nine is missing, and passes with no name and no optional details
+- Phone only passes. Email only passes. Neither fails
+- A one-sentence reason passes when its evidence is confirmed. Editing it clears the confirmation
+- A fourth company can't be assigned, even with two requests at once
+- 3 + 3 leads across two reports meets the guarantee
+- 5 leads gives one $150 refund. In a first month it gives $99
+- Two short months give two full refunds
+- Running the refund job twice still gives one refund
+- One customer can't read another's leads, notes or statuses
+
+## 12. Not decided yet
+
+Ask me before building anything that depends on these:
+
+- Final product name
+- Mid-month signups: does the billing period follow the signup date or the calendar month, and how do the two report dates line up with it?
+- Can a customer cancel mid-period, and does the guarantee still apply?
+- Download format for reports (PDF is the likely choice)
+- How permits get in at first: by hand, CSV, or pulled from the county automatically. If automatic, check the county's terms first
+- Who counts as an admin at launch, and how they get invited
+
+## 13. Working rules for Claude Code
+
+- Ask before adding a paid service or a large dependency.
+- Keep secrets in `.env.local`, make sure git ignores it, and keep an `.env.example` with names only.
+- Use Stripe test mode until I say otherwise.
+- Never email a real customer or prospect from development.
+- Commit after each working step with a clear message.
+
+
+# Required clarifications before implementation
+
+Apply these additions to the existing handoff. Preserve all existing product decisions, design references, screens, and build order unless explicitly changed below.
+
+## A. Refund handling
+
+Clarify Section 8:
+
+- Each billing period is evaluated independently.
+- If the full subscription payment was collected and the guarantee was missed, refund the full plan price to the original payment method.
+- If payment was never collected, waive the amount owed for that billing period. Do not attempt a refund for money that was never collected.
+- Never use account credits, partial refunds, or carry-forward balances.
+- A previous refund must never affect a later billing period.
+- Prevent duplicate refunds using a unique billing-period record and Stripe idempotency keys.
+- Do not introduce discounts beyond the approved $99 introductory month without approval.
+
+Before implementing, verify the refund and invoice-waiver behavior against current Stripe documentation. Do not invent a workaround.
+
+## B. Contact verification
+
+For qualification requirement 8, store:
+
+- Contact type: phone or email.
+- Contact value.
+- Verification method.
+- Verification date.
+- Researcher who verified it.
+
+A website listing alone does not qualify as verification.
+
+For requirement 9, a job title is sufficient. A person's name is optional.
+
+## C. Technology stack
+
+Use the following approved stack:
+
+- Next.js App Router
+- TypeScript strict
+- Tailwind CSS
+- shadcn/ui
+- Lucide React
+- Supabase PostgreSQL, Auth, and RLS
+- Stripe Billing and Customer Portal
+- Resend
+- Vercel
+- Zod
+- React Hook Form
+- Vitest
+- Playwright
+- pnpm
+
+Do not substitute frameworks or introduce unnecessary dependencies without asking first.
+
+Use official SDKs and documented integrations.
+
+## D. Research verification states
+
+The admin research workspace must distinguish:
+
+- Not researched
+- Research attempted, information unavailable
+- Verified
+- Failed verification
+
+Missing information must never be treated as verified.
+
+Changing a verified field must invalidate its previous verification where appropriate.
+
+## E. Billing period dependency
+
+Do not implement subscription billing, guarantee calculations, or report scheduling until the owner approves the billing-period model.
+
+Recommended default: each billing period follows the customer's subscription anniversary rather than the calendar month.
+
+The guarantee counts qualified leads delivered during that specific billing period, across both reports.
+
+Ask the owner to approve the model before proceeding.
