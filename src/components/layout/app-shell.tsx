@@ -125,7 +125,8 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="mt-auto grid gap-0.5 border-t border-white/10 pt-3">
+        {/* minmax(0,…) lets a long name or email be cut short instead of widening the sidebar. */}
+        <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-0.5 border-t border-white/10 pt-3">
           <div className="mb-1 flex items-center gap-2.5 px-2 compact:justify-center compact:px-0">
             <span
               aria-hidden="true"

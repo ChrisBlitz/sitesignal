@@ -37,3 +37,13 @@ export const PERMIT_STATUSES = {
 } as const satisfies Record<string, MarkStyle>;
 
 export type PermitStatus = keyof typeof PERMIT_STATUSES;
+
+/** What a company shows as, worked out by the database. */
+export const ACCOUNT_STATUSES = {
+  blocked: { label: "Blocked", shape: "dashed", tone: "error" },
+  setup_incomplete: { label: "Setup incomplete", shape: "dashed", tone: "neutral" },
+  waitlist: { label: "Waitlist", shape: "solid", tone: "warning" },
+  no_subscription: { label: "No subscription", shape: "hollow", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+
+export type AccountStatus = keyof typeof ACCOUNT_STATUSES;

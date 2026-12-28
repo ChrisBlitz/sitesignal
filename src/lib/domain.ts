@@ -18,6 +18,14 @@ export const SPECIALTIES = {
   medical: "Medical office cleaning",
 } as const;
 
+export const EMPLOYEE_RANGES = {
+  "1-5": "1–5",
+  "6-15": "6–15",
+  "16-30": "16–30",
+  "31+": "31 or more",
+} as const;
+
+export type EmployeeRange = keyof typeof EMPLOYEE_RANGES;
 export type ProjectType = keyof typeof PROJECT_TYPES;
 export type BusinessType = keyof typeof BUSINESS_TYPES;
 export type Specialty = keyof typeof SPECIALTIES;

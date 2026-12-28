@@ -14,6 +14,13 @@ export default async function CustomerLayout({ children }: LayoutProps<"/">) {
         detail: viewer.company.name,
       }}
       onLogout={signOut}
+      banner={
+        viewer.company.blocked ? (
+          <p role="status" className="border-b border-warning/40 px-8 py-2 text-warning-foreground phone:px-4">
+            Your account is on hold. Contact us.
+          </p>
+        ) : null
+      }
     >
       {children}
     </AppShell>

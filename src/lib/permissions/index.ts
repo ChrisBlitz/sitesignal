@@ -9,7 +9,7 @@ export interface Viewer {
   email: string;
   name: string;
   role: Role;
-  company: { id: string; name: string } | null;
+  company: { id: string; name: string; onboarded: boolean; blocked: boolean } | null;
 }
 
 /**
@@ -28,14 +28,22 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     supabase.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("company_memberships")
-      .select("company:companies(id, name)")
+      .select("company:companies(id, name, onboarded_at, blocked_at)")
       .eq("user_id", user.id)
       .maybeSingle(),
   ]);
   const failed = profile.error ?? admin.error ?? membership.error;
   if (failed) throw new Error("Could not load your account", { cause: failed });
 
-  const company = membership.data?.company ?? null;
+  const row = membership.data?.company;
+  const company = row
+    ? {
+        id: row.id,
+        name: row.name,
+        onboarded: row.onboarded_at !== null,
+        blocked: row.blocked_at !== null,
+      }
+    : null;
   return {
     userId: user.id,
     email: user.email ?? "",
@@ -58,8 +66,18 @@ export async function requireAdmin(): Promise<Viewer> {
   return viewer;
 }
 
-export async function requireCustomer(): Promise<Viewer & { company: { id: string; name: string } }> {
+type Customer = Viewer & { company: NonNullable<Viewer["company"]> };
+
+/** A company user, onboarded or not. Only onboarding itself should need this. */
+export async function requireCompanyUser(): Promise<Customer> {
   const viewer = await requireViewer();
   if (viewer.role !== "customer" || !viewer.company) redirect(homePathFor(viewer.role));
   return { ...viewer, company: viewer.company };
+}
+
+/** Call in every customer page. A company that hasn't finished setting up does that first. */
+export async function requireCustomer(): Promise<Customer> {
+  const viewer = await requireCompanyUser();
+  if (!viewer.company.onboarded) redirect("/onboarding");
+  return viewer;
 }

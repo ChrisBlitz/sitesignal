@@ -91,7 +91,7 @@ export async function setUpAccount(input: unknown): Promise<ActionResult> {
   if (created.error && created.error.code !== "23505") return FAILED;
 
   await endOtherSessions(supabase);
-  redirect("/dashboard");
+  redirect("/onboarding");
 }
 
 export async function requestPasswordReset(input: unknown): Promise<ActionResult> {

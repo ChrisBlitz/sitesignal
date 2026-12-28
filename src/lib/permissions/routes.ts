@@ -15,6 +15,7 @@ const PROTECTED_PREFIXES = [
   "/account",
   "/admin",
   "/account-setup",
+  "/onboarding",
   "/no-access",
   "/reset-password",
 ];

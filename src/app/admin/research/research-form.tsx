@@ -38,7 +38,7 @@ import { Checklist } from "./checklist";
 import { EarlyWatchButton, NotRelevantButton } from "./decision-buttons";
 import { qualifyLead, type DecisionProblem } from "./decisions";
 import { PermitGrouping, type Grouping } from "./grouping";
-import { useUnsavedWarning } from "./use-unsaved-warning";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 const subscribe = () => () => {};
 const day = (instant: string) => formatDay(dayOf(new Date(instant)));
