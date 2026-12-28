@@ -46,6 +46,9 @@ pnpm db:stop && colima stop                    # when you're done
 
 Email never leaves your machine locally: read it at http://127.0.0.1:54324. Database browser: http://127.0.0.1:54323.
 
+Passwords set before an email address is confirmed are discarded, including ones passed to the admin API's
+`createUser`. Email addresses cannot be changed, by users or through the admin API, until the app has a feature for it.
+
 Create an internal admin (prints a one-time link to choose a password):
 
 ```sh
@@ -55,5 +58,9 @@ pnpm admin:create you@example.com "Your Name"
 ## Before the first production deploy
 
 Settings in `supabase/config.jsonc` apply to the local stack only. The hosted project needs the same ones set in
-its dashboard: email confirmation on, secure password change on, 10-character minimum password, the site URL,
-and the two templates in `supabase/templates/`.
+its dashboard: email confirmation on, anonymous and phone sign-ins off, secure password change on, 10-character
+minimum password, 10-digit email OTP, the site URL, and the two templates in `supabase/templates/`.
+
+The registration protection is a trigger on the auth service's user table. After the hosted setup, and after any
+auth upgrade, check it by hand against that project: sign up with an address through the API, confirm from the
+inbox, and confirm that the first password no longer works.

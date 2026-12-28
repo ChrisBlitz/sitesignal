@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(7);
+select plan(9);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -67,6 +67,23 @@ select is_empty(
      where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
        and not coalesce(p.proconfig::text, '') like '%search_path=%' $$,
   'every privileged function pins its search path'
+);
+
+select is_empty(
+  $$ select c.relname::text from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+       and not exists (
+         select 1 from pg_policies p
+         where p.schemaname = 'public' and p.tablename = c.relname
+           and p.policyname = 'live session only' and p.permissive = 'RESTRICTIVE'
+           and p.cmd = 'ALL' and p.roles = '{authenticated}'
+       ) $$,
+  'every public table refuses tokens whose session has ended'
+);
+
+select trigger_is(
+  'auth', 'users', 'before_auth_user_update', 'private', 'discard_unproven_signup',
+  'a password set before confirmation is discarded'
 );
 
 -- A table created from now on starts closed.

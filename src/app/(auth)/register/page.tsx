@@ -8,6 +8,9 @@ export default function RegisterPage() {
   return (
     <>
       <h1 className="mb-4 text-title font-semibold">Create an account</h1>
+      <p className="mb-4 text-muted-foreground">
+        We&apos;ll email you a link. You choose a password after confirming your address.
+      </p>
       <RegisterForm />
       <p className="mt-4">
         Already have an account?{" "}

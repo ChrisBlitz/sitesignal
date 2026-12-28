@@ -215,7 +215,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "import_permits":
+            "create_my_company":
+{ Args: { "p_company_name": string,"p_full_name": string }; Returns: string
+                           },
+"import_permits":
 { Args: { "p_commit": boolean,"p_rows": Json }; Returns: {
               "outcome": string,"row_number": number
             }[]

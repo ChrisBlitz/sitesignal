@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
+import { cleanUp, createConfirmedUser, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
 
 // Fictional records in a throwaway local database, removed afterwards.
 const RUN = `IMP-${Date.now()}`;
@@ -10,8 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   const service = serviceClient();
-  const user = await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  adminId = user.data.user!.id;
+  adminId = await createConfirmedUser(email);
   await service.from("users").upsert({ id: adminId, email, name: "Research Desk" });
   await service.from("platform_admins").insert({ user_id: adminId });
 });

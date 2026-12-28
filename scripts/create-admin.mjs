@@ -1,7 +1,6 @@
 // Provisions an internal admin. Run by hand, never from the app:
 //   pnpm admin:create person@example.com "Full Name"
 // Prints a one-time link where that person chooses a password.
-import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const [email, name] = process.argv.slice(2);
@@ -27,13 +26,14 @@ let userId = existing.data?.id;
 if (!userId) {
   const created = await supabase.auth.admin.createUser({
     email: address,
-    // Replaced through the link below. Nobody sees this value.
-    password: randomBytes(32).toString("base64url"),
+    // The password is chosen through the link below.
     email_confirm: true,
-    user_metadata: { full_name: name.trim() },
   });
   if (created.error) fail(`Could not create the account: ${created.error.message}`);
   userId = created.data.user.id;
+
+  const named = await supabase.from("users").update({ name: name.trim() }).eq("id", userId);
+  if (named.error) fail(`Account created, but not named: ${named.error.message}`);
 }
 
 const admin = await supabase.from("platform_admins").upsert({ user_id: userId });

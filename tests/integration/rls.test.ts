@@ -3,6 +3,7 @@ import type { Database } from "../../src/types/database";
 import {
   anonClient,
   cleanUp,
+  createConfirmedUser,
   PASSWORD,
   serviceClient,
   signUpConfirmed,
@@ -67,16 +68,13 @@ beforeAll(async () => {
   created.push(loner.userId);
 
   const email = uniqueEmail("admin");
-  const adminUser = await service.auth.admin.createUser({
-    email,
-    password: PASSWORD,
-    email_confirm: true,
-  });
-  created.push(adminUser.data.user!.id);
-  await service.from("platform_admins").insert({ user_id: adminUser.data.user!.id });
+  const adminId = await createConfirmedUser(email);
+  created.push(adminId);
+  await service.from("platform_admins").insert({ user_id: adminId });
   const client = anonClient();
-  await client.auth.signInWithPassword({ email, password: PASSWORD });
-  admin = { client, userId: adminUser.data.user!.id };
+  const signedIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (signedIn.error) throw signedIn.error;
+  admin = { client, userId: adminId };
 });
 
 afterAll(async () => {

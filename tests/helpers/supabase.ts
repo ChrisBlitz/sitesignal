@@ -22,12 +22,12 @@ export const anonClient = () => createClient<Database>(url, publishableKey, opti
 
 export const uniqueEmail = (label: string) => `${label}-${randomUUID().slice(0, 8)}@test.example`;
 
-/** Signs up through the public API and confirms, as a real customer would. */
+/** Signs up, confirms and finishes setup through the public API, as a real customer would. */
 export async function signUpConfirmed(metadata: Record<string, unknown>, email = uniqueEmail("user")) {
   const link = await serviceClient().auth.admin.generateLink({
     type: "signup",
     email,
-    password: PASSWORD,
+    password: randomUUID(),
     options: { data: metadata },
   });
   if (link.error) throw link.error;
@@ -38,7 +38,33 @@ export async function signUpConfirmed(metadata: Record<string, unknown>, email =
     type: "email",
   });
   if (verified.error) throw verified.error;
-  return { client, email, userId: link.data.user.id };
+  const chosen = await client.auth.updateUser({ password: PASSWORD });
+  if (chosen.error) throw chosen.error;
+
+  const userId = link.data.user.id;
+  const { full_name: name, company_name: company } = metadata;
+  if (typeof company === "string") {
+    const made = await client.rpc("create_my_company", {
+      p_full_name: String(name),
+      p_company_name: company,
+    });
+    if (made.error) throw made.error;
+  } else if (typeof name === "string") {
+    const named = await serviceClient().from("users").update({ name }).eq("id", userId);
+    if (named.error) throw named.error;
+  }
+  return { client, email, userId };
+}
+
+/** A confirmed account with a password, ready to be made an admin. */
+export async function createConfirmedUser(email: string) {
+  const service = serviceClient();
+  const user = await service.auth.admin.createUser({ email, email_confirm: true });
+  if (user.error) throw user.error;
+  // Set afterwards: a password given before confirmation is discarded.
+  const chosen = await service.auth.admin.updateUserById(user.data.user.id, { password: PASSWORD });
+  if (chosen.error) throw chosen.error;
+  return user.data.user.id;
 }
 
 /** Removes the test users and the companies they created. */

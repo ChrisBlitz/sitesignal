@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
+import { mailedLink, type LinkType } from "../helpers/mail";
+import { anonClient, cleanUp, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
 
-// The local Supabase mail catcher. Nothing is ever really sent.
-const MAIL = "http://127.0.0.1:54324/api/v1";
 const emails: string[] = [];
 
 test.afterAll(async () => {
@@ -18,22 +17,9 @@ function track(label: string) {
 }
 
 /** The path of the confirm link in the newest message to this address. */
-async function linkFromMail(page: Page, to: string, type: "email" | "recovery") {
-  let path = "";
-  await expect(async () => {
-    const list = await page.request.get(`${MAIL}/search?query=${encodeURIComponent(`to:${to}`)}`);
-    for (const summary of (await list.json()).messages) {
-      const message = await (await page.request.get(`${MAIL}/message/${summary.ID}`)).json();
-      const href = /href="([^"]+)"/.exec(message.HTML)?.[1]?.replaceAll("&amp;", "&");
-      if (href?.includes(`type=${type}`)) {
-        const url = new URL(href);
-        path = url.pathname + url.search;
-        return;
-      }
-    }
-    throw new Error("No message yet");
-  }).toPass({ timeout: 15_000 });
-  return path;
+async function linkFromMail(to: string, type: LinkType) {
+  const url = await mailedLink(to, type);
+  return url.pathname + url.search;
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -51,16 +37,67 @@ async function logOut(page: Page) {
 
 async function register(page: Page, email: string) {
   await page.goto("/register");
-  await page.getByLabel("Your name").fill("Robin Tester");
-  await page.getByLabel("Company name").fill("Robin Cleaning");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).toContainText("Check your email");
-  await page.goto(await linkFromMail(page, email, "email"));
+
+  await page.goto(await linkFromMail(email, "email"));
   await page.getByRole("button", { name: "Confirm my email" }).click();
+  await expect(page).toHaveURL("/account-setup");
+  await page.getByLabel("Your name").fill("Robin Tester");
+  await page.getByLabel("Company name").fill("Robin Cleaning");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Repeat the password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page).toHaveURL("/dashboard");
 }
+
+test("a stranger who registered an address first gets nothing when its owner registers", async ({
+  page,
+}) => {
+  const email = track("claimed");
+  const stranger = await anonClient().auth.signUp({ email, password: "stranger-password-123" });
+  expect(stranger.error).toBeNull();
+  // The mail server allows one message a second to an address.
+  await page.waitForTimeout(1_100);
+
+  await register(page, email);
+  const attempt = await anonClient().auth.signInWithPassword({
+    email,
+    password: "stranger-password-123",
+  });
+  expect(attempt.data.session).toBeNull();
+  await logOut(page);
+  await signIn(page, email, PASSWORD);
+  await expect(page).toHaveURL("/dashboard");
+});
+
+test("a password reset on one device ends the session on another", async ({ page, browser }) => {
+  const email = track("two-devices");
+  await register(page, email);
+
+  const elsewhere = await browser.newContext();
+  const other = await elsewhere.newPage();
+  await signIn(other, email, PASSWORD);
+  await expect(other).toHaveURL("/dashboard");
+
+  await logOut(page);
+  await page.waitForTimeout(1_100);
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toContainText("reset link is on its way");
+  await page.goto(await linkFromMail(email, "recovery"));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("New password").fill("a-brand-new-password");
+  await page.getByLabel("Repeat the password").fill("a-brand-new-password");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page).toHaveURL("/dashboard");
+
+  await other.reload();
+  await expect(other).toHaveURL("/login");
+  await elsewhere.close();
+});
 
 test("a new customer registers, confirms, signs out, signs in and is kept out of admin", async ({
   page,
@@ -95,7 +132,7 @@ test("a customer resets a forgotten password", async ({ page }) => {
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status")).toContainText("reset link is on its way");
 
-  const link = await linkFromMail(page, email, "recovery");
+  const link = await linkFromMail(email, "recovery");
   await page.goto(link);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL("/reset-password");
@@ -145,8 +182,8 @@ test("forms check input before sending, on a phone too", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/register");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Enter your company name.")).toBeVisible();
-  await expect(page.getByLabel("Company name")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
