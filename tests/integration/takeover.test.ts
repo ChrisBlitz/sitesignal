@@ -137,8 +137,8 @@ describe("the genuine owner", () => {
     expect((await signIn(email, OWNER)).error).toBeNull();
     const profile = await client.from("users").select("name");
     expect(profile.data).toEqual([{ name: "Robin Owner" }]);
-    const companies = await client.from("companies").select("name, status");
-    expect(companies.data).toEqual([{ name: "Owner Cleaning", status: "paused" }]);
+    const companies = await client.from("companies").select("name, onboarded_at");
+    expect(companies.data).toEqual([{ name: "Owner Cleaning", onboarded_at: null }]);
   });
 
   it("cannot create a company with a blank name, and nobody signed out can create one", async () => {
@@ -230,7 +230,8 @@ describe("ended sessions", () => {
     expect((await current.client.auth.signOut({ scope: "others" })).error).toBeNull();
     await expectDead(other);
 
-    const write = await fetch(`${url()}/rest/v1/companies?name=neq.x`, {
+    // A column a signed-in user may still write directly; companies have none.
+    const write = await fetch(`${url()}/rest/v1/users?name=neq.x`, {
       method: "PATCH",
       headers: { ...headers(other.access_token), Prefer: "return=representation" },
       body: JSON.stringify({ name: "Hijacked" }),

@@ -49,6 +49,10 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Repeat the password").fill(PASSWORD);
   await page.getByRole("button", { name: "Finish setup" }).click();
+  await expect(page).toHaveURL("/onboarding");
+  await page.getByRole("checkbox", { name: "Loudoun County" }).click();
+  await page.getByRole("checkbox", { name: "General office cleaning" }).click();
+  await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page).toHaveURL("/dashboard");
 }
 

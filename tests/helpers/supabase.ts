@@ -23,8 +23,39 @@ export const anonClient = () => createClient<Database>(url, publishableKey, opti
 
 export const uniqueEmail = (label: string) => `${label}-${randomUUID().slice(0, 8)}@test.example`;
 
-/** Signs up, confirms and finishes setup through the public API, as a real customer would. */
-export async function signUpConfirmed(metadata: Record<string, unknown>, email = uniqueEmail("user")) {
+/** Saves a company's settings as its user, the way onboarding and Company settings do. */
+export async function saveSettings(
+  client: ReturnType<typeof anonClient>,
+  over: Partial<Database["public"]["Functions"]["save_company_settings"]["Args"]> = {},
+) {
+  const [company, county] = await Promise.all([
+    client.from("companies").select("name, updated_at").single(),
+    client.from("counties").select("id").eq("name", "Loudoun").single(),
+  ]);
+  if (company.error) throw company.error;
+  if (county.error) throw county.error;
+  return client.rpc("save_company_settings", {
+    p_version: company.data.updated_at,
+    p_name: company.data.name,
+    p_website: "",
+    p_phone: "",
+    p_employee_range: "",
+    p_counties: [county.data.id],
+    p_waitlist: [],
+    p_specialties: ["office"],
+    ...over,
+  });
+}
+
+/**
+ * Signs up, confirms, finishes setup and onboards through the public API, as a
+ * real customer would. `onboard: false` stops before onboarding.
+ */
+export async function signUpConfirmed(
+  metadata: Record<string, unknown>,
+  email = uniqueEmail("user"),
+  { onboard = true }: { onboard?: boolean } = {},
+) {
   const link = await serviceClient().auth.admin.generateLink({
     type: "signup",
     email,
@@ -50,6 +81,10 @@ export async function signUpConfirmed(metadata: Record<string, unknown>, email =
       p_company_name: company,
     });
     if (made.error) throw made.error;
+    if (onboard) {
+      const saved = await saveSettings(client);
+      if (saved.error) throw saved.error;
+    }
   } else if (typeof name === "string") {
     const named = await serviceClient().from("users").update({ name }).eq("id", userId);
     if (named.error) throw named.error;
@@ -165,6 +200,18 @@ export async function cleanUp(userIds: string[]) {
     .select("company_id")
     .in("user_id", userIds);
   const companyIds = memberships.data?.map((m) => m.company_id) ?? [];
-  if (companyIds.length) await service.from("companies").delete().in("id", companyIds);
+  if (companyIds.length) {
+    // A company with a block history can't be deleted, and no API key may remove that history.
+    const history = await service
+      .from("company_status_events")
+      .select("id", { count: "exact", head: true })
+      .in("company_id", companyIds);
+    if (history.count) {
+      ownerSql(
+        `delete from public.company_status_events where company_id in (${companyIds.map(sqlText).join(", ")})`,
+      );
+    }
+    await service.from("companies").delete().in("id", companyIds);
+  }
   for (const id of userIds) await service.auth.admin.deleteUser(id);
 }

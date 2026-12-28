@@ -46,12 +46,12 @@ describe("sign-up", () => {
     expect(company.data).toEqual([]);
   });
 
-  it("creates one profile, company and owner membership, paused until subscribed", async () => {
+  it("creates one profile, company and owner membership, not blocked", async () => {
     const { data } = await service
       .from("company_memberships")
-      .select("role, company:companies(name, status)")
+      .select("role, company:companies(name, blocked_at)")
       .eq("user_id", alpha.userId);
-    expect(data).toEqual([{ role: "owner", company: { name: "Alpha Cleaning", status: "paused" } }]);
+    expect(data).toEqual([{ role: "owner", company: { name: "Alpha Cleaning", blocked_at: null } }]);
   });
 
   it("never creates an admin, whatever the sign-up data says", async () => {
@@ -84,7 +84,7 @@ describe("what a signed-in customer can reach", () => {
   it("cannot change their company or profile directly", async () => {
     const company = await alpha.client
       .from("companies")
-      .update({ status: "active" })
+      .update({ blocked_at: null })
       .neq("name", "");
     expect(company.error?.code).toBe("42501");
 
@@ -113,6 +113,8 @@ describe("signed-out visitors", () => {
     "counties",
     "company_counties",
     "company_specialties",
+    "company_waitlist",
+    "company_status_events",
   ] as const)("cannot read %s", async (table) => {
     const { data, error } = await anonClient().from(table).select("*");
     expect(error?.code).toBe("42501");

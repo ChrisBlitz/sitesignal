@@ -89,10 +89,15 @@ async function ready(address?: string) {
   return id;
 }
 
-async function correct(permitId: string, values: Record<string, string>, reason = "Wrong record") {
+async function correct(
+  permitId: string,
+  values: Record<string, string>,
+  reason = "Wrong record",
+  seen?: string,
+) {
   return admin.client.rpc("correct_permit", {
     p_id: permitId,
-    p_version: (await row(permitId)).updated_at,
+    p_version: seen ?? (await row(permitId)).updated_at,
     p_reason: reason,
     p_values: values,
   });
@@ -201,9 +206,11 @@ describe("C1: a correction makes an open page out of date", () => {
     for (let i = 0; i < 8; i += 1) {
       const id = await ready();
       const seen = (await leadOf(id))!;
+      // Both pages were opened before either acted.
+      const permitSeen = (await row(id)).updated_at;
       const [qualified, corrected] = await Promise.all([
         qualifyAt(seen.id, seen.updated_at),
-        correct(id, { issue_date: "2025-06-01" }),
+        correct(id, { issue_date: "2025-06-01" }, undefined, permitSeen),
       ]);
       const status = (qualified.data as { status: string }).status;
       // Either the decision came first and the correction was told to reload, or the reverse.

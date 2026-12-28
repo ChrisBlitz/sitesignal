@@ -9,6 +9,7 @@ import {
   retirePermits,
   PASSWORD,
   serviceClient,
+  saveSettings,
   signUpConfirmed,
   uniqueEmail,
 } from "../helpers/supabase";
@@ -54,8 +55,6 @@ async function company(name: string): Promise<Account> {
     .eq("user_id", account.userId)
     .single();
   const companyId = membership.data!.company_id;
-  await service.from("company_counties").insert({ company_id: companyId, county_id: loudounId });
-  await service.from("company_specialties").insert({ company_id: companyId, specialty: "office" });
   return { client: account.client, userId: account.userId, companyId };
 }
 
@@ -117,6 +116,15 @@ beforeAll(async () => {
     p_values: { waitingReason: "Tenant not named yet", recheckOn: "2099-01-01" },
   });
   if (aside.error) throw aside.error;
+
+  // One waitlist row and one history row of Beta's to protect.
+  await saveSettings(beta.client, { p_waitlist: [fairfaxId] });
+  const blocked = await admin.client.rpc("set_company_block", {
+    p_company_id: beta.companyId,
+    p_blocked: true,
+    p_reason: "Test block",
+  });
+  if (blocked.data !== "saved") throw new Error("Could not block the test company");
 });
 
 afterAll(async () => {
@@ -235,6 +243,24 @@ const TABLES: Record<
     insert: () => ({ company_id: beta.companyId, county_id: fairfaxId }),
     update: { county_id: "00000000-0000-0000-0000-000000000000" },
   },
+  company_waitlist: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ company_id: beta.companyId, county_id: loudounId }),
+    update: { county_id: "00000000-0000-0000-0000-000000000000" },
+  },
+  company_status_events: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({
+      company_id: beta.companyId,
+      blocked: false,
+      reason: "Planted",
+      actor_id: admin.userId,
+      actor_email: "x@test.example",
+    }),
+    update: { reason: "Hijacked" },
+  },
   company_specialties: {
     ownerColumn: "company_id",
     owner: () => beta.companyId,
@@ -306,12 +332,14 @@ describe("a customer on their own account", () => {
   });
 
   it("can edit their company profile and their own preferences", async () => {
-    const profile = await alpha.client
-      .from("companies")
-      .update({ name: "Alpha Renamed", website: "alpha.test.example", phone: "703-555-0100" })
-      .eq("id", alpha.companyId)
-      .select("name, website");
-    expect(profile.data).toEqual([{ name: "Alpha Renamed", website: "alpha.test.example" }]);
+    const saved = await saveSettings(alpha.client, {
+      p_name: "Alpha Renamed",
+      p_website: "https://alpha.test.example",
+      p_phone: "703-555-0100",
+    });
+    expect(saved.data).toBe("saved");
+    const profile = await alpha.client.from("companies").select("name, website").single();
+    expect(profile.data).toEqual({ name: "Alpha Renamed", website: "https://alpha.test.example" });
 
     const prefs = await alpha.client
       .from("users")
@@ -322,27 +350,15 @@ describe("a customer on their own account", () => {
   });
 
   it.each([
-    ["status", { status: "active" }],
+    ["name, past the settings function", { name: "Direct" }],
+    ["block", { blocked_at: null }],
+    ["onboarding date", { onboarded_at: null }],
     ["Stripe customer id", { stripe_customer_id: "cus_forged" }],
     ["id", { id: "00000000-0000-0000-0000-000000000000" }],
     ["created date", { created_at: "2000-01-01T00:00:00Z" }],
   ])("cannot change their %s", async (_label, change) => {
     const { error } = await alpha.client.from("companies").update(change).eq("id", alpha.companyId);
     expect(error?.code).toBe("42501");
-  });
-
-  it("cannot slip a forbidden column in beside an allowed one", async () => {
-    const { error } = await alpha.client
-      .from("companies")
-      .update({ phone: "703-555-0199", status: "active" })
-      .eq("id", alpha.companyId);
-    expect(error?.code).toBe("42501");
-    const after = await service
-      .from("companies")
-      .select("phone, status")
-      .eq("id", alpha.companyId)
-      .single();
-    expect(after.data).toEqual({ phone: "703-555-0100", status: "paused" });
   });
 
   it("cannot change their email outside the auth service", async () => {
@@ -364,10 +380,7 @@ describe("a customer on their own account", () => {
   });
 
   it("is rejected by the database for an over-long value", async () => {
-    const { error } = await alpha.client
-      .from("companies")
-      .update({ website: "x".repeat(201) })
-      .eq("id", alpha.companyId);
+    const { error } = await saveSettings(alpha.client, { p_website: "x".repeat(201) });
     expect(error?.code).toBe("23514");
   });
 });
