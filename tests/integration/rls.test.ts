@@ -26,6 +26,8 @@ let loudounId: string;
 let fairfaxId: string;
 let permitId: string;
 let authorityId: string;
+let leadId: string;
+const leadPhone = `703-555-0143 ext. ${Date.now() % 100000}`;
 let importId: string;
 
 const permitRow = (number: string) => ({
@@ -90,6 +92,18 @@ beforeAll(async () => {
   if (imported.error) throw imported.error;
   const record = await service.from("permit_imports").select("id").eq("file_name", `${RUN}.csv`).single();
   importId = record.data!.id;
+
+  const research = await client.rpc("save_research", {
+    p_permit_id: permitId,
+    p_version: null as never,
+    p_values: {
+      businessName: `${RUN} Dental`,
+      businessType: "dental_office",
+      contacts: { phone: { value: leadPhone, state: "not_researched", confirmation: "keep" } },
+    },
+  });
+  if (research.error) throw research.error;
+  leadId = (research.data as { leadId: string }).leadId;
 });
 
 afterAll(async () => {
@@ -164,6 +178,25 @@ const TABLES: Record<
     owner: () => importId,
     insert: () => ({ imported_count: 0, duplicate_count: 0, failed_count: 0, invalid_count: 0 }),
     update: { imported_count: 999 },
+  },
+  leads: {
+    ownerColumn: "id",
+    owner: () => leadId,
+    insert: () => ({ main_permit_id: permitId }),
+    update: { business_name: "Hijacked" },
+  },
+  lead_permits: {
+    ownerColumn: "lead_id",
+    owner: () => leadId,
+    insert: () => ({ lead_id: leadId, permit_id: permitId }),
+    update: { added_at: "2000-01-01T00:00:00Z" },
+  },
+  lead_contacts: {
+    // A lead has a phone row and an email row, so pick one by its value.
+    ownerColumn: "value",
+    owner: () => leadPhone,
+    insert: () => ({ lead_id: leadId, type: "email" }),
+    update: { value: "hijacked@test.example" },
   },
   counties: {
     ownerColumn: "id",
