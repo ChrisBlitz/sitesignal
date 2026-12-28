@@ -335,13 +335,20 @@ Each notes when it is built.
 
 - One lead per business per physical location. Permits for the same business at the same location are grouped under
   it. Other locations, and distinct businesses in one building, are separate leads. The guarantee counts leads,
-  never permits. (M8, M9)
-- A permit locks when research is first saved, not when opened. Later fixes use a correction with a reason. (Correction
-  built; the lock is M8.)
+  never permits. (Grouping built in M8; counting is M9.)
+- A permit locks when research is first saved, not when opened. Later fixes use a correction with a reason. (Built.)
 - A contact is verified only when a real person responds and confirms the business and location. Voicemails,
-  automated replies and website listings do not count. (M8)
-- Evidence sources: Permit record, Phone call, Email reply, Business website, Other public source. (M8)
-- Changing a business's name clears what was verified about its address and contacts. (Rule built; stored in M8.)
+  automated replies and website listings do not count. (Built.)
+- Evidence sources: Permit record, Phone call, Email reply, Business website, Other public source. (Built.)
+- Changing a business's name clears what was verified about its address and contacts. (Built.)
+- Where several permits are grouped, the one research started on supplies the lead's number, issue date and project
+  type; the researcher can choose another. (Built.)
+- Correcting a researched permit: a new address or city clears the address confirmation and both contact
+  verifications. A new description or project type clears the evidence confirmation when the evidence source is the
+  permit record. (Built.)
+- Phone and email each have their own state and confirmation. Each optional detail shows its source; the opening
+  window is always an estimate. These two differ from the design PDF. (Built.)
+- A saved draft can't be discarded, and one permit can't produce two leads. (Built.)
 
 ## Permits
 

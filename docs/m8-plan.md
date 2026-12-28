@@ -1,6 +1,14 @@
 # M8 plan: lead research and contact verification
 
-Status: **waiting for approval. No code written.**
+Status: **approved with the three recommendations below, and built** (December 28, 2026).
+
+Built beyond or differently from this plan:
+- The database also refuses a second lead with the same business name at the same main-permit address and city
+  (the approved one-lead-per-business-and-location rule), not only suggests it.
+- After a rename, an optional detail that was Verified is saved as Estimate.
+- Unsaved changes warn on links, reload and closing the tab, but not on the browser's Back button or the phone
+  section menu.
+- Queue rows show the permit number, so grouped permits can be told apart.
 
 ## Scope
 
