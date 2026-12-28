@@ -84,3 +84,16 @@ export function daysBetween(from: Day, to: Day): number {
   };
   return Math.round((utc(to) - utc(from)) / MS_PER_DAY);
 }
+
+const dayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** "Dec 24, 2026". */
+export function formatDay(day: Day): string {
+  const [year, month, date] = parts(day);
+  return dayFormat.format(Date.UTC(year, month - 1, date));
+}

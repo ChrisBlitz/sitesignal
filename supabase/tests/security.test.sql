@@ -35,7 +35,11 @@ select set_eq(
   array[
     'users.name:UPDATE', 'users.report_emails:UPDATE',
     'companies.name:UPDATE', 'companies.website:UPDATE',
-    'companies.phone:UPDATE', 'companies.employee_range:UPDATE'
+    'companies.phone:UPDATE', 'companies.employee_range:UPDATE',
+    'permits.permit_number:INSERT', 'permits.issuing_authority:INSERT', 'permits.address:INSERT',
+    'permits.city:INSERT', 'permits.county_id:INSERT', 'permits.project_type:INSERT',
+    'permits.issue_date:INSERT', 'permits.applicant:INSERT', 'permits.description:INSERT',
+    'permits.source_url:INSERT'
   ],
   'signed-in users can write exactly these columns'
 );

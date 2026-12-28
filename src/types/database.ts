@@ -123,6 +123,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"permits": {
+                  Row: {
+                    "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"issue_date": string,"issuing_authority": string,"permit_number": string,"project_type": string,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"applicant"?: string,"city": string,"county_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"id"?: string,"issue_date": string,"issuing_authority": string,"permit_number": string,"project_type": string,"research_status"?: string,"search_text"?: never,"source_url": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"applicant"?: string,"city"?: string,"county_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"issue_date"?: string,"issuing_authority"?: string,"permit_number"?: string,"project_type"?: string,"research_status"?: string,"search_text"?: never,"source_url"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "permits_county_id_fkey"
+      columns: ["county_id"]
+isOneToOne: false
+      referencedRelation: "counties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permits_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"platform_admins": {
                   Row: {
                     "created_at": string,"user_id": string

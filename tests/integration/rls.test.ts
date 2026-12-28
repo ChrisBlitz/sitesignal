@@ -21,6 +21,20 @@ let admin: { client: Client; userId: string };
 let loner: { client: Client; userId: string };
 let loudounId: string;
 let fairfaxId: string;
+let permitId: string;
+
+const permitRow = (number: string) => ({
+  permit_number: number,
+  issuing_authority: "Test authority",
+  address: "1 Test Way",
+  city: "Testville",
+  county_id: loudounId,
+  project_type: "tenant_improvement",
+  issue_date: "2026-01-05",
+  description: "Automated test record.",
+  source_url: "https://records.test.example/1",
+});
+const RUN = `RLS-${Date.now()}`;
 
 async function company(name: string): Promise<Account> {
   const account = await signUpConfirmed({ full_name: `${name} Owner`, company_name: name });
@@ -41,6 +55,9 @@ beforeAll(async () => {
   loudounId = counties.data!.find((c) => c.name === "Loudoun")!.id;
   fairfaxId = counties.data!.find((c) => c.name === "Fairfax")!.id;
 
+  const permit = await service.from("permits").insert(permitRow(RUN)).select("id").single();
+  permitId = permit.data!.id;
+
   alpha = await company("Alpha RLS");
   beta = await company("Beta RLS");
 
@@ -60,7 +77,10 @@ beforeAll(async () => {
   admin = { client, userId: adminUser.data.user!.id };
 });
 
-afterAll(() => cleanUp(created));
+afterAll(async () => {
+  await service.from("permits").delete().like("permit_number", `${RUN}%`);
+  await cleanUp(created);
+});
 
 /**
  * One entry per table: the column that says who a row belongs to, a row an
@@ -99,6 +119,12 @@ const TABLES: Record<
     owner: () => admin.userId,
     insert: () => ({ user_id: loner.userId }),
     update: { created_at: "2000-01-01T00:00:00Z" },
+  },
+  permits: {
+    ownerColumn: "id",
+    owner: () => permitId,
+    insert: () => permitRow(`${RUN}-planted`),
+    update: { research_status: "qualified" },
   },
   counties: {
     ownerColumn: "id",
@@ -274,6 +300,57 @@ describe("an admin", () => {
     const companies = await admin.client.from("companies").select("id");
     expect(companies.data).toEqual([]);
     await service.from("platform_admins").insert({ user_id: admin.userId });
+  });
+});
+
+describe("permits", () => {
+  it("can be added and read by an admin, who is recorded as the author", async () => {
+    const { data, error } = await admin.client
+      .from("permits")
+      .insert(permitRow(`${RUN}-A`))
+      .select("created_by, research_status")
+      .single();
+    expect(error).toBeNull();
+    expect(data).toEqual({ created_by: admin.userId, research_status: "new" });
+  });
+
+  it("can't be given a status, author or date by an admin session", async () => {
+    for (const forged of [
+      { research_status: "qualified" },
+      { created_by: alpha.userId },
+      { created_at: "2000-01-01T00:00:00Z" },
+    ]) {
+      const { error } = await admin.client
+        .from("permits")
+        .insert({ ...permitRow(`${RUN}-F`), ...forged });
+      expect(error?.code).toBe("42501");
+    }
+  });
+
+  it("can't be added twice, whatever the capitals or spaces", async () => {
+    const { error } = await admin.client.from("permits").insert({
+      ...permitRow(`  ${RUN.toLowerCase()} `),
+      issuing_authority: " TEST AUTHORITY ",
+    });
+    expect(error?.code).toBe("23505");
+  });
+
+  it("allows the same number from a different authority", async () => {
+    const { error } = await admin.client
+      .from("permits")
+      .insert({ ...permitRow(RUN), issuing_authority: "Another authority" });
+    expect(error).toBeNull();
+  });
+
+  it.each([
+    ["a script link", { source_url: "javascript:alert(1)" }],
+    ["an unknown project type", { project_type: "demolition" }],
+    ["a blank description", { description: "   " }],
+  ])("are refused by the database with %s", async (_label, bad) => {
+    const { error } = await admin.client
+      .from("permits")
+      .insert({ ...permitRow(`${RUN}-B`), ...bad });
+    expect(error?.code).toBe("23514");
   });
 });
 
