@@ -63,3 +63,43 @@ export async function saveResearch(
   revalidatePath("/admin", "layout");
   redirect(`/admin/research/${target.data.permitId}?saved=1`, RedirectType.replace);
 }
+
+const groupSchema = z.object({
+  action: z.enum(["attach", "detach", "main"]),
+  leadId: z.uuid(),
+  version,
+  permitId: z.uuid(),
+  /** The workspace to return to. */
+  viewPermitId: z.uuid(),
+});
+
+const GROUP_FUNCTIONS = {
+  attach: "attach_permit",
+  detach: "detach_permit",
+  main: "set_main_permit",
+} as const;
+
+/** Adds a permit to a lead, takes one out, or chooses the main one. */
+export async function changeGroup(input: unknown): Promise<SaveProblem> {
+  await requireAdmin();
+  const parsed = groupSchema.safeParse(input);
+  if (!parsed.success) return { error: "Nothing was changed. Reload the page and try again." };
+  const { action, leadId, version: seen, permitId, viewPermitId } = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(GROUP_FUNCTIONS[action], {
+    p_lead_id: leadId,
+    p_version: seen,
+    p_permit_id: permitId,
+  });
+  if (error) return { error: "Nothing was changed. Try again in a minute." };
+  if (data === "stale") {
+    return { error: "Nothing was changed. This lead has changed since you opened it. Reload the page." };
+  }
+  if (data !== "saved") {
+    return { error: "Nothing was changed. That permit can't be moved: reload the page to see where it is." };
+  }
+
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/research/${viewPermitId}?grouped=1`, RedirectType.replace);
+}

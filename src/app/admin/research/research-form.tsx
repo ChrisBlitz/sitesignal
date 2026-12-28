@@ -33,6 +33,7 @@ import {
 import { qualificationChecklist } from "@/lib/validation/qualification";
 import { saveResearch, type SaveProblem } from "./actions";
 import { Checklist } from "./checklist";
+import { PermitGrouping, type Grouping } from "./grouping";
 import { useUnsavedWarning } from "./use-unsaved-warning";
 
 const subscribe = () => () => {};
@@ -63,7 +64,8 @@ export function ResearchForm({
   version,
   saved,
   checked,
-  justSaved,
+  notice,
+  group,
   facts,
   children,
 }: {
@@ -72,7 +74,9 @@ export function ResearchForm({
   /** What the database holds. */
   saved: LeadDraft;
   checked: Checked | null;
-  justSaved: boolean;
+  /** What the last action did, shown until something is edited. */
+  notice: string | null;
+  group: Grouping;
   facts: { address: string; projectType: ProjectType; issueDate: string; permitNumber: string };
   /** The original permit, shown above the fields. */
   children: ReactNode;
@@ -176,12 +180,13 @@ export function ResearchForm({
       }}
     >
       <div className="grid min-w-0 gap-6">
-        {justSaved && !dirty ? (
+        {notice && !dirty ? (
           <p role="status" className="rounded-md border bg-surface px-3 py-2">
-            Draft saved.
+            {notice}
           </p>
         ) : null}
         {children}
+        <PermitGrouping group={group} dirty={dirty} />
         <fieldset disabled={!ready || saving} className="grid min-w-0 gap-6">
           <Section title="Business">
             <FormField id="businessName" label="Business name" error={errors.businessName}>
@@ -504,17 +509,22 @@ function Confirm({
         checked={checked}
         disabled={disabled && !checked}
         aria-invalid={error ? true : undefined}
+        aria-labelledby={`${id}-label`}
         aria-describedby={`${id}-note`}
         onCheckedChange={(state) => onChange(state === true)}
       />
-      <div>
-        <label htmlFor={id} className="block phone:py-3">
+      {/* One label over both lines, so the whole block ticks the box. */}
+      <label htmlFor={id} className="block phone:min-h-11">
+        <span id={`${id}-label`} className="block">
           {label}
-        </label>
-        <p id={`${id}-note`} className={cn("text-xs phone:-mt-2.5", error ? "text-destructive" : "text-muted-foreground")}>
+        </span>
+        <span
+          id={`${id}-note`}
+          className={cn("block text-xs", error ? "text-destructive" : "text-muted-foreground")}
+        >
           {error ?? note}
-        </p>
-      </div>
+        </span>
+      </label>
     </div>
   );
 }

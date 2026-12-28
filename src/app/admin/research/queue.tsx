@@ -24,6 +24,9 @@ export function ResearchQueue({ rows, current }: { rows: QueueRow[]; current?: s
             <span className="font-medium wrap-break-word">
               {permit.businessName || permit.address}
             </span>
+            <span className="font-mono text-xs wrap-break-word text-muted-on-tint">
+              {permit.permit_number}
+            </span>
             <span className="text-xs text-muted-on-tint">
               {PROJECT_TYPES[permit.project_type as ProjectType]}, {permit.city}
             </span>

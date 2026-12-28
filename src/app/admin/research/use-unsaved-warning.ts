@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const MESSAGE = "Leave without saving? Your changes will be lost.";
+export const LEAVE_MESSAGE = "Leave without saving? Your changes will be lost.";
 
 /**
  * Asks before unsaved changes are lost to a reload, a closed tab or a link.
@@ -18,7 +18,7 @@ export function useUnsavedWarning(dirty: boolean): void {
       if (!link || link.getAttribute("target") === "_blank") return;
       if (link.getAttribute("href")?.startsWith("#")) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-      if (!window.confirm(MESSAGE)) {
+      if (!window.confirm(LEAVE_MESSAGE)) {
         event.preventDefault();
         event.stopPropagation();
       }

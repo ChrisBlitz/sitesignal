@@ -9,7 +9,7 @@ import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
-import { getResearch, listQueue } from "@/lib/leads/queries";
+import { getResearch, getSuggestions, listQueue } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit } from "@/lib/permits/queries";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
@@ -27,8 +27,13 @@ export default async function ResearchPermitPage({
   const { permitId } = await params;
   const permit = z.uuid().safeParse(permitId).success ? await getPermit(permitId) : null;
   if (!permit) notFound();
-  const [research, queue] = await Promise.all([getResearch(permit.id), listQueue()]);
-  const { saved } = await searchParams;
+  const [research, queue, suggestions] = await Promise.all([
+    getResearch(permit.id),
+    listQueue(),
+    getSuggestions(permit.id),
+  ]);
+  const { saved, grouped } = await searchParams;
+  const notice = saved === "1" ? "Draft saved." : grouped === "1" ? "Permits updated." : null;
 
   // The lead's number, issue date, project type and address come from its main permit.
   const main = research?.permits.find((p) => p.id === research.mainPermitId) ?? permit;
@@ -89,7 +94,32 @@ export default async function ResearchPermitPage({
               version={research?.version ?? null}
               saved={research?.draft ?? BLANK_DRAFT}
               checked={research?.checked ?? null}
-              justSaved={saved === "1"}
+              notice={notice}
+              group={{
+                permitId: permit.id,
+                lead: research && {
+                  id: research.id,
+                  version: research.version,
+                  mainPermitId: research.mainPermitId,
+                  permits: research.permits.map((p) => ({
+                    id: p.id,
+                    number: p.permit_number,
+                    address: `${p.address}, ${p.city}`,
+                  })),
+                },
+                similar: suggestions.leads.map((other) => ({
+                  leadId: other.lead_id,
+                  name: other.business_name,
+                  address: `${other.address}, ${other.city}`,
+                  permitId: other.permitId,
+                  version: other.version,
+                })),
+                nearby: suggestions.nearby.map((p) => ({
+                  id: p.permit_id,
+                  number: p.permit_number,
+                  address: `${p.address}, ${p.city}`,
+                })),
+              }}
               facts={{
                 address: `${main.address}, ${main.city}`,
                 projectType,
