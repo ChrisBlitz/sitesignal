@@ -16,7 +16,8 @@ export function RemoveImported({
   label,
 }: {
   target: { importId: string } | { permitId: string };
-  label: string;
+  /** Null once nothing is left to remove. The success message stays. */
+  label: string | null;
 }) {
   const id = `remove-${"importId" in target ? target.importId : target.permitId}`;
   const [open, setOpen] = useState(false);
@@ -81,6 +82,8 @@ export function RemoveImported({
             </Button>
           </div>
         </form>
+      ) : label === null ? (
+        <p className="text-muted-foreground">Nothing left to remove.</p>
       ) : (
         <div>
           <Button

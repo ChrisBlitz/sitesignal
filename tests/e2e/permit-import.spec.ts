@@ -243,6 +243,11 @@ test("an import's still-New permits can be removed with a reason, then imported 
   await entry.getByRole("button", { name: "Confirm removal" }).click();
   await expect(entry).toContainText("Removed 1 permit.");
   await expect(entry).toContainText("Nothing left to remove.");
+  // The refreshed list must not take the message with it.
+  await page.waitForTimeout(1500);
+  await expect(entry.getByRole("status")).toHaveText("Removed 1 permit.");
+  const rows = await serviceClient().from("permits").select("removed_at").like("permit_number", `${RUN}-r%`);
+  expect(rows.data?.map((row) => row.removed_at !== null)).toEqual([true, true]);
 
   await page.goto(`/admin/permits?q=${RUN}-r`);
   await expect(page.getByText("No permits match")).toBeVisible();

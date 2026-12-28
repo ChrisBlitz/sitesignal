@@ -51,14 +51,15 @@ export default async function ImportsPage() {
                 {item.imported_count} imported, {item.duplicate_count} duplicate, {item.invalid_count} needing
                 fixes, {item.failed_count} failed.
               </p>
-              {item.removable > 0 ? (
-                <RemoveImported
-                  target={{ importId: item.id }}
-                  label={`Remove ${item.removable} still-new ${item.removable === 1 ? "permit" : "permits"}`}
-                />
-              ) : (
-                <p className="text-muted-foreground">Nothing left to remove.</p>
-              )}
+              {/* Always the same component, so its message survives the list refreshing. */}
+              <RemoveImported
+                target={{ importId: item.id }}
+                label={
+                  item.removable > 0
+                    ? `Remove ${item.removable} still-new ${item.removable === 1 ? "permit" : "permits"}`
+                    : null
+                }
+              />
             </li>
           ))}
         </ol>
