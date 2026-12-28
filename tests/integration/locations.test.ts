@@ -4,6 +4,7 @@ import {
   cleanUp,
   createAdmin,
   loudounAuthority,
+  qualifyPermit,
   retirePermits,
   serviceClient,
   signUpConfirmed,
@@ -282,8 +283,7 @@ describe("a correction that brings two leads together", () => {
   });
 
   it("holds it back too once the older one is qualified", async () => {
-    // Nothing in the application can do this; it stands in for M9.
-    expect((await qualify(olderPermit)).error).toBeNull();
+    await qualifyPermit(admin.client, olderPermit);
     expect((await qualify(newerPermit)).error?.code).toBe("23505");
   });
 

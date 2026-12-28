@@ -123,6 +123,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"early_watch": {
+                  Row: {
+                    "created_by": string | null,"estimated_opening": string,"permit_id": string,"recheck_on": string,"updated_at": string,"waiting_reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_by"?: string | null,"estimated_opening"?: string,"permit_id": string,"recheck_on": string,"updated_at"?: string,"waiting_reason": string
+                  }
+                  Update: {
+                    "created_by"?: string | null,"estimated_opening"?: string,"permit_id"?: string,"recheck_on"?: string,"updated_at"?: string,"waiting_reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "early_watch_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: true
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lead_contacts": {
                   Row: {
                     "checked_at": string | null,"checked_by": string | null,"lead_id": string,"method": string | null,"source_url": string,"state": string,"type": string,"value": string
@@ -142,6 +162,20 @@ isOneToOne: false
       referencedRelation: "leads"
       referencedColumns: ["id"]
     }
+                  ]
+                },"lead_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"id": number,"kind": string,"lead_id": string | null,"permit_ids": (string)[],"reason": string,"snapshot": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: never,"kind": string,"lead_id"?: string | null,"permit_ids": (string)[],"reason"?: string,"snapshot"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: never,"kind"?: string,"lead_id"?: string | null,"permit_ids"?: (string)[],"reason"?: string,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
                   ]
                 },"lead_permits": {
                   Row: {
@@ -171,14 +205,14 @@ isOneToOne: true
                   ]
                 },"leads": {
                   Row: {
-                    "address_confirmed_at": string | null,"address_confirmed_by": string | null,"ask_for_title": string,"business_name": string,"business_type": string | null,"created_at": string,"created_by": string | null,"details": NonNullable<Json>,"evidence_confirmed_at": string | null,"evidence_confirmed_by": string | null,"evidence_detail": string,"evidence_source": string,"id": string,"main_permit_id": string,"reason": string,"updated_at": string
+                    "address_confirmed_at": string | null,"address_confirmed_by": string | null,"ask_for_title": string,"business_name": string,"business_type": string | null,"created_at": string,"created_by": string | null,"details": NonNullable<Json>,"evidence_confirmed_at": string | null,"evidence_confirmed_by": string | null,"evidence_detail": string,"evidence_source": string,"id": string,"invalidated_at": string | null,"invalidated_by": string | null,"invalidated_reason": string,"main_permit_id": string,"qualified_at": string | null,"qualified_by": string | null,"reason": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"main_permit_id": string,"reason"?: string,"updated_at"?: string
+                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"invalidated_at"?: string | null,"invalidated_by"?: string | null,"invalidated_reason"?: string,"main_permit_id": string,"qualified_at"?: string | null,"qualified_by"?: string | null,"reason"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"main_permit_id"?: string,"reason"?: string,"updated_at"?: string
+                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"invalidated_at"?: string | null,"invalidated_by"?: string | null,"invalidated_reason"?: string,"main_permit_id"?: string,"qualified_at"?: string | null,"qualified_by"?: string | null,"reason"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -369,19 +403,31 @@ isOneToOne: true
               "address": string,"blocks": boolean,"business_name": string,"city": string,"lead_id": string,"permit_id": string
             }[]
                            },
+"mark_lead_incorrect":
+{ Args: { "p_lead_id": string,"p_reason": string,"p_version": string }; Returns: string
+                           },
 "permits_nearby":
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"city": string,"permit_id": string,"permit_number": string
             }[]
                            },
+"qualify_lead":
+{ Args: { "p_lead_id": string,"p_version": string }; Returns: Json
+                           },
 "remove_imported_permits":
 { Args: { "p_import_id"?: string,"p_permit_id"?: string,"p_reason": string }; Returns: number
+                           },
+"reopen_research":
+{ Args: { "p_permit_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
 "save_research":
 { Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json
                            },
 "set_main_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"set_research_aside":
+{ Args: { "p_permit_id": string,"p_status": string,"p_values": Json,"p_version": string }; Returns: string
                            },
 "similar_leads":
 { Args: { "p_permit_id": string }; Returns: {

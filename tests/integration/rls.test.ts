@@ -5,6 +5,7 @@ import {
   cleanUp,
   createConfirmedUser,
   loudounAuthority,
+  qualifyPermit,
   retirePermits,
   PASSWORD,
   serviceClient,
@@ -27,6 +28,7 @@ let fairfaxId: string;
 let permitId: string;
 let authorityId: string;
 let leadId: string;
+let waitingId: string;
 const leadPhone = `703-555-0143 ext. ${Date.now() % 100000}`;
 let importId: string;
 
@@ -104,6 +106,17 @@ beforeAll(async () => {
   });
   if (research.error) throw research.error;
   leadId = (research.data as { leadId: string }).leadId;
+
+  // One Early Watch permit, so that table and the history each hold a row.
+  const waiting = await service.from("permits").insert(permitRow(`${RUN}-waiting`)).select("id").single();
+  waitingId = waiting.data!.id;
+  const aside = await client.rpc("set_research_aside", {
+    p_permit_id: waitingId,
+    p_version: null as never,
+    p_status: "early_watch",
+    p_values: { waitingReason: "Tenant not named yet", recheckOn: "2099-01-01" },
+  });
+  if (aside.error) throw aside.error;
 });
 
 afterAll(async () => {
@@ -197,6 +210,18 @@ const TABLES: Record<
     owner: () => leadPhone,
     insert: () => ({ lead_id: leadId, type: "email" }),
     update: { value: "hijacked@test.example" },
+  },
+  early_watch: {
+    ownerColumn: "permit_id",
+    owner: () => waitingId,
+    insert: () => ({ permit_id: permitId, waiting_reason: "Planted", recheck_on: "2099-01-01" }),
+    update: { waiting_reason: "Hijacked" },
+  },
+  lead_events: {
+    ownerColumn: "actor_id",
+    owner: () => admin.userId,
+    insert: () => ({ permit_ids: [permitId], kind: "qualified" }),
+    update: { reason: "Hijacked" },
   },
   counties: {
     ownerColumn: "id",
@@ -489,7 +514,8 @@ describe("editing permits", () => {
     "is refused once a permit is %s",
     async (research_status) => {
       const { id } = await newPermit();
-      await service.from("permits").update({ research_status }).eq("id", id);
+      if (research_status === "qualified") await qualifyPermit(admin.client, id);
+      else await service.from("permits").update({ research_status }).eq("id", id);
       const before = await stored(id);
 
       const { data } = await admin.client

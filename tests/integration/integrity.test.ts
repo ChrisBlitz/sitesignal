@@ -3,6 +3,7 @@ import {
   cleanUp,
   createAdmin,
   loudounAuthority,
+  qualifyPermit,
   retirePermits,
   serviceClient,
   signUpConfirmed,
@@ -48,7 +49,10 @@ const number = () => `${RUN}-${next++}`;
 async function addPermit(status = "new") {
   const { data, error } = await admin.client.from("permits").insert(row(number())).select("id").single();
   if (error) throw error;
-  if (status !== "new") await service.from("permits").update({ research_status: status }).eq("id", data.id);
+  if (status === "qualified") await qualifyPermit(admin.client, data.id);
+  else if (status !== "new") {
+    await service.from("permits").update({ research_status: status }).eq("id", data.id);
+  }
   return data.id;
 }
 
@@ -276,7 +280,9 @@ describe("correcting a permit past New", () => {
     async (status) => {
       const id = await addPermit(status);
       expect((await correct(admin.client, id, { city: "Hamilton" })).data).toBe("corrected");
-      expect(await stored(id)).toMatchObject({ city: "Hamilton", research_status: status });
+      // Moving a qualified lead's permit undoes its confirmations, so it goes back to research.
+      const after = status === "qualified" ? "in_research" : status;
+      expect(await stored(id)).toMatchObject({ city: "Hamilton", research_status: after });
       const entry = (await history(id)).at(-1)!;
       expect(entry).toMatchObject({
         kind: "correction",
