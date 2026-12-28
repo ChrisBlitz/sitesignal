@@ -14,6 +14,8 @@ export interface Delivery {
 
 export interface PeriodPayment {
   paid: boolean;
+  /** Sold at the once-per-customer introductory price. */
+  introductory: boolean;
   amountChargedCents: number;
 }
 
@@ -40,6 +42,8 @@ export function countDelivered(deliveries: Delivery[], period: BillingPeriod): n
 /**
  * Judges one period from its own deliveries and payment. Earlier periods,
  * refunds and discounts are not inputs, so they cannot change the result.
+ * Run it again when an admin later finds a lead incorrect: a period that had
+ * met the guarantee can then come out as a refund.
  */
 export function evaluateGuarantee({
   period,
@@ -69,7 +73,7 @@ export function evaluateGuarantee({
   if (delivered >= GUARANTEED_LEADS) return { kind: "met", delivered };
   if (!payment.paid) return { kind: "unpaid", delivered };
 
-  const amountCents = planPriceCents(period.index);
+  const amountCents = planPriceCents(payment.introductory);
   if (payment.amountChargedCents < amountCents) {
     return { kind: "needs_review", delivered, amountCents, chargedCents: payment.amountChargedCents };
   }

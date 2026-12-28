@@ -9,10 +9,17 @@ export const DISPUTE_WINDOW_DAYS = 14;
 /** Proposed default; to be confirmed before Stripe work. */
 export const DEFAULT_GRACE_DAYS = 7;
 
-/** `periodIndex` 0 is the first month of a subscription. */
-export function planPriceCents(periodIndex: number): number {
+/**
+ * The introductory price is available once per customer: only the first period
+ * of their first subscription. Resubscribing starts at the standard price.
+ */
+export function isIntroductoryPeriod(periodIndex: number, subscribedBefore: boolean): boolean {
   if (!Number.isInteger(periodIndex) || periodIndex < 0) {
     throw new RangeError(`Invalid billing period: ${periodIndex}`);
   }
-  return periodIndex === 0 ? FIRST_PERIOD_PRICE_CENTS : STANDARD_PRICE_CENTS;
+  return periodIndex === 0 && !subscribedBefore;
+}
+
+export function planPriceCents(introductory: boolean): number {
+  return introductory ? FIRST_PERIOD_PRICE_CENTS : STANDARD_PRICE_CENTS;
 }

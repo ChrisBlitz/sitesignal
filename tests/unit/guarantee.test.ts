@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canDispute } from "@/lib/billing/disputes";
 import { evaluateGuarantee, type Delivery } from "@/lib/billing/guarantee";
 import { billingPeriod } from "@/lib/billing/periods";
-import { planPriceCents } from "@/lib/billing/plan";
+import { isIntroductoryPeriod } from "@/lib/billing/plan";
 import { subscriptionAccess, type SubscriptionState } from "@/lib/billing/subscription";
 
 const ANCHOR = "2026-10-01";
@@ -22,7 +22,11 @@ function leads(count: number, day: string, extra: Partial<Delivery> = {}): Deliv
   }));
 }
 
-const paid = (cents: number) => ({ paid: true, amountChargedCents: cents });
+const paid = (cents: number, introductory = false) => ({
+  paid: true,
+  amountChargedCents: cents,
+  introductory,
+});
 
 function judge(
   period: typeof october,
@@ -32,7 +36,7 @@ function judge(
   return evaluateGuarantee({
     period,
     deliveries,
-    payment: paid(planPriceCents(period.index)),
+    payment: period.index === 0 ? paid(9_900, true) : paid(15_000),
     alreadyRefunded: false,
     now: later,
     ...overrides,
@@ -94,6 +98,25 @@ describe("six-lead guarantee", () => {
     expect(judge(november, deliveries)).toMatchObject({ kind: "refund", delivered: 5 });
   });
 
+  it("refunds $150 in the first month of a resubscription", () => {
+    expect(judge(october, leads(5, "2026-10-14"), { payment: paid(15_000) })).toMatchObject({
+      amountCents: 15_000,
+    });
+  });
+
+  it("gives the introductory price once per customer", () => {
+    expect(isIntroductoryPeriod(0, false)).toBe(true);
+    expect(isIntroductoryPeriod(1, false)).toBe(false);
+    expect(isIntroductoryPeriod(0, true)).toBe(false);
+  });
+
+  it("changes met into a refund when a lead is later found incorrect", () => {
+    const deliveries = leads(6, "2026-11-14");
+    expect(judge(november, deliveries).kind).toBe("met");
+    const corrected = [{ ...deliveries[0], invalidated: true }, ...deliveries.slice(1)];
+    expect(judge(november, corrected)).toEqual({ kind: "refund", delivered: 5, amountCents: 15_000 });
+  });
+
   it("refunds nothing twice", () => {
     expect(judge(november, leads(5, "2026-11-14"), { alreadyRefunded: true })).toMatchObject({
       kind: "already_refunded",
@@ -102,7 +125,7 @@ describe("six-lead guarantee", () => {
 
   it("never refunds an unpaid period, and applies to it once paid late", () => {
     const deliveries = leads(2, "2026-11-14");
-    const unpaid = { paid: false, amountChargedCents: 0 };
+    const unpaid = { paid: false, amountChargedCents: 0, introductory: false };
     expect(judge(november, deliveries, { payment: unpaid })).toEqual({ kind: "unpaid", delivered: 2 });
     expect(judge(november, deliveries)).toMatchObject({ kind: "refund", amountCents: 15_000 });
   });
