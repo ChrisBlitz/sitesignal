@@ -9,11 +9,12 @@ import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
-import { getResearch, getSuggestions, listQueue } from "@/lib/leads/queries";
+import { getConflicts, getResearch, getSuggestions, listQueue } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit } from "@/lib/permits/queries";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
 import { BLANK_DRAFT } from "@/lib/validation/lead";
+import { ConflictWarning } from "../../conflict-warning";
 import { ResearchQueue } from "../queue";
 import { ResearchForm } from "../research-form";
 
@@ -27,10 +28,11 @@ export default async function ResearchPermitPage({
   const { permitId } = await params;
   const permit = z.uuid().safeParse(permitId).success ? await getPermit(permitId) : null;
   if (!permit) notFound();
-  const [research, queue, suggestions] = await Promise.all([
+  const [research, queue, suggestions, conflicts] = await Promise.all([
     getResearch(permit.id),
     listQueue(),
     getSuggestions(permit.id),
+    getConflicts(permit.id),
   ]);
   const { saved, grouped } = await searchParams;
   const notice = saved === "1" ? "Draft saved." : grouped === "1" ? "Permits updated." : null;
@@ -127,6 +129,7 @@ export default async function ResearchPermitPage({
                 permitNumber: main.permit_number,
               }}
             >
+              <ConflictWarning conflicts={conflicts} />
               {main.county && !main.county.is_live ? (
                 <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
                   {main.county.name} County isn&apos;t live yet, so no customer can receive a lead

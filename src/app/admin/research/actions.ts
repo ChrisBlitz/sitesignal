@@ -17,6 +17,10 @@ export interface SaveProblem {
 
 const STALE =
   "Not saved. Someone else changed this research, or its permit was corrected. Reload the page to see it as it is now.";
+const DUPLICATE =
+  "there is already a lead for this business at this location.";
+const REFUSED =
+  "Not saved. The database refused an entry. Reload the page and check the confirmations.";
 const LOCKED =
   "Not saved. This permit can no longer be researched: it was removed or its status changed.";
 
@@ -41,6 +45,9 @@ export async function saveResearch(
     p_version: target.data.seen as string,
     p_values: draft.data,
   });
+  // The database also refuses these itself, for instance when two saves cross.
+  if (error?.code === "23505") return { error: `Not saved: ${DUPLICATE}` };
+  if (error?.code === "23514") return { error: REFUSED };
   if (error) return { error: "Couldn't save the draft. Try again in a minute." };
 
   const result = data as { status: string; leadId?: string };
@@ -51,8 +58,7 @@ export async function saveResearch(
       .eq("id", result.leadId!)
       .maybeSingle();
     return {
-      error:
-        "Not saved. There is already a lead for this business at this address. Add this permit to that lead instead.",
+      error: `Not saved: ${DUPLICATE} Add this permit to that lead instead.`,
       otherPermitId: other.data?.main_permit_id,
     };
   }
@@ -92,6 +98,9 @@ export async function changeGroup(input: unknown): Promise<SaveProblem> {
     p_version: seen,
     p_permit_id: permitId,
   });
+  if (data === "duplicate" || error?.code === "23505") {
+    return { error: `Nothing was changed: ${DUPLICATE}` };
+  }
   if (error) return { error: "Nothing was changed. Try again in a minute." };
   if (data === "stale") {
     return { error: "Nothing was changed. This lead has changed since you opened it. Reload the page." };

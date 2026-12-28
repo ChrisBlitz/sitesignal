@@ -364,6 +364,11 @@ isOneToOne: true
               "outcome": string,"row_number": number
             }[]
                            },
+"lead_conflicts":
+{ Args: { "p_permit_id": string }; Returns: {
+              "address": string,"blocks": boolean,"business_name": string,"city": string,"lead_id": string,"permit_id": string
+            }[]
+                           },
 "permits_nearby":
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"city": string,"permit_id": string,"permit_number": string

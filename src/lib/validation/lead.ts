@@ -269,7 +269,9 @@ export const leadSchema = z
     if (draft.addressConfirmation !== "none" && !draft.businessName) {
       issue(["addressConfirmation"], "Name the business before confirming its address.");
     }
-    if (
+    if (draft.evidenceConfirmation !== "none" && !draft.businessName) {
+      issue(["evidenceConfirmation"], "Name the business before confirming the evidence.");
+    } else if (
       draft.evidenceConfirmation !== "none" &&
       !(draft.reason && draft.evidenceSource && draft.evidenceDetail)
     ) {

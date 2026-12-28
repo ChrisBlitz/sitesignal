@@ -129,6 +129,14 @@ export async function getResearch(permitId: string) {
 
 export type Research = NonNullable<Awaited<ReturnType<typeof getResearch>>>;
 
+/** Other leads for the same business at the same location as this permit's lead. */
+export async function getConflicts(permitId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("lead_conflicts", { p_permit_id: permitId });
+  if (error) throw new Error("Could not check for duplicate leads", { cause: error });
+  return data;
+}
+
 /** Leads that may be the same business, and unassigned permits on the same street. */
 export async function getSuggestions(permitId: string) {
   const supabase = await createClient();

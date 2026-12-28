@@ -8,9 +8,11 @@ import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { dayOf, formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
+import { getConflicts } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit, listPermitEdits } from "@/lib/permits/queries";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { ConflictWarning } from "../../conflict-warning";
 import { RemoveImported } from "../remove-imported";
 import { EditHistory } from "./history";
 
@@ -33,7 +35,10 @@ export default async function PermitPage({
         : corrected === "1"
           ? "Correction saved."
           : null;
-  const edits = await listPermitEdits(permit.id);
+  const [edits, conflicts] = await Promise.all([
+    listPermitEdits(permit.id),
+    getConflicts(permit.id),
+  ]);
   const removed = permit.removed_at !== null;
   const isNew = permit.research_status === "new";
 
@@ -86,6 +91,11 @@ export default async function PermitPage({
         <span className="font-mono">{permit.permit_number}</span>
         <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
       </PageHeader>
+      {conflicts.length ? (
+        <div className="mb-4 max-w-2xl">
+          <ConflictWarning conflicts={conflicts} />
+        </div>
+      ) : null}
       {removed ? (
         <p className="mb-4 rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
           This imported permit was removed on {formatDay(dayOf(new Date(permit.removed_at!)))}. It is

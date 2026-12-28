@@ -116,6 +116,12 @@ describe("draft validation", () => {
     expect(problems({ evidenceDetail: "" })).toEqual(["evidenceConfirmation"]);
   });
 
+  it("refuses evidence confirmed before the business is named", () => {
+    expect(problems({ businessName: "", addressConfirmation: "none", contacts: BLANK_DRAFT.contacts })).toEqual([
+      "evidenceConfirmation",
+    ]);
+  });
+
   it("refuses a malformed or missing contact value", () => {
     expect(problems(phone("12345", "not_researched"))).toEqual(["contacts.phone.value"]);
     expect(problems(phone("", "failed"))).toEqual(["contacts.phone.value"]);
