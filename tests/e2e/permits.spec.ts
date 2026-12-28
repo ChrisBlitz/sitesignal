@@ -92,6 +92,9 @@ test("an admin adds a permit, then finds it by search and filters", async ({ pag
   await expect(search).toHaveValue("");
   await expect(page.getByLabel("County")).toHaveValue("");
 
+  // Searched for this run only: other specs qualify permits of their own meanwhile.
+  await search.fill(RUN);
+  await expect(page).toHaveURL(new RegExp(`q=${RUN}`));
   await page.getByLabel("Research status").selectOption({ label: "Qualified" });
   await expect(page.getByText("No permits match")).toBeVisible();
 });

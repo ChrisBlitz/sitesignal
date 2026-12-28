@@ -16,7 +16,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "test:isolated": "node scripts/test-isolated.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.34",

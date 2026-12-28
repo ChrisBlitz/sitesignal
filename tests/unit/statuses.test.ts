@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAD_STATUSES, RESEARCH_STATUSES, type MarkStyle } from "@/lib/ui/statuses";
+import { LEAD_STATUSES, PERMIT_STATUSES, RESEARCH_STATUSES, type MarkStyle } from "@/lib/ui/statuses";
 
 describe("status marks", () => {
   it("keeps the handoff's order for outreach statuses", () => {
@@ -18,6 +18,7 @@ describe("status marks", () => {
   it.each([
     ["outreach", LEAD_STATUSES],
     ["research", RESEARCH_STATUSES],
+    ["permit", PERMIT_STATUSES],
   ])("gives every %s status its own mark, not color alone", (_name, statuses) => {
     const marks = Object.values<MarkStyle>(statuses).map((s) => `${s.shape}-${s.tone}`);
     expect(new Set(marks).size).toBe(marks.length);

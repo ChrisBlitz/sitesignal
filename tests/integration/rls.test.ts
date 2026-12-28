@@ -112,7 +112,7 @@ beforeAll(async () => {
   waitingId = waiting.data!.id;
   const aside = await client.rpc("set_research_aside", {
     p_permit_id: waitingId,
-    p_version: null as never,
+    p_version: (await service.from("permits").select("updated_at").eq("id", waitingId).single()).data!.updated_at,
     p_status: "early_watch",
     p_values: { waitingReason: "Tenant not named yet", recheckOn: "2099-01-01" },
   });

@@ -6,11 +6,13 @@ import {
   editEvidence,
   effectiveDraft,
   leadSchema,
+  reasonSchema,
   renameBusiness,
   toQualification,
   type LeadDraft,
 } from "../../src/lib/validation/lead";
 import { canQualify, qualificationChecklist } from "../../src/lib/validation/qualification";
+import { isBlank } from "../../src/lib/validation/text";
 
 const permit = {
   address: "1 Test Way",
@@ -159,6 +161,30 @@ describe("Early Watch details", () => {
       { recheckOn: "2026-02-30" },
     ]) {
       expect(schema.safeParse({ ...values, ...bad }).success).toBe(false);
+    }
+  });
+});
+
+describe("invisible characters", () => {
+  const invisible = ["\u200b", "\u200d\u2060", "\u00a0", "\u3164", "\u00ad", "\u{e0041}", " \t\n"];
+
+  it.each(invisible)("does not count %j as text", (value) => {
+    expect(isBlank(value)).toBe(true);
+    expect(reasonSchema.safeParse({ reason: value }).success).toBe(false);
+    expect(
+      earlyWatchSchema("2026-12-28").safeParse({
+        waitingReason: value,
+        estimatedOpening: "",
+        recheckOn: "2027-01-01",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("keeps real text that holds them, and refuses them alone in a draft field", () => {
+    expect(isBlank("a\u200bb")).toBe(false);
+    expect(leadSchema.safeParse(BLANK_DRAFT).success).toBe(true);
+    for (const field of ["businessName", "askForTitle", "reason", "evidenceDetail"] as const) {
+      expect(leadSchema.safeParse({ ...BLANK_DRAFT, [field]: "\u200b" }).success, field).toBe(false);
     }
   });
 });

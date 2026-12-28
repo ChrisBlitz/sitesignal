@@ -12,6 +12,7 @@ import {
   serviceClient,
   signUpConfirmed,
 } from "../helpers/supabase";
+import { ownerDelete, ownerUpdate } from "../helpers/database";
 
 // Qualification, Early Watch, Not relevant and marking a lead incorrect.
 const service = serviceClient();
@@ -97,10 +98,15 @@ async function qualify(permitId: string, client = admin.client) {
   return { result: data as { status: string; missing?: string[]; leadId?: string }, error };
 }
 
+/** What a decision is checked against: the lead's version, or the permit's when there's no lead. */
+const versionOf = async (permitId: string) =>
+  (await leadOf(permitId))?.updated_at ??
+  (await service.from("permits").select("updated_at").eq("id", permitId).single()).data!.updated_at;
+
 async function aside(permitId: string, status: string, values: Record<string, string>) {
   return admin.client.rpc("set_research_aside", {
     p_permit_id: permitId,
-    p_version: ((await leadOf(permitId))?.updated_at ?? null) as never,
+    p_version: await versionOf(permitId),
     p_status: status,
     p_values: values,
   });
@@ -109,7 +115,7 @@ async function aside(permitId: string, status: string, values: Record<string, st
 async function reopen(permitId: string, reason = "") {
   return admin.client.rpc("reopen_research", {
     p_permit_id: permitId,
-    p_version: ((await leadOf(permitId))?.updated_at ?? null) as never,
+    p_version: await versionOf(permitId),
     p_reason: reason,
   });
 }
@@ -268,10 +274,11 @@ describe("what can't be written, even with the service key", () => {
     const id = await addPermit();
     await save(id, completeDraft(named()));
     expect((await force(id)).error?.code).toBe("23514");
-    const half = await service
-      .from("leads")
-      .update({ qualified_at: new Date().toISOString(), qualified_by: admin.userId })
-      .eq("id", (await leadOf(id))!.id);
+    const half = ownerUpdate(
+      "leads",
+      { qualified_at: new Date().toISOString(), qualified_by: admin.userId },
+      { id: (await leadOf(id))!.id },
+    );
     expect(half.error?.code).toBe("23514");
     expect(await statusOf(id)).toBe("in_research");
   });
@@ -280,10 +287,10 @@ describe("what can't be written, even with the service key", () => {
     const id = await addPermit();
     const leadId = await qualifyPermit(admin.client, id);
     const attempts = [
-      await service.from("leads").update({ ask_for_title: "" }).eq("id", leadId),
-      await service.from("leads").update({ business_name: "Someone Else" }).eq("id", leadId),
-      await service.from("lead_contacts").delete().eq("lead_id", leadId),
-      await service.from("leads").delete().eq("id", leadId),
+      ownerUpdate("leads", { ask_for_title: "" }, { id: leadId }),
+      ownerUpdate("leads", { business_name: "Someone Else" }, { id: leadId }),
+      ownerDelete("lead_contacts", { lead_id: leadId }),
+      ownerDelete("leads", { id: leadId }),
       await service.from("permits").update({ research_status: "in_research" }).eq("id", id),
     ];
     for (const attempt of attempts) expect(attempt.error).not.toBeNull();
@@ -372,11 +379,13 @@ describe("Early Watch and Not relevant", () => {
     const id = await addPermit();
     await qualifyPermit(admin.client, id);
     const before = (await leadOf(id))!;
-    const later = await addPermit();
+    const address = (await service.from("permits").select("address").eq("id", id).single()).data!;
+    const later = await addPermit(address.address);
     const grouped = await admin.client.rpc("attach_permit", {
       p_lead_id: before.id,
       p_version: before.updated_at,
       p_permit_id: later,
+      p_confirmed_status: "qualified",
     });
     expect(grouped.data).toBe("saved");
     expect(await statusOf(later)).toBe("qualified");

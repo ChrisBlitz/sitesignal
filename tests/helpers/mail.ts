@@ -1,5 +1,8 @@
+import { existsSync } from "node:fs";
+
 // The local Supabase mail catcher. Nothing is ever really sent.
-// MAILPIT_URL points the tests at a second local stack.
+// MAILPIT_URL, here or in .env.local, points the tests at a second local stack.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const MAIL = `${process.env.MAILPIT_URL ?? "http://127.0.0.1:54324"}/api/v1`;
 
 export type LinkType = "email" | "recovery";

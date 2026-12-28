@@ -9,6 +9,7 @@ import {
   serviceClient,
   signUpConfirmed,
 } from "../helpers/supabase";
+import { ownerInsert, ownerUpdate } from "../helpers/database";
 
 // One lead per business per location, whole-word addresses, and confirmation dates.
 const RUN = `LOC-${Date.now()}`;
@@ -231,15 +232,19 @@ describe("every way of making a duplicate", () => {
     const other = await save(await permit("7 Direct Rd", city), name);
     const unnamed = await save(await permit("6 Direct Rd", city), "");
 
-    const link = await service
-      .from("lead_permits")
-      .insert({ lead_id: other.leadId, permit_id: await permit("6 Direct Road", city) });
+    const spare = await permit("6 Direct Road", city);
+    // The server key has no write access at all.
+    const key = await service.from("lead_permits").insert({ lead_id: other.leadId, permit_id: spare });
+    expect(key.error?.code).toBe("42501");
+
+    // Past the privileges, the triggers still hold.
+    const link = ownerInsert("lead_permits", { lead_id: other.leadId, permit_id: spare });
     expect(link.error?.code).toBe("23505");
 
-    const rename = await service.from("leads").update({ business_name: name }).eq("id", unnamed.leadId);
+    const rename = ownerUpdate("leads", { business_name: name }, { id: unnamed.leadId });
     expect(rename.error?.code).toBe("23505");
 
-    const moved = await service.from("lead_permits").update({ lead_id: other.leadId }).eq("lead_id", unnamed.leadId);
+    const moved = ownerUpdate("lead_permits", { lead_id: other.leadId }, { lead_id: unnamed.leadId });
     expect(moved.error).not.toBeNull();
   });
 });
@@ -332,27 +337,27 @@ describe("confirmation dates", () => {
     unnamed = (await save(unnamedPermit, "")).leadId;
   });
 
-  const update = (values: Record<string, unknown>, id = leadId) =>
-    service.from("leads").update(values as never).eq("id", id);
+  // As the database owner: the server key can't write these tables at all.
+  const update = (values: Record<string, unknown>, id = leadId) => ownerUpdate("leads", values, { id });
 
   it("can't be in the future, even written directly", async () => {
     const by = admin.userId;
-    expect((await update({ address_confirmed_at: future(), address_confirmed_by: by })).error?.code).toBe("23514");
-    expect((await update({ ...evidence, evidence_confirmed_at: future(), evidence_confirmed_by: by })).error?.code).toBe("23514");
-    const contact = await service
-      .from("lead_contacts")
-      .update({ value: "703-555-0100", state: "failed", checked_at: future(), checked_by: by })
-      .eq("lead_id", leadId)
-      .eq("type", "phone");
+    expect((update({ address_confirmed_at: future(), address_confirmed_by: by })).error?.code).toBe("23514");
+    expect((update({ ...evidence, evidence_confirmed_at: future(), evidence_confirmed_by: by })).error?.code).toBe("23514");
+    const contact = ownerUpdate(
+      "lead_contacts",
+      { value: "703-555-0100", state: "failed", checked_at: future(), checked_by: by },
+      { lead_id: leadId, type: "phone" },
+    );
     expect(contact.error?.code).toBe("23514");
     for (const verifiedOn of ["2999-01-01", "soon"]) {
       const details = { squareFootage: { value: "1", source: "verified", verifiedOn } };
-      expect((await update({ details })).error?.code, verifiedOn).toBe("23514");
+      expect((update({ details })).error?.code, verifiedOn).toBe("23514");
     }
   });
 
   it("keeps genuine past dates", async () => {
-    const written = await update({
+    const written = update({
       address_confirmed_at: past,
       address_confirmed_by: admin.userId,
       details: { squareFootage: { value: "1", source: "verified", verifiedOn: "2025-03-04" } },
@@ -362,7 +367,7 @@ describe("confirmation dates", () => {
   });
 
   it("won't confirm evidence before there is a business", async () => {
-    const direct = await update(
+    const direct = update(
       { ...evidence, evidence_confirmed_at: past, evidence_confirmed_by: admin.userId },
       unnamed,
     );

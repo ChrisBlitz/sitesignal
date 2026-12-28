@@ -10,6 +10,7 @@ import {
   signUpConfirmed,
 } from "../helpers/supabase";
 import { addPermit, overflow, signIn } from "../helpers/browser";
+import { ownerUpdate } from "../helpers/database";
 
 // Fictional records in a throwaway local database, removed afterwards.
 const RUN = `E2Q-${Date.now()}`;
@@ -139,7 +140,7 @@ test("a permit waits in Early Watch, then is set aside and brought back", async 
   await expect(row).not.toContainText("Due");
 
   // A date that has come round is marked. Time can't be moved, so the row is.
-  await service.from("early_watch").update({ recheck_on: "2026-01-01" }).eq("permit_id", id);
+  expect(ownerUpdate("early_watch", { recheck_on: "2026-01-01" }, { permit_id: id }).error).toBeNull();
   await page.reload();
   await expect(row).toContainText("Due");
 
@@ -283,7 +284,8 @@ test("the new screens fit every width", async ({ page }) => {
   const waiting = await fresh();
   await admin.client.rpc("set_research_aside", {
     p_permit_id: waiting.id,
-    p_version: null as never,
+    p_version: (await service.from("permits").select("updated_at").eq("id", waiting.id).single()).data!
+      .updated_at,
     p_status: "early_watch",
     p_values: {
       waitingReason: "A long explanation of what is being waited for before anyone calls them.",

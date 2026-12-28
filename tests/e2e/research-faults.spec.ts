@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { disposable, ownerSql as sql } from "../helpers/database";
 import { addPermit, makeAdmin, overflow, signIn } from "../helpers/browser";
 import { cleanUp, retirePermits, serviceClient } from "../helpers/supabase";
 
@@ -13,19 +13,12 @@ let permitId: string;
 
 test.describe.configure({ mode: "serial" });
 
-/** Only ever the local database: the helpers refuse any other. */
-const sql = (statement: string) =>
-  execFileSync("docker", [
-    "exec", "supabase_db_secondApp", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c", statement,
-  ]);
-
 test.beforeAll(async () => {
   admin = await makeAdmin("faults-admin");
   permitId = await addPermit(`${RUN}-1`, "1 Fault Rd", `${RUN} town`);
 });
 
 test.afterAll(async () => {
-  sql("grant execute on function public.permits_nearby(uuid) to authenticated");
   await retirePermits(RUN);
   await cleanUp([admin.id]);
 });
@@ -45,6 +38,8 @@ test("a loading placeholder shows while research is fetched", async ({ page }) =
 });
 
 test("a failed load says so, and Try again recovers", async ({ page }) => {
+  // It takes a permission away for a moment, so never on a database anyone keeps.
+  test.skip(!disposable, "Runs under pnpm test:isolated");
   await signIn(page, admin.email);
   sql("revoke execute on function public.permits_nearby(uuid) from authenticated");
   try {

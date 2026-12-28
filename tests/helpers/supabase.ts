@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/types/database";
+import { ownerSql, sqlText } from "./database";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -141,55 +142,19 @@ export async function qualifyPermit(
   return lead.id;
 }
 
-/** Only an admin can reopen a qualified lead, so one is borrowed for the clean-up. */
-async function reopenQualified(leadIds: string[]) {
-  const service = serviceClient();
-  const qualified = await service
-    .from("leads")
-    .select("main_permit_id, updated_at")
-    .in("id", leadIds)
-    .not("qualified_at", "is", null);
-  if (qualified.error) throw qualified.error;
-  if (!qualified.data.length) return;
-  const admin = await createAdmin();
-  for (const lead of qualified.data) {
-    const { error } = await admin.client.rpc("reopen_research", {
-      p_permit_id: lead.main_permit_id,
-      p_version: lead.updated_at,
-      p_reason: "Test clean-up",
-    });
-    if (error) throw error;
-  }
-  await cleanUp([admin.userId]);
-}
-
 /** Permits are never deleted. Test records are removed the way imports are: hidden, and kept. */
 export async function retirePermits(prefix: string) {
-  const service = serviceClient();
-  const grouped = await service
-    .from("lead_permits")
-    .select("lead_id, permit:permits!inner(permit_number)")
-    .like("permit.permit_number", `${prefix}%`);
-  if (grouped.error) throw grouped.error;
-  const leads = [...new Set(grouped.data.map((row) => row.lead_id))];
-  if (leads.length) {
-    await reopenQualified(leads);
-    const removed = await service.from("leads").delete().in("id", leads);
-    if (removed.error) throw removed.error;
-  }
-  const own = await service.from("permits").select("id").like("permit_number", `${prefix}%`);
-  if (own.error) throw own.error;
-  const waiting = await service
-    .from("early_watch")
-    .delete()
-    .in("permit_id", own.data.map((row) => row.id));
-  if (waiting.error) throw waiting.error;
-  const { error } = await service
-    .from("permits")
-    .update({ removed_at: new Date().toISOString(), research_status: "new" })
-    .like("permit_number", `${prefix}%`)
-    .is("removed_at", null);
-  if (error) throw error;
+  const own = `(select id from public.permits where permit_number like ${sqlText(`${prefix}%`)})`;
+  // No API key may write the lead tables, and both steps must land together.
+  ownerSql(`
+    begin;
+    delete from public.early_watch where permit_id in ${own};
+    delete from public.leads where id in
+      (select lead_id from public.lead_permits where permit_id in ${own});
+    update public.permits set removed_at = now(), research_status = 'new'
+     where id in ${own} and removed_at is null;
+    commit;
+  `);
 }
 
 /** Removes the test users and the companies they created. */
