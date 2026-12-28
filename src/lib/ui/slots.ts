@@ -1,5 +1,6 @@
-export const GUARANTEED_LEADS = 6;
-export const TARGET_LEADS = 10;
+import { GUARANTEED_LEADS, TARGET_LEADS } from "@/lib/billing/plan";
+
+export { GUARANTEED_LEADS, TARGET_LEADS };
 
 /** `guaranteed` and `extra` are filled; `open` is drawn dashed. */
 export type SlotKind = "guaranteed" | "extra" | "open";
