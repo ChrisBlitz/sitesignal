@@ -39,7 +39,8 @@ pnpm db:start                                  # first run downloads images
 pnpm exec supabase status                      # keys for .env.local
 pnpm db:reset                                  # rebuild from migrations
 pnpm db:types                                  # after any schema change
-pnpm test:integration
+pnpm test:db                                   # database security checks
+pnpm test:integration                          # access rules through the real API
 pnpm db:stop && colima stop                    # when you're done
 ```
 
