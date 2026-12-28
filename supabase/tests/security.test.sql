@@ -39,7 +39,17 @@ select set_eq(
     'permits.permit_number:INSERT', 'permits.issuing_authority:INSERT', 'permits.address:INSERT',
     'permits.city:INSERT', 'permits.county_id:INSERT', 'permits.project_type:INSERT',
     'permits.issue_date:INSERT', 'permits.applicant:INSERT', 'permits.description:INSERT',
-    'permits.source_url:INSERT'
+    'permits.source_url:INSERT',
+    'permits.permit_number:UPDATE',
+    'permits.issuing_authority:UPDATE',
+    'permits.address:UPDATE',
+    'permits.city:UPDATE',
+    'permits.county_id:UPDATE',
+    'permits.project_type:UPDATE',
+    'permits.issue_date:UPDATE',
+    'permits.applicant:UPDATE',
+    'permits.description:UPDATE',
+    'permits.source_url:UPDATE'
   ],
   'signed-in users can write exactly these columns'
 );

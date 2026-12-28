@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page";
 import { StatusMark } from "@/components/status-mark";
+import { Button } from "@/components/ui/button";
 import { dayOf, formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { requireAdmin } from "@/lib/permissions";
-import { getPermit } from "@/lib/permits/queries";
+import { getPermit, listPermitEdits } from "@/lib/permits/queries";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { EditHistory } from "./history";
 
 export const metadata: Metadata = { title: "Permit" };
 
@@ -21,7 +23,10 @@ export default async function PermitPage({
   const { id } = await params;
   const permit = z.uuid().safeParse(id).success ? await getPermit(id) : null;
   if (!permit) notFound();
-  const added = (await searchParams).added === "1";
+  const { added, saved } = await searchParams;
+  const notice = added === "1" ? "Permit added." : saved === "1" ? "Changes saved." : null;
+  const edits = await listPermitEdits(permit.id);
+  const editable = permit.research_status === "new";
 
   const facts: [string, string][] = [
     ["Issuing authority", permit.issuing_authority],
@@ -41,12 +46,26 @@ export default async function PermitPage({
         <ArrowLeft aria-hidden="true" className="size-4" />
         Permits
       </Link>
-      {added ? (
+      {notice ? (
         <p role="status" className="mb-4 rounded-md border bg-surface px-3 py-2">
-          Permit added.
+          {notice}
         </p>
       ) : null}
-      <PageHeader title={`${permit.address}, ${permit.city}`}>
+      <PageHeader
+        title={`${permit.address}, ${permit.city}`}
+        action={
+          editable ? (
+            <Button asChild variant="outline">
+              <Link href={`/admin/permits/${permit.id}/edit`}>
+                <Pencil aria-hidden="true" />
+                Edit permit
+              </Link>
+            </Button>
+          ) : (
+            <p className="text-muted-foreground">Can&apos;t be edited once research has started.</p>
+          )
+        }
+      >
         <span className="font-mono">{permit.permit_number}</span>
         <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
       </PageHeader>
@@ -88,6 +107,7 @@ export default async function PermitPage({
           </div>
         </dl>
       </section>
+      <EditHistory edits={edits} />
     </>
   );
 }

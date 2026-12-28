@@ -11,28 +11,44 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { PROJECT_TYPES } from "@/lib/domain";
 import { permitSchema, type Permit, type PermitInput } from "@/lib/validation/permit";
-import { addPermit } from "../actions";
 
 const subscribe = () => () => {};
 
-export function PermitForm({ counties, today }: { counties: { id: string; name: string }[]; today: string }) {
+/** Nothing is pre-filled, so no value is ever saved without being read off the permit. */
+const BLANK: PermitInput = {
+  permitNumber: "",
+  issuingAuthority: "",
+  address: "",
+  city: "",
+  countyId: "",
+  projectType: "" as PermitInput["projectType"],
+  issueDate: "",
+  applicant: "",
+  description: "",
+  sourceUrl: "",
+};
+
+export function PermitForm({
+  counties,
+  today,
+  save,
+  submitLabel,
+  cancelHref,
+  initial = BLANK,
+}: {
+  counties: { id: string; name: string }[];
+  today: string;
+  /** A server action. It redirects on success and returns only an error. */
+  save: (input: PermitInput) => Promise<{ error: string }>;
+  submitLabel: string;
+  cancelHref: string;
+  initial?: PermitInput;
+}) {
   const [message, setMessage] = useState<string | null>(null);
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const form = useForm<PermitInput, unknown, Permit>({
     resolver: zodResolver(permitSchema),
-    // Nothing is pre-filled, so no value is ever saved without being read off the permit.
-    defaultValues: {
-      permitNumber: "",
-      issuingAuthority: "",
-      address: "",
-      city: "",
-      countyId: "",
-      projectType: "" as PermitInput["projectType"],
-      issueDate: "",
-      applicant: "",
-      description: "",
-      sourceUrl: "",
-    },
+    defaultValues: initial,
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -52,7 +68,7 @@ export function PermitForm({ counties, today }: { counties: { id: string; name: 
       onSubmit={form.handleSubmit(async () => {
         setMessage(null);
         // The server validates the raw values again. Success redirects.
-        const result = await addPermit(form.getValues());
+        const result = await save(form.getValues());
         if (result) setMessage(result.error);
       })}
     >
@@ -126,10 +142,10 @@ export function PermitForm({ counties, today }: { counties: { id: string; name: 
 
       <div className="flex gap-2">
         <Button type="submit" disabled={!ready || isSubmitting}>
-          {isSubmitting ? "Saving…" : "Add permit"}
+          {isSubmitting ? "Saving…" : submitLabel}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/admin/permits">Cancel</Link>
+          <Link href={cancelHref}>Cancel</Link>
         </Button>
       </div>
     </form>

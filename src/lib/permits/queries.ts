@@ -56,3 +56,15 @@ export async function listCounties() {
   if (error) throw new Error("Could not load counties", { cause: error });
   return data;
 }
+
+export async function listPermitEdits(permitId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("permit_edits")
+    .select("id, editor_email, edited_at, changes")
+    .eq("permit_id", permitId)
+    .order("edited_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (error) throw new Error("Could not load the permit's history", { cause: error });
+  return data;
+}

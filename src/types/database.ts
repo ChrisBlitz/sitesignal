@@ -123,6 +123,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"permit_edits": {
+                  Row: {
+                    "changes": NonNullable<Json>,"edited_at": string,"edited_by": string | null,"editor_email": string,"id": number,"permit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changes": NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"permit_id": string
+                  }
+                  Update: {
+                    "changes"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"permit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "permit_edits_edited_by_fkey"
+      columns: ["edited_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permit_edits_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"permits": {
                   Row: {
                     "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"issue_date": string,"issuing_authority": string,"permit_number": string,"project_type": string,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string
@@ -189,7 +215,11 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "import_permits":
+{ Args: { "p_commit": boolean,"p_rows": Json }; Returns: {
+              "outcome": string,"row_number": number
+            }[]
+                           }
           }
           Enums: {
             [_ in never]: never

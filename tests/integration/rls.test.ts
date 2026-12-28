@@ -57,6 +57,8 @@ beforeAll(async () => {
 
   const permit = await service.from("permits").insert(permitRow(RUN)).select("id").single();
   permitId = permit.data!.id;
+  // Gives the history table one row to protect.
+  await service.from("permits").update({ applicant: "First applicant" }).eq("id", permitId);
 
   alpha = await company("Alpha RLS");
   beta = await company("Beta RLS");
@@ -125,6 +127,12 @@ const TABLES: Record<
     owner: () => permitId,
     insert: () => permitRow(`${RUN}-planted`),
     update: { research_status: "qualified" },
+  },
+  permit_edits: {
+    ownerColumn: "permit_id",
+    owner: () => permitId,
+    insert: () => ({ permit_id: permitId, changes: {} }),
+    update: { changes: {} },
   },
   counties: {
     ownerColumn: "id",
@@ -351,6 +359,178 @@ describe("permits", () => {
       .from("permits")
       .insert({ ...permitRow(`${RUN}-B`), ...bad });
     expect(error?.code).toBe("23514");
+  });
+});
+
+describe("editing permits", () => {
+  let next = 0;
+  async function newPermit() {
+    const row = permitRow(`${RUN}-edit-${next++}`);
+    const { data, error } = await admin.client.from("permits").insert(row).select("id").single();
+    if (error) throw error;
+    return { id: data.id, row };
+  }
+  const history = async (id: string) =>
+    (await admin.client.from("permit_edits").select("*").eq("permit_id", id).order("id")).data!;
+  const stored = async (id: string) =>
+    (await service.from("permits").select("*").eq("id", id).single()).data!;
+
+  it("records who, when and what, and keeps every earlier entry", async () => {
+    const { id } = await newPermit();
+    await admin.client.from("permits").update({ city: "Ashburn" }).eq("id", id);
+    await admin.client
+      .from("permits")
+      .update({ city: "Leesburg", county_id: fairfaxId })
+      .eq("id", id);
+
+    const entries = await history(id);
+    expect(entries.map((entry) => entry.changes)).toEqual([
+      { city: { from: "Testville", to: "Ashburn" } },
+      {
+        city: { from: "Ashburn", to: "Leesburg" },
+        county: { from: "Loudoun", to: "Fairfax" },
+      },
+    ]);
+    expect(entries[0].edited_by).toBe(admin.userId);
+    expect(entries[0].editor_email).toMatch(/^admin-.*@test\.example$/);
+    expect(Date.parse(entries[0].edited_at)).not.toBeNaN();
+  });
+
+  it("records nothing when nothing changed", async () => {
+    const { id, row } = await newPermit();
+    await admin.client.from("permits").update({ city: row.city }).eq("id", id);
+    expect(await history(id)).toEqual([]);
+  });
+
+  it("does not let an admin rewrite or erase history", async () => {
+    const { id } = await newPermit();
+    await admin.client.from("permits").update({ city: "Ashburn" }).eq("id", id);
+    const before = await history(id);
+
+    const changed = await admin.client.from("permit_edits").update({ changes: {} }).eq("permit_id", id);
+    const erased = await admin.client.from("permit_edits").delete().eq("permit_id", id);
+    const forged = await admin.client.from("permit_edits").insert({ permit_id: id, changes: {} });
+    expect([changed, erased, forged].map((result) => result.error?.code)).toEqual([
+      "42501",
+      "42501",
+      "42501",
+    ]);
+    expect(await history(id)).toEqual(before);
+  });
+
+  it.each(["in_research", "qualified", "early_watch", "not_relevant"])(
+    "is refused once a permit is %s",
+    async (research_status) => {
+      const { id } = await newPermit();
+      await service.from("permits").update({ research_status }).eq("id", id);
+      const before = await stored(id);
+
+      const { data } = await admin.client
+        .from("permits")
+        .update({ city: "Elsewhere" })
+        .eq("id", id)
+        .select("id");
+      expect(data).toEqual([]);
+      expect(await stored(id)).toEqual(before);
+      expect(await history(id)).toEqual([]);
+    },
+  );
+
+  it("cannot change status, author or dates", async () => {
+    const { id } = await newPermit();
+    for (const forged of [
+      { research_status: "qualified" },
+      { created_by: alpha.userId },
+      { created_at: "2000-01-01T00:00:00Z" },
+    ]) {
+      const { error } = await admin.client.from("permits").update(forged).eq("id", id);
+      expect(error?.code).toBe("42501");
+    }
+  });
+
+  it("applies the same database rules as adding", async () => {
+    const { id } = await newPermit();
+    const { row } = await newPermit();
+    const update = (change: { permit_number?: string; issue_date?: string; source_url?: string }) =>
+      admin.client.from("permits").update(change).eq("id", id);
+
+    expect((await update({ permit_number: row.permit_number.toLowerCase() })).error?.code).toBe("23505");
+    expect((await update({ issue_date: "2999-01-01" })).error?.code).toBe("23514");
+    expect((await update({ source_url: "javascript:alert(1)" })).error?.code).toBe("23514");
+    expect(await history(id)).toEqual([]);
+  });
+
+  it("refuses a future date when adding too", async () => {
+    const { error } = await admin.client
+      .from("permits")
+      .insert({ ...permitRow(`${RUN}-future`), issue_date: "2999-01-01" });
+    expect(error?.code).toBe("23514");
+  });
+});
+
+describe("importing permits", () => {
+  const rows = (...items: Record<string, unknown>[]) =>
+    items.map((item, index) => ({ row: index + 2, ...item }));
+  const saved = async (prefix: string) =>
+    (await service.from("permits").select("permit_number").like("permit_number", `${prefix}%`)).data!;
+
+  it.each([
+    ["a customer", () => alpha.client],
+    ["a user with no company", () => loner.client],
+    ["a signed-out visitor", () => anonClient()],
+  ])("is refused for %s", async (_label, client) => {
+    const { error } = await client().rpc("import_permits", {
+      p_rows: rows(permitRow(`${RUN}-intruder`)),
+      p_commit: true,
+    });
+    expect(error?.code).toBe("42501");
+    expect(await saved(`${RUN}-intruder`)).toEqual([]);
+  });
+
+  it("previews without saving anything", async () => {
+    const { data } = await admin.client.rpc("import_permits", {
+      p_rows: rows(permitRow(`${RUN}-preview`), permitRow(RUN)),
+      p_commit: false,
+    });
+    expect(data).toEqual([
+      { row_number: 2, outcome: "ready" },
+      { row_number: 3, outcome: "duplicate" },
+    ]);
+    expect(await saved(`${RUN}-preview`)).toEqual([]);
+  });
+
+  it("reports each row, and a refused row doesn't undo or hide the others", async () => {
+    const { data, error } = await admin.client.rpc("import_permits", {
+      p_rows: rows(
+        permitRow(`${RUN}-imp-1`),
+        { ...permitRow(`${RUN}-imp-2`), issue_date: "2999-01-01" },
+        permitRow(RUN),
+        permitRow(`${RUN}-imp-1`),
+        permitRow(`${RUN}-imp-3`),
+      ),
+      p_commit: true,
+    });
+    expect(error).toBeNull();
+    expect(data!.map((row) => row.outcome)).toEqual([
+      "imported",
+      "failed",
+      "duplicate",
+      "duplicate",
+      "imported",
+    ]);
+    expect((await saved(`${RUN}-imp`)).map((p) => p.permit_number).sort()).toEqual([
+      `${RUN}-imp-1`,
+      `${RUN}-imp-3`,
+    ]);
+  });
+
+  it("refuses more than 500 rows and saves none", async () => {
+    const { error } = await admin.client.rpc("import_permits", {
+      p_rows: rows(...Array.from({ length: 501 }, (_, i) => permitRow(`${RUN}-many-${i}`))),
+      p_commit: true,
+    });
+    expect(error?.code).toBe("23514");
+    expect(await saved(`${RUN}-many`)).toEqual([]);
   });
 });
 

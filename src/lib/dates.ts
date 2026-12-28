@@ -97,3 +97,17 @@ export function formatDay(day: Day): string {
   const [year, month, date] = parts(day);
   return dayFormat.format(Date.UTC(year, month - 1, date));
 }
+
+const instantFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: BUSINESS_TIME_ZONE,
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** "Dec 28, 2026, 3:55 PM", in New York. */
+export function formatInstant(instant: Date): string {
+  return instantFormat.format(instant);
+}

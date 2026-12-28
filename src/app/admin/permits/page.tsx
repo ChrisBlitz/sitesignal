@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/states";
@@ -35,6 +35,18 @@ const addButton = (
   </Button>
 );
 
+const headerActions = (
+  <div className="flex flex-wrap gap-2">
+    <Button asChild variant="outline">
+      <Link href="/admin/permits/import">
+        <Upload aria-hidden="true" />
+        Import CSV
+      </Link>
+    </Button>
+    {addButton}
+  </div>
+);
+
 export default async function PermitsPage({ searchParams }: PageProps<"/admin/permits">) {
   await requireAdmin();
   const filters = parsePermitFilters(await searchParams);
@@ -48,7 +60,7 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
 
   return (
     <>
-      <PageHeader title="Permits" action={addButton}>
+      <PageHeader title="Permits" action={headerActions}>
         {pastEnd ? null : (
           <span role="status">{filtered ? `${total} matching ${noun}` : `${total} ${noun}`}</span>
         )}
@@ -78,8 +90,8 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
           Try a different number, address, county or status.
         </EmptyState>
       ) : rows.length === 0 ? (
-        <EmptyState title="No permits yet" action={addButton}>
-          Add a permit to start researching leads.
+        <EmptyState title="No permits yet" action={headerActions}>
+          Add a permit or import a CSV to start researching leads.
         </EmptyState>
       ) : (
         <DataTable
