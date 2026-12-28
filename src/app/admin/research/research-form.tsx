@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { cn } from "cn";
 import { EvidenceMark } from "@/components/evidence-mark";
 import { FormField } from "@/components/form-field";
@@ -24,6 +25,7 @@ import {
   EVIDENCE_SOURCES,
   leadSchema,
   renameBusiness,
+  sameText,
   toQualification,
   type ContactDraft,
   type DetailKey,
@@ -163,8 +165,11 @@ export function ResearchForm({
 
   const named = current.businessName.trim() !== "";
   const canConfirmEvidence = Boolean(
-    current.reason.trim() && current.evidenceSource && current.evidenceDetail.trim(),
+    named && current.reason.trim() && current.evidenceSource && current.evidenceDetail.trim(),
   );
+  // Saving a new name turns "Verified" details into estimates, so their dates go now.
+  const renamed =
+    saved.businessName.trim() !== "" && !sameText(saved.businessName, draft.businessName);
   const requirements = qualificationChecklist(toQualification(current, facts));
   const open = requirements.filter((r) => !r.met).length;
 
@@ -179,7 +184,7 @@ export function ResearchForm({
         save();
       }}
     >
-      <div className="grid min-w-0 gap-6">
+      <div className="@container grid min-w-0 gap-6">
         {notice && !dirty ? (
           <p role="status" className="rounded-md border bg-surface px-3 py-2">
             {notice}
@@ -189,34 +194,36 @@ export function ResearchForm({
         <PermitGrouping group={group} dirty={dirty} />
         <fieldset disabled={!ready || saving} className="grid min-w-0 gap-6">
           <Section title="Business">
-            <FormField id="businessName" label="Business name" error={errors.businessName}>
-              <Input
-                {...field("businessName", "businessName")}
-                value={draft.businessName}
-                autoComplete="off"
-                onChange={(e) => setDraft((now) => renameBusiness(now, e.target.value))}
-              />
-            </FormField>
-            <FormField id="businessType" label="Business type" error={errors.businessType}>
-              <NativeSelect
-                {...field("businessType", "businessType")}
-                className="w-full"
-                value={draft.businessType}
-                onChange={(e) =>
-                  setDraft((now) => ({
-                    ...now,
-                    businessType: e.target.value as LeadDraft["businessType"],
-                  }))
-                }
-              >
-                <NativeSelectOption value="">Choose a business type</NativeSelectOption>
-                {Object.entries(BUSINESS_TYPES).map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </FormField>
+            <div className="grid items-start gap-4 @lg:grid-cols-2">
+              <FormField id="businessName" label="Business name" error={errors.businessName}>
+                <Input
+                  {...field("businessName", "businessName")}
+                  value={draft.businessName}
+                  autoComplete="off"
+                  onChange={(e) => setDraft((now) => renameBusiness(now, e.target.value))}
+                />
+              </FormField>
+              <FormField id="businessType" label="Business type" error={errors.businessType}>
+                <NativeSelect
+                  {...field("businessType", "businessType")}
+                  className="w-full"
+                  value={draft.businessType}
+                  onChange={(e) =>
+                    setDraft((now) => ({
+                      ...now,
+                      businessType: e.target.value as LeadDraft["businessType"],
+                    }))
+                  }
+                >
+                  <NativeSelectOption value="">Choose a business type</NativeSelectOption>
+                  {Object.entries(BUSINESS_TYPES).map(([value, label]) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </FormField>
+            </div>
             <Confirm
               id="addressConfirmed"
               label="This business will occupy or manage the permit address"
@@ -235,67 +242,69 @@ export function ResearchForm({
           </Section>
 
           <Section title="Contact" note="One working phone or email is enough.">
-            {CONTACT_TYPES.map((type) => {
-              const contact = current.contacts[type];
-              const labels = CONTACT_LABELS[type];
-              const path = `contacts.${type}`;
-              const stamped =
-                contact.confirmation === "keep" && contact.state !== "not_researched"
-                  ? checked?.contacts[type]
-                  : null;
-              return (
-                <div key={type} className="grid gap-3 rounded-lg border p-3">
-                  <div className="grid grid-cols-[minmax(0,1fr)_10rem] gap-3 phone:grid-cols-1">
-                    <FormField id={type} label={labels.value} error={errors[`${path}.value`]}>
+            <div className="grid items-start gap-3 @lg:grid-cols-2">
+              {CONTACT_TYPES.map((type) => {
+                const contact = current.contacts[type];
+                const labels = CONTACT_LABELS[type];
+                const path = `contacts.${type}`;
+                const stamped =
+                  contact.confirmation === "keep" && contact.state !== "not_researched"
+                    ? checked?.contacts[type]
+                    : null;
+                return (
+                  <div key={type} className="grid gap-3 rounded-lg border p-3">
+                    <div className="grid gap-3">
+                      <FormField id={type} label={labels.value} error={errors[`${path}.value`]}>
+                        <Input
+                          {...field(type, `${path}.value`)}
+                          type={type === "phone" ? "tel" : "email"}
+                          value={draft.contacts[type].value}
+                          autoComplete="off"
+                          onChange={(e) => setDraft((now) => editContactValue(now, type, e.target.value))}
+                        />
+                      </FormField>
+                      <FormField id={`${type}-status`} label={labels.status} error={errors[`${path}.state`]}>
+                        <NativeSelect
+                          {...field(`${type}-status`, `${path}.state`)}
+                          className="w-full"
+                          value={contact.state}
+                          onChange={(e) => setStatus(type, e.target.value as VerificationState)}
+                        >
+                          {Object.entries(CONTACT_STATES).map(([value, label]) => (
+                            <NativeSelectOption key={value} value={value}>
+                              {label}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      </FormField>
+                    </div>
+                    {stamped ? (
+                      <p className="text-xs text-muted-foreground">
+                        {contact.state === "verified"
+                          ? `Verified ${day(stamped)} by ${type === "phone" ? "phone call" : "email reply"}`
+                          : `Checked ${day(stamped)}`}
+                      </p>
+                    ) : contact.state === "verified" ? (
+                      <p className="text-xs text-muted-foreground">{labels.verified}</p>
+                    ) : null}
+                    <FormField
+                      id={`${type}-source`}
+                      label={`Where the ${type === "phone" ? "number" : "address"} was found`}
+                      error={errors[`${path}.sourceUrl`]}
+                    >
                       <Input
-                        {...field(type, `${path}.value`)}
-                        type={type === "phone" ? "tel" : "email"}
-                        value={draft.contacts[type].value}
-                        autoComplete="off"
-                        onChange={(e) => setDraft((now) => editContactValue(now, type, e.target.value))}
+                        {...field(`${type}-source`, `${path}.sourceUrl`)}
+                        type="url"
+                        inputMode="url"
+                        placeholder="https:// (optional)"
+                        value={contact.sourceUrl}
+                        onChange={(e) => setContact(type, { sourceUrl: e.target.value })}
                       />
                     </FormField>
-                    <FormField id={`${type}-status`} label={labels.status} error={errors[`${path}.state`]}>
-                      <NativeSelect
-                        {...field(`${type}-status`, `${path}.state`)}
-                        className="w-full"
-                        value={contact.state}
-                        onChange={(e) => setStatus(type, e.target.value as VerificationState)}
-                      >
-                        {Object.entries(CONTACT_STATES).map(([value, label]) => (
-                          <NativeSelectOption key={value} value={value}>
-                            {label}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </FormField>
                   </div>
-                  {stamped ? (
-                    <p className="text-xs text-muted-foreground">
-                      {contact.state === "verified"
-                        ? `Verified ${day(stamped)} by ${type === "phone" ? "phone call" : "email reply"}`
-                        : `Checked ${day(stamped)}`}
-                    </p>
-                  ) : contact.state === "verified" ? (
-                    <p className="text-xs text-muted-foreground">{labels.verified}</p>
-                  ) : null}
-                  <FormField
-                    id={`${type}-source`}
-                    label={`Where the ${type === "phone" ? "number" : "address"} was found`}
-                    error={errors[`${path}.sourceUrl`]}
-                  >
-                    <Input
-                      {...field(`${type}-source`, `${path}.sourceUrl`)}
-                      type="url"
-                      inputMode="url"
-                      placeholder="https:// (optional)"
-                      value={contact.sourceUrl}
-                      onChange={(e) => setContact(type, { sourceUrl: e.target.value })}
-                    />
-                  </FormField>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
             <FormField
               id="askForTitle"
               label="Who to ask for"
@@ -325,38 +334,40 @@ export function ResearchForm({
                 onChange={(e) => setDraft((now) => editEvidence(now, { reason: e.target.value }))}
               />
             </FormField>
-            <FormField id="evidenceSource" label="Evidence source" error={errors.evidenceSource}>
-              <NativeSelect
-                {...field("evidenceSource", "evidenceSource")}
-                className="w-full"
-                value={draft.evidenceSource}
-                onChange={(e) =>
-                  setDraft((now) =>
-                    editEvidence(now, {
-                      evidenceSource: e.target.value as LeadDraft["evidenceSource"],
-                    }),
-                  )
-                }
-              >
-                <NativeSelectOption value="">Choose a source</NativeSelectOption>
-                {Object.entries(EVIDENCE_SOURCES).map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </FormField>
-            <FormField id="evidenceDetail" label="What the source says" error={errors.evidenceDetail}>
-              <Textarea
-                {...field("evidenceDetail", "evidenceDetail")}
-                rows={2}
-                placeholder="The permit line or call note"
-                value={draft.evidenceDetail}
-                onChange={(e) =>
-                  setDraft((now) => editEvidence(now, { evidenceDetail: e.target.value }))
-                }
-              />
-            </FormField>
+            <div className="grid items-start gap-4 @lg:grid-cols-2">
+              <FormField id="evidenceSource" label="Evidence source" error={errors.evidenceSource}>
+                <NativeSelect
+                  {...field("evidenceSource", "evidenceSource")}
+                  className="w-full"
+                  value={draft.evidenceSource}
+                  onChange={(e) =>
+                    setDraft((now) =>
+                      editEvidence(now, {
+                        evidenceSource: e.target.value as LeadDraft["evidenceSource"],
+                      }),
+                    )
+                  }
+                >
+                  <NativeSelectOption value="">Choose a source</NativeSelectOption>
+                  {Object.entries(EVIDENCE_SOURCES).map(([value, label]) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </FormField>
+              <FormField id="evidenceDetail" label="What the source says" error={errors.evidenceDetail}>
+                <Textarea
+                  {...field("evidenceDetail", "evidenceDetail")}
+                  rows={2}
+                  placeholder="The permit line or call note"
+                  value={draft.evidenceDetail}
+                  onChange={(e) =>
+                    setDraft((now) => editEvidence(now, { evidenceDetail: e.target.value }))
+                  }
+                />
+              </FormField>
+            </div>
             <Confirm
               id="evidenceConfirmed"
               label="The reason is specific to this business and the evidence supports it"
@@ -365,7 +376,9 @@ export function ResearchForm({
                   ? `Confirmed ${day(checked.evidence)}`
                   : canConfirmEvidence
                     ? undefined
-                    : "Add the reason and its evidence first."
+                    : named
+                      ? "Add the reason and its evidence first."
+                      : "Name the business first."
               }
               checked={current.evidenceConfirmation !== "none"}
               disabled={!canConfirmEvidence}
@@ -375,62 +388,61 @@ export function ResearchForm({
           </Section>
 
           <Section title="Optional details" note="Not needed to qualify.">
-            {DETAIL_KEYS.map((key) => {
-              const detail = draft.details[key];
-              const unchanged =
-                detail.value.trim() === saved.details[key].value &&
-                detail.source === saved.details[key].source;
-              const verifiedOn = unchanged ? checked?.details[key] : null;
-              return (
-                <div
-                  key={key}
-                  className="grid grid-cols-[minmax(0,1fr)_10rem] items-start gap-3 phone:grid-cols-1"
-                >
-                  <FormField id={key} label={DETAILS[key]} error={errors[`details.${key}.value`]}>
-                    <Input
-                      {...field(key, `details.${key}.value`)}
-                      value={detail.value}
-                      autoComplete="off"
-                      onChange={(e) => setDetail(key, { value: e.target.value })}
-                    />
-                  </FormField>
-                  {key === "openingWindow" ? (
-                    <div className="pt-7 phone:pt-0">
-                      <EvidenceMark evidence={{ kind: "estimate" }} />
-                    </div>
-                  ) : (
-                    <FormField
-                      id={`${key}-source`}
-                      label={
-                        <>
-                          Source<span className="sr-only"> of {DETAILS[key].toLowerCase()}</span>
-                        </>
-                      }
-                      error={errors[`details.${key}.source`]}
-                    >
-                      <NativeSelect
-                        {...field(`${key}-source`, `details.${key}.source`)}
-                        className="w-full"
-                        value={detail.source}
-                        onChange={(e) =>
-                          setDetail(key, { source: e.target.value as DetailSource | "" })
-                        }
-                      >
-                        <NativeSelectOption value="">Choose a source</NativeSelectOption>
-                        {Object.entries(DETAIL_SOURCES).map(([value, label]) => (
-                          <NativeSelectOption key={value} value={value}>
-                            {label}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                      {verifiedOn ? (
-                        <EvidenceMark evidence={{ kind: "verified", on: formatDay(verifiedOn) }} />
-                      ) : null}
+            <div className="grid items-start gap-4 @lg:grid-cols-2">
+              {DETAIL_KEYS.map((key) => {
+                const detail = draft.details[key];
+                const unchanged =
+                  detail.value.trim() === saved.details[key].value &&
+                  detail.source === saved.details[key].source;
+                const verifiedOn = unchanged && !renamed ? checked?.details[key] : null;
+                return (
+                  <div key={key} className="grid content-start gap-2">
+                    <FormField id={key} label={DETAILS[key]} error={errors[`details.${key}.value`]}>
+                      <Input
+                        {...field(key, `details.${key}.value`)}
+                        value={detail.value}
+                        autoComplete="off"
+                        onChange={(e) => setDetail(key, { value: e.target.value })}
+                      />
                     </FormField>
-                  )}
-                </div>
-              );
-            })}
+                    {key === "openingWindow" ? (
+                      <div>
+                        <EvidenceMark evidence={{ kind: "estimate" }} />
+                      </div>
+                    ) : (
+                      <FormField
+                        id={`${key}-source`}
+                        label={
+                          <>
+                            Source<span className="sr-only"> of {DETAILS[key].toLowerCase()}</span>
+                          </>
+                        }
+                        error={errors[`details.${key}.source`]}
+                      >
+                        <NativeSelect
+                          {...field(`${key}-source`, `details.${key}.source`)}
+                          className="w-full"
+                          value={detail.source}
+                          onChange={(e) =>
+                            setDetail(key, { source: e.target.value as DetailSource | "" })
+                          }
+                        >
+                          <NativeSelectOption value="">Choose a source</NativeSelectOption>
+                          {Object.entries(DETAIL_SOURCES).map(([value, label]) => (
+                            <NativeSelectOption key={value} value={value}>
+                              {label}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                        {verifiedOn ? (
+                          <EvidenceMark evidence={{ kind: "verified", on: formatDay(verifiedOn) }} />
+                        ) : null}
+                      </FormField>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </Section>
         </fieldset>
       </div>
@@ -438,25 +450,6 @@ export function ResearchForm({
       <aside aria-labelledby="checklist" className="rounded-lg border p-4 lg:sticky lg:top-4">
         <Checklist requirements={requirements} />
         <div className="mt-4 grid gap-2">
-          {problem ? (
-            <p role="alert" className="rounded-md border border-error/30 bg-error-surface px-3 py-2 text-destructive">
-              {problem.error}
-              {problem.otherPermitId ? (
-                <>
-                  {" "}
-                  <a
-                    href={`/admin/research/${problem.otherPermitId}`}
-                    className="underline underline-offset-2"
-                  >
-                    Open that lead
-                  </a>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={!ready || saving}>
-            {saving ? "Saving…" : "Save draft"}
-          </Button>
           <Button type="button" variant="outline" disabled aria-describedby="qualify-note">
             Qualify lead
           </Button>
@@ -465,6 +458,25 @@ export function ResearchForm({
               ? `Finish the ${open} open ${open === 1 ? "requirement" : "requirements"} to qualify this lead.`
               : "Qualifying isn't available yet."}
           </p>
+          {problem ? (
+            <p role="alert" className="rounded-md border border-error/30 bg-error-surface px-3 py-2 text-destructive">
+              {problem.error}
+              {problem.otherPermitId ? (
+                <>
+                  {" "}
+                  <Link
+                    href={`/admin/research/${problem.otherPermitId}`}
+                    className="underline underline-offset-2"
+                  >
+                    Open that lead
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          <Button type="submit" disabled={!ready || saving}>
+            {saving ? "Saving…" : "Save draft"}
+          </Button>
           {dirty ? <p className="text-xs text-warning-text">Unsaved changes</p> : null}
         </div>
       </aside>

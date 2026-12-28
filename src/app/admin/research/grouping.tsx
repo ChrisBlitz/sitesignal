@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { LEAVE_MESSAGE } from "@/lib/ui/unsaved";
 import { changeGroup } from "./actions";
-import { LEAVE_MESSAGE } from "./use-unsaved-warning";
 
 export interface Grouping {
   /** The permit whose workspace this is. */
@@ -116,12 +117,12 @@ export function PermitGrouping({ group, dirty }: { group: Grouping; dirty: boole
             {similar.map((other) => (
               <li key={other.leadId} className={row}>
                 <span className="min-w-0">
-                  <a
+                  <Link
                     href={`/admin/research/${other.permitId}`}
                     className="font-medium underline underline-offset-2"
                   >
                     {other.name || "Unnamed lead"}
-                  </a>
+                  </Link>
                   <span className="block text-xs text-muted-foreground">{other.address}</span>
                 </span>
                 {lead ? null : (

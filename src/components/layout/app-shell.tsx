@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "cn";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { mayLeave, useUnsaved } from "@/lib/ui/unsaved";
 import { Logo } from "./logo";
 import { isActive, NAV, type AppVariant } from "./nav";
 
@@ -36,10 +37,15 @@ function AdminBadge() {
 }
 
 function LogoutButton({ onLogout, className }: { onLogout?: () => void; className: string }) {
+  const unsaved = useUnsaved();
   return (
     <ConfirmDialog
       title="Log out?"
-      description="You'll need your email and password to sign in again."
+      description={
+        unsaved
+          ? "Your unsaved changes will be lost. You'll need your email and password to sign in again."
+          : "You'll need your email and password to sign in again."
+      }
       confirmLabel="Log out"
       cancelLabel="Stay signed in"
       onConfirm={onLogout}
@@ -158,7 +164,9 @@ export function AppShell({
                 <select
                   aria-label="Go to section"
                   value={current?.href ?? ""}
-                  onChange={(event) => router.push(event.target.value)}
+                  onChange={(event) => {
+                    if (mayLeave()) router.push(event.target.value);
+                  }}
                   className="h-11 max-w-40 appearance-none rounded-lg border border-white/25 bg-navy-dark pr-8 pl-3 text-base text-white"
                 >
                   {items.map((item) => (
