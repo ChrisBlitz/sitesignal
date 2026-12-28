@@ -336,6 +336,12 @@ Each notes when it is built.
 - One lead per business per physical location. Permits for the same business at the same location are grouped under
   it. Other locations, and distinct businesses in one building, are separate leads. The guarantee counts leads,
   never permits. (Grouping built in M8; counting is M9.)
+  - The database refuses a duplicate on every write path. "Suite", "Ste", "Unit" and "#" read the same, as do
+    standard street abbreviations and legal endings such as LLC. Different suites or floors are different locations.
+    An address with no unit counts as the same location as one in that building with a unit. (Built; the last point
+    was decided during the build and can be changed.)
+  - A permit correction is never refused for creating a duplicate. The conflict is shown, and the database holds
+    the newer lead back from qualification. (Built.)
 - A permit locks when research is first saved, not when opened. Later fixes use a correction with a reason. (Built.)
 - A contact is verified only when a real person responds and confirms the business and location. Voicemails,
   automated replies and website listings do not count. (Built.)

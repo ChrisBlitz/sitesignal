@@ -1,5 +1,6 @@
 // The local Supabase mail catcher. Nothing is ever really sent.
-const MAIL = "http://127.0.0.1:54324/api/v1";
+// MAILPIT_URL points the tests at a second local stack.
+const MAIL = `${process.env.MAILPIT_URL ?? "http://127.0.0.1:54324"}/api/v1`;
 
 export type LinkType = "email" | "recovery";
 

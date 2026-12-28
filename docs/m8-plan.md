@@ -6,8 +6,9 @@ Built beyond or differently from this plan:
 - The database also refuses a second lead with the same business name at the same main-permit address and city
   (the approved one-lead-per-business-and-location rule), not only suggests it.
 - After a rename, an optional detail that was Verified is saved as Estimate.
-- Unsaved changes warn on links, reload and closing the tab, but not on the browser's Back button or the phone
-  section menu.
+- Unsaved changes warn on links, reload, closing the tab, the phone section menu, log out, and Back and Forward.
+  Back and Forward rely on the browser's Navigation API: browsers without it don't ask, and Chrome won't hold back a
+  second Back press until the page has been used again.
 - Queue rows show the permit number, so grouped permits can be told apart.
 
 ## Scope
@@ -94,3 +95,21 @@ Every existing test must still pass. Screenshots at 1440, 768 and 390.
 3. **Design change 2** above.
 
 Defaults unless you say otherwise: a saved draft cannot be discarded (its permit stays locked, and corrections still work); one permit cannot produce two leads.
+
+## Completion after the audit (December 28, 2026)
+
+Migration `20261229030000_lead_locations.sql` adds whole-word address matching, one duplicate rule used by every
+write path, conflict reporting, a guard against qualifying a duplicate, and refusal of future-dated confirmations.
+
+Known limits of matching:
+
+- Street words spelled outside the common list, typos, and a different town name for the same building are not
+  recognised as the same place.
+- Business names that differ by more than punctuation, "&" or a legal ending are treated as different businesses.
+- Two leads for one business at one location can't be merged. The older one stays usable.
+- An admin can still group a permit at an unrelated address under a lead.
+
+Rolling back: the migration changes no rows. It can be undone by a new migration that drops the new triggers,
+functions and index and restores the previous `save_research`, `attach_permit`, `set_main_permit`, `similar_leads`,
+`permits_nearby` and `street_key` from `20261229020000_lead_research.sql`. Restoring `street_key` brings its
+matching fault back with it.
