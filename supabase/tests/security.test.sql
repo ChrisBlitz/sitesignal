@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(13);
+select plan(14);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -119,6 +119,15 @@ select ok(
   not has_table_privilege('anon', 'public.probe', 'select')
   and not has_table_privilege('authenticated', 'public.probe', 'select, insert, update, delete'),
   'new tables are not exposed by default'
+);
+
+select is_empty(
+  $$ select c.relname::text from pg_class c
+     where c.oid in ('public.leads'::regclass, 'public.lead_permits'::regclass,
+                     'public.lead_contacts'::regclass, 'public.early_watch'::regclass,
+                     'public.lead_events'::regclass)
+       and has_table_privilege('service_role', c.oid, 'insert, update, delete, truncate') $$,
+  'the server key cannot write the lead tables'
 );
 
 select * from finish();

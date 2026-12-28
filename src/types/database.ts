@@ -305,9 +305,9 @@ isOneToOne: false
                   ]
                 },"permits": {
                   Row: {
-                    "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"import_id": string | null,"issue_date": string,"issuing_authority_id": string,"permit_number": string,"project_type": string,"removed_at": string | null,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string
+                    "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"import_id": string | null,"issue_date": string,"issuing_authority_id": string,"permit_number": string,"project_type": string,"removed_at": string | null,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string,"display_status": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "display_status"
                   Insert: {
                     "address": string,"applicant"?: string,"city": string,"county_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"id"?: string,"import_id"?: string | null,"issue_date": string,"issuing_authority_id": string,"permit_number": string,"project_type": string,"removed_at"?: string | null,"research_status"?: string,"search_text"?: never,"source_url": string,"updated_at"?: string
                   }
@@ -382,7 +382,7 @@ isOneToOne: true
           }
           Functions: {
             "attach_permit":
-{ Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+{ Args: { "p_confirmed_status"?: string,"p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
                            },
 "correct_permit":
 { Args: { "p_id": string,"p_reason": string,"p_values": Json,"p_version": string }; Returns: string
@@ -392,6 +392,9 @@ isOneToOne: true
                            },
 "detach_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"display_status":
+{ Args: { "permit": Omit<Database["public"]['Tables']["permits"]['Row'], Database["public"]['Tables']["permits"]['ComputedFields']> }; Returns: string
                            },
 "import_permits":
 { Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
@@ -431,7 +434,7 @@ isOneToOne: true
                            },
 "similar_leads":
 { Args: { "p_permit_id": string }; Returns: {
-              "address": string,"business_name": string,"city": string,"lead_id": string
+              "address": string,"business_name": string,"city": string,"lead_id": string,"same_location": boolean,"status": string
             }[]
                            }
           }
