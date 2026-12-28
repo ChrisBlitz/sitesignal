@@ -355,3 +355,16 @@ Each notes when it is built.
 - Registration takes the email only. Name, company and password are set after the address is confirmed. (Built.)
 - A manual company status change can only block service, never override subscription or eligibility rules, and
   records who, when and why. (M10)
+
+## Open business risk: lead supply (recorded December 28, 2026)
+
+- Six qualified leads per customer per month is **not demonstrated**. No Loudoun lead has been verified by contact.
+  See `docs/lead-supply-pilot.md` and `docs/pilot/identification-experiment.md`.
+- The owner chose to skip the remaining validation (the calls and the rest of the experiment) and to build M8.
+- The guarantee, the nine requirements and the target customer are unchanged.
+- Until supply is shown, the exposure is a full refund for every period that ends short of six.
+
+## Still required before launch
+
+- The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
+- A verified email domain and Resend configuration.
