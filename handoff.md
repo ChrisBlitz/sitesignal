@@ -320,6 +320,23 @@ Ask the owner to approve the model before proceeding.
 These are newer than everything above and in `SPEC.md` and `CLAUDE.md`, and override them where they differ.
 Each notes when it is built.
 
+## Milestone status
+
+- M1 to M8 are complete.
+- **M9 (qualification, Early Watch, mark incorrect) is complete.** The owner approved closing it on December 28,
+  2026, after an audit and its fixes (commits `dae01de`, `95bca50`, `e850f70`, `adc5fe9`).
+- M10 (companies, onboarding, settings) is planned in `docs/m10-plan.md` and **not started**. It needs the
+  owner's approval.
+
+## Known limitations carried forward from M9
+
+- While a lead is still in research, permits at different locations can be grouped under it (as approved in M8).
+- Invisible characters inside a business name can defeat duplicate matching.
+- Safari, Firefox, real phones and screen readers are untested.
+- Migration filenames are numbered by hand. A new one must sort after the last one in `supabase/migrations/`.
+- The protections have the limits in "Where the database's protections stop" below.
+- Two delivery policies are undecided; see "Required in M11".
+
 ## Billing and guarantee
 
 - A period short of six is decided when it ends, after any top-up report. Dispute windows are waited for only when

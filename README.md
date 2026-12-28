@@ -4,6 +4,10 @@ Permit-based sales leads for commercial cleaning companies.
 
 Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual reference: `mainDesign/`.
 
+## Status
+
+M1 to M9 are complete. M10 is planned and not started. Details: "Milestone status" in `handoff.md`.
+
 ## Run it
 
 Needs Node 24 (see `.node-version`) and pnpm.
