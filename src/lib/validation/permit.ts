@@ -3,6 +3,9 @@ import { dayOf, isDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
 
+/** The database refuses anything earlier too. */
+export const EARLIEST_ISSUE_DATE = "2000-01-01";
+
 export const PROJECT_TYPE_KEYS = Object.keys(PROJECT_TYPES) as [ProjectType, ...ProjectType[]];
 
 /** Trimmed, with runs of spaces collapsed, so near-identical entries match. */
@@ -14,7 +17,7 @@ const line = (required: string, max: number) =>
 
 export const permitSchema = z.object({
   permitNumber: line("Enter the permit number.", 60),
-  issuingAuthority: line("Enter the authority that issued it.", 120),
+  issuingAuthorityId: z.uuid("Choose the issuing authority."),
   address: line("Enter the property address.", 200),
   city: line("Enter the city.", 80),
   countyId: z.uuid("Choose a county."),
@@ -22,6 +25,7 @@ export const permitSchema = z.object({
   issueDate: z
     .string()
     .refine(isDay, "Enter the issue date.")
+    .refine((day) => day >= EARLIEST_ISSUE_DATE, "The issue date can't be before 2000.")
     .refine((day) => day <= dayOf(new Date()), "The issue date can't be in the future."),
   applicant: z.string().trim().max(200, "Use 200 characters or fewer."),
   description: z

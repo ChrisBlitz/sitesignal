@@ -22,11 +22,15 @@ const CONFIRMS: Record<ContactType, VerificationMethod> = {
   email: "email_reply",
 };
 
+/** "ext. 4", "x4" or "extension 4" after the number. */
+const EXTENSION = /\s*,?\s*(?:ext\.?|extension|x)\s*\d{1,6}$/i;
+
 export function isValidContactValue(type: ContactType, value: string): boolean {
   const trimmed = value.trim();
   if (type === "email") return z.email().safeParse(trimmed).success;
-  const digits = trimmed.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
-  return /^[\d\s().+-]+$/.test(trimmed) && digits.length === 10;
+  const number = trimmed.replace(EXTENSION, "");
+  const digits = number.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return /^[\d\s().+-]+$/.test(number) && digits.length === 10;
 }
 
 export function isWorkingContact(contact: Contact): boolean {
@@ -41,9 +45,13 @@ export function isWorkingContact(contact: Contact): boolean {
 /** Changing a value throws away what was known about the old one. */
 export function withContactValue(contact: Contact, value: string): Contact {
   if (value.trim() === contact.value.trim()) return { ...contact, value };
+  return { ...unverified(contact), value };
+}
+
+/** Forgets what was established about a contact, keeping the value. */
+export function unverified(contact: Contact): Contact {
   return {
     ...contact,
-    value,
     state: "not_researched",
     method: null,
     verifiedAt: null,

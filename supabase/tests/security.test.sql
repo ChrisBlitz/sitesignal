@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(9);
+select plan(13);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -36,12 +36,12 @@ select set_eq(
     'users.name:UPDATE', 'users.report_emails:UPDATE',
     'companies.name:UPDATE', 'companies.website:UPDATE',
     'companies.phone:UPDATE', 'companies.employee_range:UPDATE',
-    'permits.permit_number:INSERT', 'permits.issuing_authority:INSERT', 'permits.address:INSERT',
+    'permits.permit_number:INSERT', 'permits.issuing_authority_id:INSERT', 'permits.address:INSERT',
     'permits.city:INSERT', 'permits.county_id:INSERT', 'permits.project_type:INSERT',
     'permits.issue_date:INSERT', 'permits.applicant:INSERT', 'permits.description:INSERT',
     'permits.source_url:INSERT',
     'permits.permit_number:UPDATE',
-    'permits.issuing_authority:UPDATE',
+    'permits.issuing_authority_id:UPDATE',
     'permits.address:UPDATE',
     'permits.city:UPDATE',
     'permits.county_id:UPDATE',
@@ -84,6 +84,33 @@ select is_empty(
 select trigger_is(
   'auth', 'users', 'before_auth_user_update', 'private', 'discard_unproven_signup',
   'a password set before confirmation is discarded'
+);
+
+-- History is permanent even for the database owner, short of disabling triggers.
+insert into public.permits (
+  id, permit_number, issuing_authority_id, address, city, county_id, project_type,
+  issue_date, description, source_url
+)
+select '00000000-0000-4000-8000-00000000beef', 'PGTAP-1', a.id, '1 Test Way', 'Testville', a.county_id,
+       'change_of_use', '2026-01-05', 'Test', 'https://records.test.example/1'
+from public.permit_authorities a limit 1;
+update public.permits set city = 'Elsewhere' where id = '00000000-0000-4000-8000-00000000beef';
+
+select throws_ok(
+  $$ update public.permit_edits set reason = 'rewritten'
+     where permit_id = '00000000-0000-4000-8000-00000000beef' $$,
+  '42501', null, 'history cannot be rewritten'
+);
+select throws_ok(
+  $$ delete from public.permit_edits where permit_id = '00000000-0000-4000-8000-00000000beef' $$,
+  '42501', null, 'history cannot be erased'
+);
+select throws_ok(
+  $$ delete from public.permits where id = '00000000-0000-4000-8000-00000000beef' $$,
+  '42501', null, 'permits cannot be deleted'
+);
+select throws_ok(
+  $$ truncate public.permit_edits $$, '42501', null, 'history cannot be emptied'
 );
 
 -- A table created from now on starts closed.

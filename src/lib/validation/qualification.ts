@@ -1,6 +1,6 @@
 import type { BusinessType, ProjectType } from "@/lib/domain";
 import { isDay } from "@/lib/dates";
-import { isWorkingContact, type Contact } from "./contact";
+import { isWorkingContact, unverified, type Contact } from "./contact";
 
 export interface CleaningOpportunity {
   reason: string;
@@ -102,4 +102,25 @@ export function editOpportunity(
     next.evidenceSource !== current.evidenceSource ||
     next.evidenceDetail !== current.evidenceDetail;
   return edited ? { ...next, confirmed: false } : next;
+}
+
+const sameName = (a: string, b: string) => {
+  const key = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+  return key(a) === key(b);
+};
+
+/**
+ * A different business name means nothing checked so far is known to be about
+ * this business: the address, every contact and the evidence need checking
+ * again. Fixing only capitals or spacing changes nothing else.
+ */
+export function withBusinessName(input: QualificationInput, businessName: string): QualificationInput {
+  if (sameName(input.businessName, businessName)) return { ...input, businessName };
+  return {
+    ...input,
+    businessName,
+    addressConfirmed: false,
+    contacts: input.contacts.map(unverified),
+    opportunity: { ...input.opportunity, confirmed: false },
+  };
 }

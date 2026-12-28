@@ -3,6 +3,7 @@ import { isValidContactValue, withContactValue, type Contact } from "@/lib/valid
 import {
   canQualify,
   editOpportunity,
+  withBusinessName,
   qualificationChecklist,
   type QualificationInput,
 } from "@/lib/validation/qualification";
@@ -132,5 +133,41 @@ describe("cleaning opportunity", () => {
   it("keeps the confirmation when nothing changed", () => {
     const same = editOpportunity(complete.opportunity, { reason: complete.opportunity.reason });
     expect(same.confirmed).toBe(true);
+  });
+});
+
+describe("phone extensions", () => {
+  it.each(["703-555-0112 ext. 4", "703-555-0112 x4", "(703) 555-0112, extension 204", "+1 703 555 0112 Ext 9"])(
+    "accepts %s",
+    (value) => {
+      expect(isValidContactValue("phone", value)).toBe(true);
+    },
+  );
+
+  it.each(["555-0112 ext. 4", "703-555-0112 ext.", "703-555-0112 call after 4", "ext. 4"])(
+    "refuses %s",
+    (value) => {
+      expect(isValidContactValue("phone", value)).toBe(false);
+    },
+  );
+});
+
+describe("changing the business name", () => {
+  const both: QualificationInput = { ...complete, contacts: [phone, email] };
+
+  it("clears everything that was checked for the old business", () => {
+    const next = withBusinessName(both, "Riverside Dental");
+    expect(next.addressConfirmed).toBe(false);
+    expect(next.opportunity.confirmed).toBe(false);
+    expect(next.contacts.map((c) => [c.value, c.state, c.method, c.verifiedAt, c.verifiedBy])).toEqual([
+      [phone.value, "not_researched", null, null, null],
+      [email.value, "not_researched", null, null, null],
+    ]);
+    expect(open(next)).toEqual(["address", "opportunity", "contact"]);
+  });
+
+  it("keeps the checks when only capitals or spacing change", () => {
+    const next = withBusinessName(both, "  ashburn medical   ASSOCIATES ");
+    expect(canQualify(next)).toBe(true);
   });
 });

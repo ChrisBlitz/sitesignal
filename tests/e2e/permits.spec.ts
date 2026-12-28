@@ -1,10 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, createConfirmedUser, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
+import {
+  cleanUp,
+  createConfirmedUser,
+  PASSWORD,
+  retirePermits,
+  serviceClient,
+  uniqueEmail,
+} from "../helpers/supabase";
 
 // Fictional records in a throwaway local database, removed afterwards.
 const RUN = `E2E-${Date.now()}`;
 const email = uniqueEmail("permit-admin");
 let adminId: string;
+
+const AUTHORITY = "Loudoun County Department of Building and Development";
 
 test.describe.configure({ mode: "serial" });
 
@@ -16,7 +25,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await serviceClient().from("permits").delete().like("permit_number", `${RUN}%`);
+  await retirePermits(RUN);
   await cleanUp([adminId]);
 });
 
@@ -31,7 +40,7 @@ async function signIn(page: Page) {
 async function fill(page: Page, number: string, address: string, county = "Loudoun") {
   await page.goto("/admin/permits/new");
   await page.getByLabel("Permit number").fill(number);
-  await page.getByLabel("Issuing authority").fill("Test authority");
+  await page.getByLabel("Issuing authority").selectOption({ label: AUTHORITY });
   await page.getByLabel("Property address").fill(address);
   await page.getByLabel("City").fill("Sterling");
   await page.getByLabel("County").selectOption({ label: county });
@@ -60,8 +69,11 @@ test("an admin adds a permit, then finds it by search and filters", async ({ pag
     "noopener noreferrer",
   );
 
-  await fill(page, `${RUN}-2`, "3300 Harness Mill Rd", "Fairfax");
-  await expect(page.getByText("Fairfax County isn't live yet")).toBeVisible();
+  // Only counties with an active building-permit authority can be chosen.
+  await page.goto("/admin/permits/new");
+  await expect(page.getByLabel("County").locator("option")).toHaveText(["Choose a county", "Loudoun"]);
+  await fill(page, `${RUN}-2`, "3300 Harness Mill Rd");
+  await expect(page.getByRole("status").first()).toHaveText("Permit added.");
 
   await page.goto("/admin/permits");
   const table = page.getByRole("table", { name: "Permits" });
@@ -74,7 +86,7 @@ test("an admin adds a permit, then finds it by search and filters", async ({ pag
 
   await search.fill("harness mill");
   await expect(table).toContainText(`${RUN}-2`);
-  await page.getByLabel("County").selectOption({ label: "Loudoun" });
+  await page.getByLabel("County").selectOption({ label: "Fairfax" });
   await expect(page.getByText("No permits match")).toBeVisible();
   await page.getByRole("link", { name: "Clear filters" }).click();
   await expect(search).toHaveValue("");

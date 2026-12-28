@@ -8,7 +8,7 @@ import { ErrorState, TableSkeleton } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CSV_COLUMNS, MAX_CSV_BYTES } from "@/lib/permits/csv";
+import { CSV_COLUMNS, MAX_CSV_BYTES, OPTIONAL_CSV_COLUMNS } from "@/lib/permits/csv";
 import type { MarkStyle } from "@/lib/ui/statuses";
 import { importPermits, previewImport, type ImportReport, type RowOutcome } from "./actions";
 
@@ -20,13 +20,13 @@ const MARKS: Record<RowOutcome, MarkStyle> = {
   failed: { label: "Failed", shape: "solid", tone: "error" },
 };
 
-const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent(`${CSV_COLUMNS.join(",")}\r\n`)}`;
+const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent(`${[...CSV_COLUMNS, ...OPTIONAL_CSV_COLUMNS].join(",")}\r\n`)}`;
 const plural = (count: number) => `${count} ${count === 1 ? "permit" : "permits"}`;
 const subscribe = () => () => {};
 
 type State =
   | { step: "choose"; error?: string }
-  | { step: "preview" | "done"; report: Extract<ImportReport, { ok: true }>; text: string };
+  | { step: "preview" | "done"; report: Extract<ImportReport, { ok: true }>; text: string; fileName: string };
 
 export function ImportForm() {
   const [state, setState] = useState<State>({ step: "choose" });
@@ -55,7 +55,9 @@ export function ImportForm() {
         const text = await file.text();
         const report = await previewImport(text);
         if (request !== latest.current) return;
-        setState(report.ok ? { step: "preview", report, text } : { step: "choose", error: report.error });
+        setState(
+          report.ok ? { step: "preview", report, text, fileName: file.name } : { step: "choose", error: report.error },
+        );
       } catch {
         if (request !== latest.current) return;
         setState({ step: "choose", error: "Couldn't check the file. Try again in a minute." });
@@ -63,12 +65,12 @@ export function ImportForm() {
     });
   };
 
-  const confirm = (text: string) => {
+  const confirm = (text: string, fileName: string) => {
     setActivity("Importing");
     startTransition(async () => {
       try {
-        const report = await importPermits(text);
-        setState(report.ok ? { step: "done", report, text } : { step: "choose", error: report.error });
+        const report = await importPermits(text, fileName);
+        setState(report.ok ? { step: "done", report, text, fileName } : { step: "choose", error: report.error });
       } catch {
         // The answer was lost, so it's unknown whether the rows were saved.
         setState({
@@ -96,7 +98,7 @@ export function ImportForm() {
           <FormField
             id="file"
             label="CSV file"
-            hint={`Columns: ${CSV_COLUMNS.join(", ")}. Dates as YYYY-MM-DD. Up to 500 rows.`}
+            hint={`Columns: ${CSV_COLUMNS.join(", ")}. Optional: ${OPTIONAL_CSV_COLUMNS.join(", ")}. Dates as YYYY-MM-DD. Up to 500 rows.`}
           >
             <Input
               key={fileKey}
@@ -147,7 +149,7 @@ export function ImportForm() {
           <div className="flex flex-wrap gap-2">
             {state.step === "preview" ? (
               <>
-                <Button disabled={!count("ready")} onClick={() => confirm(state.text)}>
+                <Button disabled={!count("ready")} onClick={() => confirm(state.text, state.fileName)}>
                   Import {plural(count("ready"))}
                 </Button>
                 <Button variant="outline" onClick={reset}>

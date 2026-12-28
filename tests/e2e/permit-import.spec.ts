@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, createConfirmedUser, PASSWORD, serviceClient, uniqueEmail } from "../helpers/supabase";
+import {
+  cleanUp,
+  createConfirmedUser,
+  loudounAuthority,
+  PASSWORD,
+  retirePermits,
+  serviceClient,
+  uniqueEmail,
+} from "../helpers/supabase";
 
 // Fictional records in a throwaway local database, removed afterwards.
 const RUN = `IMP-${Date.now()}`;
@@ -16,7 +24,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await serviceClient().from("permits").delete().like("permit_number", `${RUN}%`);
+  await retirePermits(RUN);
   await cleanUp([adminId]);
 });
 
@@ -31,7 +39,7 @@ async function signIn(page: Page) {
 const header =
   "permit_number,address,city,county,project_type,issue_date,issuing_authority,source_url,description";
 const row = (number: string, type = "Tenant improvement") =>
-  `${number},"18 Belfry Commons, Suite 101",Ashburn,Loudoun,${type},2026-02-24,Test authority,https://records.example.com/1,Automated test record.`;
+  `${number},"18 Belfry Commons, Suite 101",Ashburn,Loudoun,${type},2026-02-24,Loudoun County,https://records.example.com/1,Automated test record.`;
 const csv = (...rows: string[]) => ({
   name: "permits.csv",
   mimeType: "text/csv",
@@ -90,7 +98,7 @@ test("a row added by someone else after the preview is reported, not counted", a
   const county = await service.from("counties").select("id").eq("name", "Loudoun").single();
   await service.from("permits").insert({
     permit_number: `${RUN}-4`,
-    issuing_authority: "Test authority",
+    issuing_authority_id: (await loudounAuthority()).id,
     address: "1 Other Way",
     city: "Ashburn",
     county_id: county.data!.id,
@@ -162,9 +170,8 @@ test("a second editor can't silently overwrite the first", async ({ page, contex
   await expect(page.getByRole("alert").filter({ hasText: "Not saved." })).toBeVisible();
 });
 
-test("a permit past New offers no editing", async ({ page }) => {
-  const service = serviceClient();
-  const permit = await service
+test("a permit past New can only be corrected, with a reason", async ({ page }) => {
+  const permit = await serviceClient()
     .from("permits")
     .update({ research_status: "in_research" })
     .eq("permit_number", `${RUN}-3`)
@@ -172,11 +179,76 @@ test("a permit past New offers no editing", async ({ page }) => {
     .single();
   await signIn(page);
   await page.goto(`/admin/permits/${permit.data!.id}`);
-  await expect(page.getByText("Can't be edited once research has started.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit permit" })).toHaveCount(0);
-  await page.goto(`/admin/permits/${permit.data!.id}/edit`);
-  await expect(page.getByText("This permit can't be edited")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove imported permit" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Correct permit" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Correct permit");
+
+  await page.getByLabel("City").fill("Hamilton");
+  await page.getByRole("button", { name: "Save correction" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Say why" })).toBeVisible();
+
+  await page.getByLabel("Reason for the correction").fill("The public record says Hamilton.");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, `correct-${width}`);
+  }
+  await page.getByRole("button", { name: "Save correction" }).click();
+
+  await expect(page.getByRole("status").first()).toHaveText("Correction saved.");
+  const history = page.getByRole("region", { name: "Edit history" });
+  await expect(history).toContainText("Correction: The public record says Hamilton.");
+  await expect(history).toContainText("Purcellville");
+  await shot(page, "corrected-1440");
+});
+
+test("an import's still-New permits can be removed with a reason, then imported again", async ({
+  page,
+}) => {
+  const name = `${RUN}-removal.csv`;
+  const file = { ...csv(row(`${RUN}-r1`), row(`${RUN}-r2`)), name };
+  await signIn(page);
+  await page.goto("/admin/permits/import");
+  await page.getByLabel("CSV file").setInputFiles(file);
+  await page.getByRole("button", { name: "Import 2 permits" }).click();
+  await expect(page.getByText("2 imported, 0 skipped, 0 failed.")).toBeVisible();
+
+  // One from its own page.
+  await page.goto(`/admin/permits?q=${RUN}-r1`);
+  await page.getByRole("link", { name: `${RUN}-r1` }).click();
+  await page.getByRole("button", { name: "Remove imported permit" }).click();
+  await expect(page.getByRole("button", { name: "Confirm removal" })).toBeDisabled();
+  await page.getByLabel("Reason for removing").fill("Wrong suite in the file.");
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(page.getByText("This imported permit was removed on")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Edit history" })).toContainText(
+    "Removal: Wrong suite in the file.",
+  );
+  await expect(page.getByRole("link", { name: "Edit permit" })).toHaveCount(0);
+
+  // The rest from the list of imports.
+  await page.goto("/admin/permits/import");
+  await page.getByRole("link", { name: "Past imports" }).click();
+  const entry = page.getByRole("listitem").filter({ hasText: name });
+  await expect(entry).toContainText(email);
+  await expect(entry).toContainText("2 imported, 0 duplicate");
+  await entry.getByRole("button", { name: "Remove 1 still-new permit" }).click();
+  await entry.getByLabel("Reason for removing").fill("Importing a corrected file.");
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, `imports-${width}`);
+  }
+  await entry.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(entry).toContainText("Removed 1 permit.");
+  await expect(entry).toContainText("Nothing left to remove.");
+
+  await page.goto(`/admin/permits?q=${RUN}-r`);
+  await expect(page.getByText("No permits match")).toBeVisible();
+  await page.goto("/admin/permits/import");
+  await page.getByLabel("CSV file").setInputFiles(file);
+  await expect(page.getByText("2 will import, 0 will be skipped.")).toBeVisible();
 });
 
 test("a signed-out visitor cannot open the import screen", async ({ page }) => {

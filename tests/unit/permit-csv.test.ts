@@ -6,6 +6,15 @@ const counties = [
   { id: "7f9a2c1e-8b4d-4c3a-9a57-1d2e3f4a5b6c", name: "Fairfax" },
 ];
 
+const authorities = [
+  {
+    id: "8f9a2c1e-8b4d-4c3a-9a57-1d2e3f4a5b6c",
+    countyId: counties[0].id,
+    aliases: ["loudoun county department of building and development", "loudoun county"],
+  },
+  { id: "9f9a2c1e-8b4d-4c3a-9a57-1d2e3f4a5b6c", countyId: counties[0].id, aliases: ["another authority"] },
+];
+
 const good = {
   permit_number: "SMP-1",
   address: "1 Test Way",
@@ -13,7 +22,7 @@ const good = {
   county: "Loudoun",
   project_type: "Tenant improvement",
   issue_date: "2026-01-24",
-  issuing_authority: "Test authority",
+  issuing_authority: "Loudoun County",
   source_url: "https://records.example.com/1",
   description: "Build-out.",
 };
@@ -24,13 +33,13 @@ const line = (change: Partial<typeof good> = {}) =>
 const csv = (...lines: string[]) => [CSV_COLUMNS.join(","), ...lines].join("\r\n");
 
 function read(text: string) {
-  const result = readPermitCsv(text, counties);
+  const result = readPermitCsv(text, counties, authorities);
   if (!result.ok) throw new Error(result.error);
   return result;
 }
 const problems = (change: Partial<typeof good>) => read(csv(line(change))).rows[0].problems;
 const fileError = (text: string) => {
-  const result = readPermitCsv(text, counties);
+  const result = readPermitCsv(text, counties, authorities);
   return result.ok ? null : result.error;
 };
 
@@ -53,11 +62,47 @@ describe("reading rows", () => {
 
   it("finds columns by name, in any order and any capitals, and names the extra ones", () => {
     const columns = [...CSV_COLUMNS].reverse();
-    const text = `${[...columns, "applicant"].join(",").toUpperCase()}\n${columns.map((c) => quote(good[c])).join(",")},Someone`;
+    const text = `${[...columns, "notes"].join(",").toUpperCase()}\n${columns.map((c) => quote(good[c])).join(",")},Someone`;
     const result = read(text);
     expect(result.rows[0].problems).toEqual([]);
-    expect(result.rows[0].permit?.applicant).toBe("");
-    expect(result.ignoredColumns).toEqual(["applicant"]);
+    expect(result.ignoredColumns).toEqual(["notes"]);
+  });
+
+  it("reads the optional applicant column, and still accepts a file without it", () => {
+    const withColumn = `${CSV_COLUMNS.join(",")},Applicant\n${line()},  Test Builders LLC `;
+    const result = read(withColumn);
+    expect(result.rows[0].permit?.applicant).toBe("Test Builders LLC");
+    expect(result.ignoredColumns).toEqual([]);
+    expect(read(csv(line())).rows[0].permit?.applicant).toBe("");
+  });
+
+  it("refuses an over-long applicant and a repeated applicant column", () => {
+    const long = `${CSV_COLUMNS.join(",")},applicant\n${line()},${"x".repeat(201)}`;
+    expect(read(long).rows[0].problems).toEqual(["Use 200 characters or fewer."]);
+    expect(fileError(`${CSV_COLUMNS.join(",")},applicant,applicant\n`)).toMatch(/twice: applicant/);
+  });
+
+  it("accepts an authority by any listed spelling and nothing else", () => {
+    for (const issuing_authority of [
+      "Loudoun County",
+      "  loudoun   COUNTY ",
+      "Loudoun County Department of Building and Development",
+    ]) {
+      const [row] = read(csv(line({ issuing_authority }))).rows;
+      expect(row.permit?.issuingAuthorityId).toBe(authorities[0].id);
+    }
+    expect(problems({ issuing_authority: "Town of Leesburg" })).toEqual([
+      'Unknown issuing authority "Town of Leesburg".',
+    ]);
+  });
+
+  it("refuses a county the authority doesn't cover", () => {
+    expect(problems({ county: "Fairfax" })).toEqual(["Loudoun County doesn't issue permits in Fairfax."]);
+  });
+
+  it("refuses a date before 2000", () => {
+    expect(problems({ issue_date: "1999-12-31" })).toEqual(["The issue date can't be before 2000."]);
+    expect(problems({ issue_date: "0026-01-24" })).toEqual(["That issue date doesn't exist."]);
   });
 
   it.each([
@@ -99,7 +144,7 @@ describe("reading rows", () => {
     const rows = read(
       csv(
         line(),
-        line({ permit_number: " smp-1 ", issuing_authority: "TEST  AUTHORITY" }),
+        line({ permit_number: " smp-1 ", issuing_authority: "LOUDOUN  county department of building and development" }),
         line({ issuing_authority: "Another authority" }),
       ),
     ).rows;

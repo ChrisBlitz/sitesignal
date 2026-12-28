@@ -21,6 +21,14 @@ export default async function ImportPermitsPage() {
       <PageHeader title="Import permits">
         Check the preview before anything is saved.
       </PageHeader>
+      <p className="mb-4">
+        <Link
+          href="/admin/permits/imports"
+          className="inline-flex items-center text-primary underline underline-offset-2 phone:min-h-11"
+        >
+          Past imports
+        </Link>
+      </p>
       <ImportForm />
     </>
   );

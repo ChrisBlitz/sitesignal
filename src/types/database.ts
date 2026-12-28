@@ -123,25 +123,59 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"permit_edits": {
+                },"permit_authorities": {
                   Row: {
-                    "changes": NonNullable<Json>,"edited_at": string,"edited_by": string | null,"editor_email": string,"id": number,"permit_id": string
+                    "active": boolean,"county_id": string,"created_at": string,"id": string,"name": string,"source_url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "changes": NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"permit_id": string
+                    "active"?: boolean,"county_id": string,"created_at"?: string,"id"?: string,"name": string,"source_url": string
                   }
                   Update: {
-                    "changes"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"permit_id"?: string
+                    "active"?: boolean,"county_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"source_url"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "permit_edits_edited_by_fkey"
-      columns: ["edited_by"]
+      foreignKeyName: "permit_authorities_county_id_fkey"
+      columns: ["county_id"]
 isOneToOne: false
-      referencedRelation: "users"
+      referencedRelation: "counties"
       referencedColumns: ["id"]
-    },{
+    }
+                  ]
+                },"permit_authority_aliases": {
+                  Row: {
+                    "alias": string,"authority_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alias": string,"authority_id": string
+                  }
+                  Update: {
+                    "alias"?: string,"authority_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "permit_authority_aliases_authority_id_fkey"
+      columns: ["authority_id"]
+isOneToOne: false
+      referencedRelation: "permit_authorities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"permit_edits": {
+                  Row: {
+                    "changes": NonNullable<Json>,"edited_at": string,"edited_by": string | null,"editor_email": string,"id": number,"kind": string,"permit_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changes": NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"kind"?: string,"permit_id": string,"reason"?: string
+                  }
+                  Update: {
+                    "changes"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string | null,"editor_email"?: string,"id"?: never,"kind"?: string,"permit_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
       foreignKeyName: "permit_edits_permit_id_fkey"
       columns: ["permit_id"]
 isOneToOne: false
@@ -149,16 +183,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"permits": {
+                },"permit_imports": {
                   Row: {
-                    "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"issue_date": string,"issuing_authority": string,"permit_number": string,"project_type": string,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string
+                    "duplicate_count": number,"failed_count": number,"file_name": string,"id": string,"imported_at": string,"imported_by": string | null,"imported_count": number,"importer_email": string,"invalid_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"applicant"?: string,"city": string,"county_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"id"?: string,"issue_date": string,"issuing_authority": string,"permit_number": string,"project_type": string,"research_status"?: string,"search_text"?: never,"source_url": string,"updated_at"?: string
+                    "duplicate_count": number,"failed_count": number,"file_name"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count": number,"importer_email"?: string,"invalid_count": number
                   }
                   Update: {
-                    "address"?: string,"applicant"?: string,"city"?: string,"county_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"issue_date"?: string,"issuing_authority"?: string,"permit_number"?: string,"project_type"?: string,"research_status"?: string,"search_text"?: never,"source_url"?: string,"updated_at"?: string
+                    "duplicate_count"?: number,"failed_count"?: number,"file_name"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count"?: number,"importer_email"?: string,"invalid_count"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"permits": {
+                  Row: {
+                    "address": string,"applicant": string,"city": string,"county_id": string,"created_at": string,"created_by": string | null,"description": string,"id": string,"import_id": string | null,"issue_date": string,"issuing_authority_id": string,"permit_number": string,"project_type": string,"removed_at": string | null,"research_status": string,"search_text": string | null,"source_url": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"applicant"?: string,"city": string,"county_id": string,"created_at"?: string,"created_by"?: string | null,"description": string,"id"?: string,"import_id"?: string | null,"issue_date": string,"issuing_authority_id": string,"permit_number": string,"project_type": string,"removed_at"?: string | null,"research_status"?: string,"search_text"?: never,"source_url": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"applicant"?: string,"city"?: string,"county_id"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"import_id"?: string | null,"issue_date"?: string,"issuing_authority_id"?: string,"permit_number"?: string,"project_type"?: string,"removed_at"?: string | null,"research_status"?: string,"search_text"?: never,"source_url"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -172,6 +220,18 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permits_import_id_fkey"
+      columns: ["import_id"]
+isOneToOne: false
+      referencedRelation: "permit_imports"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "permits_issuing_authority_id_fkey"
+      columns: ["issuing_authority_id"]
+isOneToOne: false
+      referencedRelation: "permit_authorities"
       referencedColumns: ["id"]
     }
                   ]
@@ -215,13 +275,19 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "create_my_company":
+            "correct_permit":
+{ Args: { "p_id": string,"p_reason": string,"p_values": Json,"p_version": string }; Returns: string
+                           },
+"create_my_company":
 { Args: { "p_company_name": string,"p_full_name": string }; Returns: string
                            },
 "import_permits":
-{ Args: { "p_commit": boolean,"p_rows": Json }; Returns: {
+{ Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
               "outcome": string,"row_number": number
             }[]
+                           },
+"remove_imported_permits":
+{ Args: { "p_import_id"?: string,"p_permit_id"?: string,"p_reason": string }; Returns: number
                            }
           }
           Enums: {

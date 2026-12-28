@@ -312,3 +312,46 @@ Recommended default: each billing period follows the customer's subscription ann
 The guarantee counts qualified leads delivered during that specific billing period, across both reports.
 
 Ask the owner to approve the model before proceeding.
+
+---
+
+# Owner decisions since this handoff
+
+These are newer than everything above and in `SPEC.md` and `CLAUDE.md`, and override them where they differ.
+Each notes when it is built.
+
+## Billing and guarantee
+
+- A period short of six is decided when it ends, after any top-up report. Dispute windows are waited for only when
+  a met period could still drop below six. (Built.)
+- One top-up report may be sent before a period ends while a customer is still short of six. (M14)
+- An admin may mark a delivered lead incorrect up to 90 days after its period ends. The period is then
+  recalculated; below six gets the full applicable refund. The customer's own 14-day dispute window is unchanged. (M18)
+- The $99 first month is once per customer, identified by the company record. A shared payment card alone does not
+  deny a separate company the price. (M17)
+- An invoice still unpaid when its period ends is cancelled; no service is given for an unpaid period. (M17)
+
+## Leads and research
+
+- One lead per business per physical location. Permits for the same business at the same location are grouped under
+  it. Other locations, and distinct businesses in one building, are separate leads. The guarantee counts leads,
+  never permits. (M8, M9)
+- A permit locks when research is first saved, not when opened. Later fixes use a correction with a reason. (Correction
+  built; the lock is M8.)
+- A contact is verified only when a real person responds and confirms the business and location. Voicemails,
+  automated replies and website listings do not count. (M8)
+- Evidence sources: Permit record, Phone call, Email reply, Business website, Other public source. (M8)
+- Changing a business's name clears what was verified about its address and contacts. (Rule built; stored in M8.)
+
+## Permits
+
+- Issuing authorities are a fixed list of building-permit authorities. Town zoning offices are not listed. Loudoun
+  County Department of Building and Development is the only active one. (Built.)
+- Issue dates before January 1, 2000 are refused. (Built.)
+- Imports are recorded. Imported permits still New can be removed with a reason; nothing is deleted. (Built.)
+
+## Accounts
+
+- Registration takes the email only. Name, company and password are set after the address is confirmed. (Built.)
+- A manual company status change can only block service, never override subscription or eligibility rules, and
+  records who, when and why. (M10)

@@ -7,9 +7,9 @@ import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { dayOf } from "@/lib/dates";
 import { requireAdmin } from "@/lib/permissions";
-import { getPermit, listCounties } from "@/lib/permits/queries";
+import { getPermit, listPermitFormOptions } from "@/lib/permits/queries";
 import type { PermitInput } from "@/lib/validation/permit";
-import { updatePermit } from "../../actions";
+import { correctPermit, updatePermit } from "../../actions";
 import { PermitForm } from "../../permit-form";
 
 export const metadata: Metadata = { title: "Edit permit" };
@@ -21,34 +21,45 @@ export default async function EditPermitPage({ params }: PageProps<"/admin/permi
   if (!permit) notFound();
   const back = `/admin/permits/${permit.id}`;
 
-  if (permit.research_status !== "new") {
+  if (permit.removed_at) {
     return (
       <EmptyState
-        title="This permit can't be edited"
+        title="This permit was removed"
         action={
           <Button asChild variant="outline">
             <Link href={back}>Back to the permit</Link>
           </Button>
         }
       >
-        Research on it has started, so the record stays as it is.
+        A removed permit stays as it was.
       </EmptyState>
     );
   }
 
-  const counties = await listCounties();
+  // Once research has started, a change is a correction and needs a reason.
+  const correcting = permit.research_status !== "new";
+  const options = await listPermitFormOptions();
   return (
     <>
-      <PageHeader title="Edit permit">Changes are recorded with your name and the time.</PageHeader>
+      <PageHeader title={correcting ? "Correct permit" : "Edit permit"}>
+        {correcting
+          ? "Research has started. The old and new values are recorded with your name, the time and your reason."
+          : "Changes are recorded with your name and the time."}
+      </PageHeader>
       <PermitForm
-        counties={counties}
+        {...options}
         today={dayOf(new Date())}
-        save={updatePermit.bind(null, permit.id, permit.updated_at)}
-        submitLabel="Save changes"
+        needsReason={correcting}
+        save={
+          correcting
+            ? correctPermit.bind(null, permit.id, permit.updated_at)
+            : updatePermit.bind(null, permit.id, permit.updated_at)
+        }
+        submitLabel={correcting ? "Save correction" : "Save changes"}
         cancelHref={back}
         initial={{
           permitNumber: permit.permit_number,
-          issuingAuthority: permit.issuing_authority,
+          issuingAuthorityId: permit.issuing_authority_id,
           address: permit.address,
           city: permit.city,
           countyId: permit.county_id,

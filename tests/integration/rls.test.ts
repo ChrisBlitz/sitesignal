@@ -4,6 +4,8 @@ import {
   anonClient,
   cleanUp,
   createConfirmedUser,
+  loudounAuthority,
+  retirePermits,
   PASSWORD,
   serviceClient,
   signUpConfirmed,
@@ -23,10 +25,12 @@ let loner: { client: Client; userId: string };
 let loudounId: string;
 let fairfaxId: string;
 let permitId: string;
+let authorityId: string;
+let importId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
-  issuing_authority: "Test authority",
+  issuing_authority_id: authorityId,
   address: "1 Test Way",
   city: "Testville",
   county_id: loudounId,
@@ -56,6 +60,8 @@ beforeAll(async () => {
   loudounId = counties.data!.find((c) => c.name === "Loudoun")!.id;
   fairfaxId = counties.data!.find((c) => c.name === "Fairfax")!.id;
 
+  authorityId = (await loudounAuthority()).id;
+
   const permit = await service.from("permits").insert(permitRow(RUN)).select("id").single();
   permitId = permit.data!.id;
   // Gives the history table one row to protect.
@@ -75,10 +81,19 @@ beforeAll(async () => {
   const signedIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
   if (signedIn.error) throw signedIn.error;
   admin = { client, userId: adminId };
+
+  const imported = await client.rpc("import_permits", {
+    p_rows: [{ row: 2, ...permitRow(`${RUN}-seed-import`) }],
+    p_commit: true,
+    p_file_name: `${RUN}.csv`,
+  });
+  if (imported.error) throw imported.error;
+  const record = await service.from("permit_imports").select("id").eq("file_name", `${RUN}.csv`).single();
+  importId = record.data!.id;
 });
 
 afterAll(async () => {
-  await service.from("permits").delete().like("permit_number", `${RUN}%`);
+  await retirePermits(RUN);
   await cleanUp(created);
 });
 
@@ -131,6 +146,24 @@ const TABLES: Record<
     owner: () => permitId,
     insert: () => ({ permit_id: permitId, changes: {} }),
     update: { changes: {} },
+  },
+  permit_authorities: {
+    ownerColumn: "id",
+    owner: () => authorityId,
+    insert: () => ({ name: "Planted", county_id: loudounId, source_url: "https://x.test.example" }),
+    update: { active: false },
+  },
+  permit_authority_aliases: {
+    ownerColumn: "alias",
+    owner: () => "loudoun county",
+    insert: () => ({ alias: "planted spelling", authority_id: authorityId }),
+    update: { alias: "hijacked" },
+  },
+  permit_imports: {
+    ownerColumn: "id",
+    owner: () => importId,
+    insert: () => ({ imported_count: 0, duplicate_count: 0, failed_count: 0, invalid_count: 0 }),
+    update: { imported_count: 999 },
   },
   counties: {
     ownerColumn: "id",
@@ -334,18 +367,21 @@ describe("permits", () => {
   });
 
   it("can't be added twice, whatever the capitals or spaces", async () => {
-    const { error } = await admin.client.from("permits").insert({
-      ...permitRow(`  ${RUN.toLowerCase()} `),
-      issuing_authority: " TEST AUTHORITY ",
-    });
+    const { error } = await admin.client.from("permits").insert(permitRow(`  ${RUN.toLowerCase()} `));
     expect(error?.code).toBe("23505");
   });
 
   it("allows the same number from a different authority", async () => {
+    const other = await service
+      .from("permit_authorities")
+      .insert({ name: `${RUN} authority`, county_id: loudounId, source_url: "https://x.test.example" })
+      .select("id")
+      .single();
     const { error } = await admin.client
       .from("permits")
-      .insert({ ...permitRow(RUN), issuing_authority: "Another authority" });
+      .insert({ ...permitRow(RUN), issuing_authority_id: other.data!.id });
     expect(error).toBeNull();
+    await service.from("permit_authorities").update({ active: false }).eq("id", other.data!.id);
   });
 
   it.each([
@@ -378,7 +414,7 @@ describe("editing permits", () => {
     await admin.client.from("permits").update({ city: "Ashburn" }).eq("id", id);
     await admin.client
       .from("permits")
-      .update({ city: "Leesburg", county_id: fairfaxId })
+      .update({ city: "Leesburg", project_type: "change_of_use" })
       .eq("id", id);
 
     const entries = await history(id);
@@ -386,7 +422,7 @@ describe("editing permits", () => {
       { city: { from: "Testville", to: "Ashburn" } },
       {
         city: { from: "Ashburn", to: "Leesburg" },
-        county: { from: "Loudoun", to: "Fairfax" },
+        project_type: { from: "tenant_improvement", to: "change_of_use" },
       },
     ]);
     expect(entries[0].edited_by).toBe(admin.userId);

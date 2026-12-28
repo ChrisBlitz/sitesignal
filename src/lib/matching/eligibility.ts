@@ -7,6 +7,8 @@ export const MAX_COMPANIES_PER_LEAD = 3;
 export interface MatchLead {
   businessType: BusinessType;
   countyId: string;
+  /** Leads from a county that has not launched are never assigned. */
+  countyLive: boolean;
   qualified: boolean;
   invalidated: boolean;
   /** Companies that already hold one of the spots. */
@@ -24,6 +26,7 @@ export interface MatchCompany {
 
 export type Ineligibility =
   | "lead_not_qualified"
+  | "county_not_live"
   | "already_assigned"
   | "lead_full"
   | "outside_service_area"
@@ -34,6 +37,7 @@ export type Ineligibility =
 /** The one reason shown in place of the Assign button, or null when allowed. */
 export function ineligibility(lead: MatchLead, company: MatchCompany): Ineligibility | null {
   if (!lead.qualified || lead.invalidated) return "lead_not_qualified";
+  if (!lead.countyLive) return "county_not_live";
   if (lead.assignedCompanyIds.includes(company.id)) return "already_assigned";
   if (lead.assignedCompanyIds.length >= MAX_COMPANIES_PER_LEAD) return "lead_full";
   if (!company.countyIds.includes(lead.countyId)) return "outside_service_area";
@@ -46,6 +50,7 @@ export function ineligibility(lead: MatchLead, company: MatchCompany): Ineligibi
 export function ineligibilityText(reason: Ineligibility, lead: Pick<MatchLead, "businessType">): string {
   const text: Record<Ineligibility, string> = {
     lead_not_qualified: "Lead isn't qualified",
+    county_not_live: "County isn't live yet",
     already_assigned: "Already assigned",
     lead_full: "All three spots are taken",
     outside_service_area: "Outside service area",

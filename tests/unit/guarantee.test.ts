@@ -146,16 +146,35 @@ describe("waiting before a final answer", () => {
     expect(judge(november, leads(9, "2026-11-14"), { now })).toMatchObject({ reason: "period_open" });
   });
 
-  it("waits for the last dispute window after the period ends", () => {
+  it("waits for the last dispute window before calling a period met", () => {
     const deliveries = leads(6, "2026-11-28");
     const at = (now: string) => judge(november, deliveries, { now: new Date(now) });
     expect(at("2026-12-12T20:00:00Z")).toMatchObject({ reason: "dispute_window" });
     expect(at("2026-12-13T12:00:00Z")).toEqual({ kind: "met", delivered: 6 });
   });
 
-  it("waits for a pending dispute however late it is", () => {
+  it("waits for a pending dispute that could take a met period below six", () => {
     const deliveries = [...leads(5, "2026-11-14"), ...leads(1, "2026-11-14", { dispute: "pending" })];
     expect(judge(november, deliveries)).toMatchObject({ reason: "dispute_review" });
+  });
+
+  it("decides a short period as soon as it ends, windows and disputes or not", () => {
+    const deliveries = [...leads(4, "2026-11-28"), ...leads(1, "2026-11-28", { dispute: "pending" })];
+    expect(judge(november, deliveries, { now: november.endsAt })).toEqual({
+      kind: "refund",
+      delivered: 5,
+      amountCents: 15_000,
+    });
+    const before = new Date(november.endsAt.getTime() - 1);
+    expect(judge(november, deliveries, { now: before })).toMatchObject({ reason: "period_open" });
+  });
+
+  it("is not held up by a dispute on a lead already found incorrect", () => {
+    const deliveries = [
+      ...leads(6, "2026-11-14"),
+      ...leads(1, "2026-11-14", { invalidated: true, dispute: "pending" }),
+    ];
+    expect(judge(november, deliveries)).toEqual({ kind: "met", delivered: 6 });
   });
 });
 

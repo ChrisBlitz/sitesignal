@@ -10,14 +10,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { PROJECT_TYPES } from "@/lib/domain";
-import { permitSchema, type Permit, type PermitInput } from "@/lib/validation/permit";
+import { EARLIEST_ISSUE_DATE, permitSchema, type Permit, type PermitInput } from "@/lib/validation/permit";
 
 const subscribe = () => () => {};
 
 /** Nothing is pre-filled, so no value is ever saved without being read off the permit. */
 const BLANK: PermitInput = {
   permitNumber: "",
-  issuingAuthority: "",
+  issuingAuthorityId: "",
   address: "",
   city: "",
   countyId: "",
@@ -30,6 +30,8 @@ const BLANK: PermitInput = {
 
 export function PermitForm({
   counties,
+  authorities,
+  needsReason = false,
   today,
   save,
   submitLabel,
@@ -37,14 +39,18 @@ export function PermitForm({
   initial = BLANK,
 }: {
   counties: { id: string; name: string }[];
+  authorities: { id: string; name: string }[];
+  /** A correction: the change is saved only with a reason. */
+  needsReason?: boolean;
   today: string;
   /** A server action. It redirects on success and returns only an error. */
-  save: (input: PermitInput) => Promise<{ error: string }>;
+  save: (input: PermitInput, reason: string) => Promise<{ error: string }>;
   submitLabel: string;
   cancelHref: string;
   initial?: PermitInput;
 }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const form = useForm<PermitInput, unknown, Permit>({
     resolver: zodResolver(permitSchema),
@@ -68,7 +74,7 @@ export function PermitForm({
       onSubmit={form.handleSubmit(async () => {
         setMessage(null);
         // The server validates the raw values again. Success redirects.
-        const result = await save(form.getValues());
+        const result = await save(form.getValues(), reason);
         if (result) setMessage(result.error);
       })}
     >
@@ -82,13 +88,15 @@ export function PermitForm({
         <FormField id="permitNumber" label="Permit number" error={error("permitNumber")}>
           <Input {...field("permitNumber")} className="font-mono" autoComplete="off" />
         </FormField>
-        <FormField
-          id="issuingAuthority"
-          label="Issuing authority"
-          hint="Use the same wording each time."
-          error={error("issuingAuthority")}
-        >
-          <Input {...field("issuingAuthority", true)} />
+        <FormField id="issuingAuthorityId" label="Issuing authority" error={error("issuingAuthorityId")}>
+          <NativeSelect {...field("issuingAuthorityId")} className="w-full">
+            <NativeSelectOption value="">Choose an authority</NativeSelectOption>
+            {authorities.map((authority) => (
+              <NativeSelectOption key={authority.id} value={authority.id}>
+                {authority.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
         </FormField>
       </div>
 
@@ -121,7 +129,7 @@ export function PermitForm({
           </NativeSelect>
         </FormField>
         <FormField id="issueDate" label="Issue date" error={error("issueDate")}>
-          <Input {...field("issueDate")} type="date" max={today} />
+          <Input {...field("issueDate")} type="date" min={EARLIEST_ISSUE_DATE} max={today} />
         </FormField>
       </div>
 
@@ -139,6 +147,20 @@ export function PermitForm({
       <FormField id="sourceUrl" label="Source link" hint="Where this permit can be checked." error={error("sourceUrl")}>
         <Input {...field("sourceUrl", true)} type="url" inputMode="url" placeholder="https://" />
       </FormField>
+
+      {needsReason ? (
+        <FormField id="reason" label="Reason for the correction" hint="Saved in the permit's history.">
+          <Textarea
+            id="reason"
+            rows={2}
+            maxLength={500}
+            required
+            aria-describedby="reason-message"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </FormField>
+      ) : null}
 
       <div className="flex gap-2">
         <Button type="submit" disabled={!ready || isSubmitting}>

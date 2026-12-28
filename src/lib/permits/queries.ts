@@ -13,6 +13,7 @@ export async function listPermits({ q, county, status, page }: PermitFilters) {
       "id, permit_number, address, city, project_type, issue_date, research_status, county:counties(name)",
       { count: "exact" },
     )
+    .is("removed_at", null)
     .order("issue_date", { ascending: false })
     .order("permit_number", { ascending: false })
     .order("id");
@@ -31,7 +32,8 @@ export async function listPermits({ q, county, status, page }: PermitFilters) {
 /** For the sidebar. A failed count hides the number rather than the whole app. */
 export async function countPermits(): Promise<number | null> {
   const supabase = await createClient();
-  const { count, error } = await supabase.from("permits").select("id", { count: "exact", head: true });
+  const { count, error } = await supabase.from("permits").select("id", { count: "exact", head: true })
+    .is("removed_at", null);
   return error ? null : count;
 }
 
@@ -39,7 +41,7 @@ export async function getPermit(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("permits")
-    .select("*, county:counties(name, is_live)")
+    .select("*, county:counties(name, is_live), authority:permit_authorities(name)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Could not load the permit", { cause: error });
@@ -61,10 +63,53 @@ export async function listPermitEdits(permitId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("permit_edits")
-    .select("id, editor_email, edited_at, changes")
+    .select("id, editor_email, edited_at, changes, kind, reason")
     .eq("permit_id", permitId)
     .order("edited_at", { ascending: false })
     .order("id", { ascending: false });
   if (error) throw new Error("Could not load the permit's history", { cause: error });
   return data;
+}
+
+/** Active authorities with every accepted spelling. */
+export async function listAuthorities() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("permit_authorities")
+    .select("id, name, county_id, spellings:permit_authority_aliases(alias)")
+    .eq("active", true)
+    .order("name");
+  if (error) throw new Error("Could not load issuing authorities", { cause: error });
+  return data.map(({ id, name, county_id, spellings }) => ({
+    id,
+    name,
+    countyId: county_id,
+    aliases: spellings.map((s) => s.alias),
+  }));
+}
+
+/** What the add and edit forms offer: only places an active authority covers. */
+export async function listPermitFormOptions() {
+  const [counties, authorities] = await Promise.all([listCounties(), listAuthorities()]);
+  return {
+    authorities: authorities.map(({ id, name }) => ({ id, name })),
+    counties: counties.filter((county) => authorities.some((a) => a.countyId === county.id)),
+  };
+}
+
+export const IMPORTS_SHOWN = 50;
+
+/** Recent imports, each with how many of its permits can still be removed. */
+export async function listImports() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("permit_imports")
+    .select("*, removable:permits(count)")
+    .is("removable.removed_at", null)
+    .eq("removable.research_status", "new")
+    .order("imported_at", { ascending: false })
+    .order("id")
+    .limit(IMPORTS_SHOWN);
+  if (error) throw new Error("Could not load imports", { cause: error });
+  return data.map(({ removable, ...row }) => ({ ...row, removable: removable[0]?.count ?? 0 }));
 }

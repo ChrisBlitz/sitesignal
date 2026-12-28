@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayOf, formatDay } from "@/lib/dates";
+import { addDays, dayOf, formatDay, isDay } from "@/lib/dates";
 import { containsPattern, parsePermitFilters, permitSchema } from "@/lib/validation/permit";
 
 const valid = {
   permitNumber: "SMP-2026-1219",
-  issuingAuthority: "Loudoun County",
+  issuingAuthorityId: "8f9a2c1e-8b4d-4c3a-9a57-1d2e3f4a5b6c",
   address: "1240 Copper Kettle Ct, Suite 200",
   city: "Sterling",
   countyId: "6f9a2c1e-8b4d-4c3a-9a57-1d2e3f4a5b6c",
@@ -30,7 +30,7 @@ describe("permit entry", () => {
 
   it.each([
     "permitNumber",
-    "issuingAuthority",
+    "issuingAuthorityId",
     "address",
     "city",
     "countyId",
@@ -54,6 +54,15 @@ describe("permit entry", () => {
     expect(invalidFields({ issueDate: today })).toEqual([]);
     expect(invalidFields({ issueDate: addDays(today, 1) })).toContain("issueDate");
     expect(invalidFields({ issueDate: "2026-02-30" })).toContain("issueDate");
+  });
+
+  it("refuses dates before 2000, including a two-digit year typed as a year", () => {
+    expect(invalidFields({ issueDate: "2000-01-01" })).toEqual([]);
+    expect(invalidFields({ issueDate: "1999-12-31" })).toContain("issueDate");
+    for (const issueDate of ["0026-01-24", "0099-12-31", "0000-01-01"]) {
+      expect(isDay(issueDate)).toBe(false);
+      expect(invalidFields({ issueDate })).toContain("issueDate");
+    }
   });
 
   it("formats a date without shifting it by time zone", () => {

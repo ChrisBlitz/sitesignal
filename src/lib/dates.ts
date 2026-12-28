@@ -25,7 +25,10 @@ function parts(day: Day): [number, number, number] {
   if (match) {
     const [year, month, date] = match.slice(1).map(Number);
     const check = new Date(Date.UTC(year, month - 1, date));
-    if (check.getUTCMonth() === month - 1 && check.getUTCDate() === date) return [year, month, date];
+    // Date.UTC reads years 0 to 99 as 1900 to 1999, so the year is compared too.
+    if (check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === date) {
+      return [year, month, date];
+    }
   }
   throw new RangeError(`Not a calendar date: ${day}`);
 }

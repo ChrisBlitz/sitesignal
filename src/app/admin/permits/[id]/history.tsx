@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   applicant: "Applicant",
   description: "Description",
   source_url: "Source link",
+  removed_at: "Removed",
 };
 
 function show(field: string, value: unknown): string {
@@ -19,6 +20,7 @@ function show(field: string, value: unknown): string {
   if (!text) return "Empty";
   if (field === "project_type") return PROJECT_TYPES[text as ProjectType] ?? text;
   if (field === "issue_date" && isDay(text)) return formatDay(text);
+  if (field === "removed_at") return formatInstant(new Date(text));
   return text;
 }
 
@@ -27,7 +29,14 @@ type Changes = Record<string, { from: unknown; to: unknown }>;
 export function EditHistory({
   edits,
 }: {
-  edits: { id: number; editor_email: string; edited_at: string; changes: unknown }[];
+  edits: {
+    id: number;
+    editor_email: string;
+    edited_at: string;
+    changes: unknown;
+    kind: string;
+    reason: string;
+  }[];
 }) {
   return (
     <section aria-labelledby="history" className="mt-6 max-w-2xl">
@@ -46,8 +55,16 @@ export function EditHistory({
                   {formatInstant(new Date(edit.edited_at))}
                 </span>
               </p>
+              {edit.kind === "edit" ? null : (
+                <p className="mt-1 wrap-anywhere">
+                  <span className="font-medium">{edit.kind === "removal" ? "Removal" : "Correction"}:</span>{" "}
+                  {edit.reason}
+                </p>
+              )}
               <dl className="mt-2 grid gap-2">
-                {Object.entries(edit.changes as Changes).map(([field, change]) => (
+                {Object.entries(edit.changes as Changes)
+                  .filter(([field]) => field !== "import_id")
+                  .map(([field, change]) => (
                   <div key={field}>
                     <dt className="text-xs text-muted-foreground">{LABELS[field] ?? field}</dt>
                     <dd className="wrap-anywhere">

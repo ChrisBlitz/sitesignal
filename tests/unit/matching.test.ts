@@ -10,6 +10,7 @@ import { specialtyFor } from "@/lib/domain";
 const lead: MatchLead = {
   businessType: "business_center",
   countyId: "loudoun",
+  countyLive: true,
   qualified: true,
   invalidated: false,
   assignedCompanyIds: ["a", "b"],
@@ -46,6 +47,12 @@ describe("matching", () => {
     [{ reportsSentThisPeriod: 2 }, "reports_sent"],
   ])("refuses %o as %s", (change, reason) => {
     expect(ineligibility(lead, { ...company, ...change })).toBe(reason);
+  });
+
+  it("never assigns a lead from a county that hasn't launched", () => {
+    const fairfax = { ...lead, countyId: "fairfax", countyLive: false };
+    expect(ineligibility(fairfax, { ...company, countyIds: ["fairfax"] })).toBe("county_not_live");
+    expect(ineligibilityText("county_not_live", fairfax)).toBe("County isn't live yet");
   });
 
   it("shows the reasons in the order the design does", () => {

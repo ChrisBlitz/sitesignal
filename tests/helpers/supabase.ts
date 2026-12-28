@@ -67,6 +67,39 @@ export async function createConfirmedUser(email: string) {
   return user.data.user.id;
 }
 
+/** A signed-in admin, as scripts/create-admin would leave one. */
+export async function createAdmin() {
+  const email = uniqueEmail("admin");
+  const userId = await createConfirmedUser(email);
+  const { error } = await serviceClient().from("platform_admins").insert({ user_id: userId });
+  if (error) throw error;
+  const client = anonClient();
+  const signedIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (signedIn.error) throw signedIn.error;
+  return { client, userId, email, token: signedIn.data.session.access_token };
+}
+
+/** The one authority the migrations create. */
+export async function loudounAuthority() {
+  const { data, error } = await serviceClient()
+    .from("permit_authorities")
+    .select("id, county_id")
+    .eq("name", "Loudoun County Department of Building and Development")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/** Permits are never deleted. Test records are removed the way imports are: hidden, and kept. */
+export async function retirePermits(prefix: string) {
+  const { error } = await serviceClient()
+    .from("permits")
+    .update({ removed_at: new Date().toISOString(), research_status: "new" })
+    .like("permit_number", `${prefix}%`)
+    .is("removed_at", null);
+  if (error) throw error;
+}
+
 /** Removes the test users and the companies they created. */
 export async function cleanUp(userIds: string[]) {
   const service = serviceClient();

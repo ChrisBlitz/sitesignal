@@ -13,7 +13,10 @@ export const CSV_COLUMNS = [
   "source_url",
   "description",
 ] as const;
-type Column = (typeof CSV_COLUMNS)[number];
+/** May be left out, so files written before it was added still import. */
+export const OPTIONAL_CSV_COLUMNS = ["applicant"] as const;
+type Column = (typeof CSV_COLUMNS)[number] | (typeof OPTIONAL_CSV_COLUMNS)[number];
+const KNOWN_COLUMNS: readonly Column[] = [...CSV_COLUMNS, ...OPTIONAL_CSV_COLUMNS];
 
 export const MAX_CSV_ROWS = 500;
 export const MAX_CSV_BYTES = 500_000;
@@ -36,7 +39,8 @@ export type CsvResult =
 
 const COLUMN_FOR_FIELD: Partial<Record<keyof Permit, Column>> = {
   permitNumber: "permit_number",
-  issuingAuthority: "issuing_authority",
+  issuingAuthorityId: "issuing_authority",
+  applicant: "applicant",
   address: "address",
   city: "city",
   countyId: "county",
@@ -47,6 +51,13 @@ const COLUMN_FOR_FIELD: Partial<Record<keyof Permit, Column>> = {
 };
 
 const key = (value: string) => value.trim().toLowerCase().replace(/[\s_]+/g, " ");
+
+export interface CsvAuthority {
+  id: string;
+  countyId: string;
+  /** Accepted spellings, including the official name. */
+  aliases: string[];
+}
 
 const projectTypes = new Map(
   Object.entries(PROJECT_TYPES).flatMap(([value, label]) => [
@@ -59,7 +70,11 @@ const projectTypes = new Map(
  * Reads a CSV and checks every row with the same rules as manual entry.
  * Duplicates against the database are found separately.
  */
-export function readPermitCsv(text: string, counties: { id: string; name: string }[]): CsvResult {
+export function readPermitCsv(
+  text: string,
+  counties: { id: string; name: string }[],
+  authorities: CsvAuthority[],
+): CsvResult {
   const fail = (error: string): CsvResult => ({ ok: false, error });
   if (new TextEncoder().encode(text).length > MAX_CSV_BYTES) {
     return fail("That file is too large. Split it into files under 500 KB.");
@@ -77,7 +92,7 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
   const names = header.map((name) => name.trim().toLowerCase());
   const missing = CSV_COLUMNS.filter((column) => !names.includes(column));
   if (missing.length) return fail(`Missing columns: ${missing.join(", ")}.`);
-  const repeated = CSV_COLUMNS.filter((column) => names.indexOf(column) !== names.lastIndexOf(column));
+  const repeated = KNOWN_COLUMNS.filter((column) => names.indexOf(column) !== names.lastIndexOf(column));
   if (repeated.length) return fail(`Columns appear twice: ${repeated.join(", ")}.`);
 
   const filled = records
@@ -89,6 +104,9 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
   }
 
   const countyIds = new Map(counties.map((county) => [key(county.name), county.id]));
+  const bySpelling = new Map(
+    authorities.flatMap((authority) => authority.aliases.map((alias) => [key(alias), authority])),
+  );
   const seen = new Map<string, number>();
 
   const rows = filled.map(({ values, row }): CsvRow => {
@@ -102,15 +120,18 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
 
     const county = cell("county");
     const type = cell("project_type");
+    const named = cell("issuing_authority");
+    const authority = bySpelling.get(key(named));
+    const countyId = countyIds.get(key(county).replace(/ county$/, "")) ?? "";
     const result = permitSchema.safeParse({
       permitNumber: cell("permit_number"),
-      issuingAuthority: cell("issuing_authority"),
+      issuingAuthorityId: authority?.id ?? "",
       address: cell("address"),
       city: cell("city"),
-      countyId: countyIds.get(key(county).replace(/ county$/, "")) ?? "",
+      countyId,
       projectType: projectTypes.get(key(type)) ?? "",
       issueDate: cell("issue_date"),
-      applicant: "",
+      applicant: cell("applicant"),
       description: cell("description"),
       sourceUrl: cell("source_url"),
     });
@@ -123,6 +144,7 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
       const column = COLUMN_FOR_FIELD[issue.path[0] as keyof Permit];
       if (!column || problems.has(column)) continue;
       if (column === "county") problems.set(column, `Unknown county "${county}".`);
+      else if (column === "issuing_authority") problems.set(column, `Unknown issuing authority "${named}".`);
       else if (column === "project_type") problems.set(column, `Unknown project type "${type}".`);
       else if (column === "issue_date" && !/^\d{4}-\d{2}-\d{2}$/.test(cell(column))) {
         problems.set(column, "Write the issue date as YYYY-MM-DD.");
@@ -130,10 +152,15 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
         problems.set(column, "That issue date doesn't exist.");
       } else problems.set(column, issue.message);
     }
-    if (!result.success) return { ...base, permit: null, problems: [...problems.values()] };
+    if (authority && countyId && authority.countyId !== countyId) {
+      problems.set("county", `${named} doesn't issue permits in ${county}.`);
+    }
+    if (!result.success || problems.size) {
+      return { ...base, permit: null, problems: [...problems.values()] };
+    }
 
     const permit = result.data;
-    const identity = `${permit.issuingAuthority}\n${permit.permitNumber}`.toLowerCase();
+    const identity = `${permit.issuingAuthorityId}\n${permit.permitNumber}`.toLowerCase();
     const first = seen.get(identity);
     if (first) {
       return { ...base, permit: null, repeat: true, problems: [`Same permit as row ${first}.`] };
@@ -142,6 +169,6 @@ export function readPermitCsv(text: string, counties: { id: string; name: string
     return { ...base, permit, problems: [] };
   });
 
-  const ignoredColumns = names.filter((name) => name && !(CSV_COLUMNS as readonly string[]).includes(name));
+  const ignoredColumns = names.filter((name) => name && !(KNOWN_COLUMNS as readonly string[]).includes(name));
   return { ok: true, rows, ignoredColumns };
 }

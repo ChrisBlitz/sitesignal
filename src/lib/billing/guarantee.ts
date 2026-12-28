@@ -62,15 +62,19 @@ export function evaluateGuarantee({
   if (alreadyRefunded) return { kind: "already_refunded", delivered };
   if (now < period.endsAt) return { kind: "waiting", delivered, reason: "period_open" };
 
-  const mine = deliveries.filter((d) => inPeriod(d, period));
-  if (mine.some((d) => !d.invalidated && d.dispute === "none" && dayOf(now) <= lastDisputeDay(d.deliveredAt))) {
-    return { kind: "waiting", delivered, reason: "dispute_window" };
-  }
-  if (mine.some((d) => d.dispute === "pending")) {
-    return { kind: "waiting", delivered, reason: "dispute_review" };
+  // Disputes and late findings can only lower the count, so a short period is
+  // decided as soon as it ends. Only a met one has to wait for them.
+  if (delivered >= GUARANTEED_LEADS) {
+    const open = deliveries.filter((d) => inPeriod(d, period) && !d.invalidated);
+    if (open.some((d) => d.dispute === "none" && dayOf(now) <= lastDisputeDay(d.deliveredAt))) {
+      return { kind: "waiting", delivered, reason: "dispute_window" };
+    }
+    if (open.some((d) => d.dispute === "pending")) {
+      return { kind: "waiting", delivered, reason: "dispute_review" };
+    }
+    return { kind: "met", delivered };
   }
 
-  if (delivered >= GUARANTEED_LEADS) return { kind: "met", delivered };
   if (!payment.paid) return { kind: "unpaid", delivered };
 
   const amountCents = planPriceCents(payment.introductory);

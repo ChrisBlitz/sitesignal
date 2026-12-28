@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { MAX_CSV_BYTES, readPermitCsv, type CsvRow } from "@/lib/permits/csv";
-import { listCounties } from "@/lib/permits/queries";
+import { listAuthorities, listCounties } from "@/lib/permits/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export type RowOutcome = "ready" | "imported" | "duplicate" | "invalid" | "failed";
@@ -27,12 +27,13 @@ const textSchema = z.string().max(MAX_CSV_BYTES);
  * The preview and the import run the same code on the file itself, so nothing
  * the browser says about a row is trusted.
  */
-async function run(input: unknown, commit: boolean): Promise<ImportReport> {
+async function run(input: unknown, commit: boolean, fileName: unknown = ""): Promise<ImportReport> {
   const text = textSchema.safeParse(input);
   if (!text.success) {
     return { ok: false, error: "That file is too large. Split it into files under 500 KB." };
   }
-  const read = readPermitCsv(text.data, await listCounties());
+  const [counties, authorities] = await Promise.all([listCounties(), listAuthorities()]);
+  const read = readPermitCsv(text.data, counties, authorities);
   if (!read.ok) return read;
 
   const valid = read.rows.flatMap(({ row, permit }) =>
@@ -41,7 +42,8 @@ async function run(input: unknown, commit: boolean): Promise<ImportReport> {
           {
             row,
             permit_number: permit.permitNumber,
-            issuing_authority: permit.issuingAuthority,
+            issuing_authority_id: permit.issuingAuthorityId,
+            applicant: permit.applicant,
             address: permit.address,
             city: permit.city,
             county_id: permit.countyId,
@@ -55,7 +57,14 @@ async function run(input: unknown, commit: boolean): Promise<ImportReport> {
   );
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("import_permits", { p_rows: valid, p_commit: commit });
+  const name = z.string().max(1000).catch("").parse(fileName).slice(0, 200);
+  const { data, error } = await supabase.rpc("import_permits", {
+    p_rows: valid,
+    p_commit: commit,
+    p_file_name: name,
+    // Rows this file check turned away, so the import record accounts for every row.
+    p_invalid: read.rows.filter((row) => !row.permit).length,
+  });
   if (error) {
     return {
       ok: false,
@@ -97,7 +106,7 @@ export async function previewImport(text: unknown): Promise<ImportReport> {
   return run(text, false);
 }
 
-export async function importPermits(text: unknown): Promise<ImportReport> {
+export async function importPermits(text: unknown, fileName: unknown): Promise<ImportReport> {
   await requireAdmin();
-  return run(text, true);
+  return run(text, true, fileName);
 }
