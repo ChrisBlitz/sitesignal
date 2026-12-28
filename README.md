@@ -28,7 +28,13 @@ pnpm test
 pnpm exec playwright install chromium   # first time only
 pnpm test:e2e
 pnpm build
+pnpm test:isolated                             # database, integration and browser tests
 ```
+
+`pnpm test:isolated` is the full run. It builds a second local database from the migrations, tests against it and
+removes it, so yours is neither read nor changed. `pnpm test:e2e` and `pnpm test:integration` on their own use your
+local database and leave retired test records in it. The one test that changes database permissions is skipped
+there and runs only in the isolated database.
 
 ## Local database
 

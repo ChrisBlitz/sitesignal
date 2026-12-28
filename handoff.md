@@ -366,8 +366,45 @@ Each notes when it is built.
   assign a lead marked incorrect.)
 - Early Watch needs a waiting reason and a date to check again. The estimated opening is optional and labelled an
   estimate. No business name is needed. Not relevant needs a reason. (Built.)
-- A later permit for the same business and location can be added to a qualified or Early Watch lead, and takes its
-  status. The lead keeps its number and date. (Built.)
+- A later permit for the same business and location can be added to a qualified, Early Watch, Not relevant or
+  incorrect lead, and takes its status. The lead keeps its number and date. The admin is shown that status and must
+  confirm, and the addition is recorded. A permit for another location is refused. While a lead is still in
+  research, grouping works as it did in M8. (Built.)
+
+## M9 audit fixes (approved and built December 28, 2026)
+
+- A correction to any fact on a permit (including its number, issue date and applicant) puts open research and
+  decision pages out of date.
+- A decision on a permit with no lead is checked against the permit's version, so an old page can't overwrite a
+  newer Early Watch note or Not relevant decision.
+- A permit shows as **Incorrect**, never Qualified, once its lead is marked incorrect, including in filters.
+- Text made only of spaces or invisible characters counts as empty, on screen and in the database.
+
+## Where the database's protections stop
+
+- **Signed-in admins**, through the app or the API: they can change leads only through the database functions.
+  The nine requirements, duplicate rule, lead locking and history apply.
+- **The server key** (`SUPABASE_SECRET_KEY`): can't write `leads`, `lead_permits`, `lead_contacts`, `early_watch`
+  or the history tables. It is still powerful. It can create an admin and then act as that account, add permits and
+  edit permit facts, change a permit's research status where no lead stands in the way, and manage companies and
+  accounts. Treat it as full control of the business data.
+- **The database owner** (hosting dashboard, direct database password): can switch off or bypass any protection
+  and rewrite history. Nothing in the app can prevent this.
+
+## Required in M11 (matching and delivery)
+
+- In the database, at assignment time: the lead is qualified and not marked incorrect, its county is live, no
+  duplicate lead conflicts with it, at most three companies hold it, and no company gets it twice.
+- Refuse undoing "incorrect" once a lead has been delivered.
+- Keep a snapshot of each lead exactly as delivered to each company.
+- Count leads, not permits, and leave incorrect leads out of the guarantee.
+- Refuse deleting a delivered lead, and change the test cleanup to match.
+- Add the "spots used out of three" column.
+
+**Not decided. Ask the owner before M11; do not invent an answer:**
+
+- May a delivered lead be reopened for research?
+- What happens when a permit correction would return a delivered lead to research?
 
 ## Permits
 
