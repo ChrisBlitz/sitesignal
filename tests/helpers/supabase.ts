@@ -92,7 +92,18 @@ export async function loudounAuthority() {
 
 /** Permits are never deleted. Test records are removed the way imports are: hidden, and kept. */
 export async function retirePermits(prefix: string) {
-  const { error } = await serviceClient()
+  const service = serviceClient();
+  const grouped = await service
+    .from("lead_permits")
+    .select("lead_id, permit:permits!inner(permit_number)")
+    .like("permit.permit_number", `${prefix}%`);
+  if (grouped.error) throw grouped.error;
+  const leads = [...new Set(grouped.data.map((row) => row.lead_id))];
+  if (leads.length) {
+    const removed = await service.from("leads").delete().in("id", leads);
+    if (removed.error) throw removed.error;
+  }
+  const { error } = await service
     .from("permits")
     .update({ removed_at: new Date().toISOString(), research_status: "new" })
     .like("permit_number", `${prefix}%`)

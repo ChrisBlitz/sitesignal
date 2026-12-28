@@ -123,6 +123,78 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"lead_contacts": {
+                  Row: {
+                    "checked_at": string | null,"checked_by": string | null,"lead_id": string,"method": string | null,"source_url": string,"state": string,"type": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string | null,"checked_by"?: string | null,"lead_id": string,"method"?: string | null,"source_url"?: string,"state"?: string,"type": string,"value"?: string
+                  }
+                  Update: {
+                    "checked_at"?: string | null,"checked_by"?: string | null,"lead_id"?: string,"method"?: string | null,"source_url"?: string,"state"?: string,"type"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lead_contacts_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lead_permits": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"lead_id": string,"permit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"lead_id": string,"permit_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"lead_id"?: string,"permit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lead_permits_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lead_permits_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: true
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"leads": {
+                  Row: {
+                    "address_confirmed_at": string | null,"address_confirmed_by": string | null,"ask_for_title": string,"business_name": string,"business_type": string | null,"created_at": string,"created_by": string | null,"details": NonNullable<Json>,"evidence_confirmed_at": string | null,"evidence_confirmed_by": string | null,"evidence_detail": string,"evidence_source": string,"id": string,"main_permit_id": string,"reason": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"main_permit_id": string,"reason"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address_confirmed_at"?: string | null,"address_confirmed_by"?: string | null,"ask_for_title"?: string,"business_name"?: string,"business_type"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"evidence_confirmed_at"?: string | null,"evidence_confirmed_by"?: string | null,"evidence_detail"?: string,"evidence_source"?: string,"id"?: string,"main_permit_id"?: string,"reason"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leads_main_permit_belongs"
+      columns: ["id","main_permit_id"]
+isOneToOne: false
+      referencedRelation: "lead_permits"
+      referencedColumns: ["lead_id","permit_id"]
+    },{
+      foreignKeyName: "leads_main_permit_id_fkey"
+      columns: ["main_permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"permit_authorities": {
                   Row: {
                     "active": boolean,"county_id": string,"created_at": string,"id": string,"name": string,"source_url": string
@@ -275,19 +347,41 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "correct_permit":
+            "attach_permit":
+{ Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"correct_permit":
 { Args: { "p_id": string,"p_reason": string,"p_values": Json,"p_version": string }; Returns: string
                            },
 "create_my_company":
 { Args: { "p_company_name": string,"p_full_name": string }; Returns: string
+                           },
+"detach_permit":
+{ Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
                            },
 "import_permits":
 { Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
               "outcome": string,"row_number": number
             }[]
                            },
+"permits_nearby":
+{ Args: { "p_permit_id": string }; Returns: {
+              "address": string,"city": string,"permit_id": string,"permit_number": string
+            }[]
+                           },
 "remove_imported_permits":
 { Args: { "p_import_id"?: string,"p_permit_id"?: string,"p_reason": string }; Returns: number
+                           },
+"save_research":
+{ Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json
+                           },
+"set_main_permit":
+{ Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"similar_leads":
+{ Args: { "p_permit_id": string }; Returns: {
+              "address": string,"business_name": string,"city": string,"lead_id": string
+            }[]
                            }
           }
           Enums: {
