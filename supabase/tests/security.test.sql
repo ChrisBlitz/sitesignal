@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(16);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -34,8 +34,6 @@ select set_eq(
        and privilege_type in ('INSERT', 'UPDATE') $$,
   array[
     'users.name:UPDATE', 'users.report_emails:UPDATE',
-    'companies.name:UPDATE', 'companies.website:UPDATE',
-    'companies.phone:UPDATE', 'companies.employee_range:UPDATE',
     'permits.permit_number:INSERT', 'permits.issuing_authority_id:INSERT', 'permits.address:INSERT',
     'permits.city:INSERT', 'permits.county_id:INSERT', 'permits.project_type:INSERT',
     'permits.issue_date:INSERT', 'permits.applicant:INSERT', 'permits.description:INSERT',
@@ -128,6 +126,19 @@ select is_empty(
                      'public.lead_events'::regclass)
        and has_table_privilege('service_role', c.oid, 'insert, update, delete, truncate') $$,
   'the server key cannot write the lead tables'
+);
+
+select ok(
+  not has_table_privilege('service_role', 'public.company_status_events', 'insert, update, delete, truncate'),
+  'the server key cannot write the block history'
+);
+
+select ok(
+  not has_column_privilege('service_role', 'public.companies', 'blocked_at', 'update')
+    and not has_column_privilege('service_role', 'public.companies', 'blocked_at', 'insert')
+    and not has_column_privilege('service_role', 'public.companies', 'onboarded_at', 'update')
+    and not has_column_privilege('service_role', 'public.companies', 'onboarded_at', 'insert'),
+  'the server key cannot block a company or finish its onboarding'
 );
 
 select * from finish();

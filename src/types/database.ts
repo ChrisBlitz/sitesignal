@@ -3,36 +3,18 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "companies": {
                   Row: {
-                    "created_at": string,"employee_range": string | null,"id": string,"name": string,"phone": string | null,"status": string,"stripe_customer_id": string | null,"updated_at": string,"website": string | null
+                    "blocked_at": string | null,"created_at": string,"employee_range": string | null,"id": string,"name": string,"onboarded_at": string | null,"phone": string | null,"stripe_customer_id": string | null,"updated_at": string,"website": string | null,"account_status": string | null,"company_search": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "account_status" | "company_search"
                   Insert: {
-                    "created_at"?: string,"employee_range"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "blocked_at"?: string | null,"created_at"?: string,"employee_range"?: string | null,"id"?: string,"name": string,"onboarded_at"?: string | null,"phone"?: string | null,"stripe_customer_id"?: string | null,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"employee_range"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "blocked_at"?: string | null,"created_at"?: string,"employee_range"?: string | null,"id"?: string,"name"?: string,"onboarded_at"?: string | null,"phone"?: string | null,"stripe_customer_id"?: string | null,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -106,6 +88,52 @@ isOneToOne: true
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_status_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string,"at": string,"blocked": boolean,"company_id": string,"id": number,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email": string,"actor_id": string,"at"?: string,"blocked": boolean,"company_id": string,"id"?: never,"reason": string
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string,"at"?: string,"blocked"?: boolean,"company_id"?: string,"id"?: never,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_status_events_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_waitlist": {
+                  Row: {
+                    "company_id": string,"county_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"county_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"county_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_waitlist_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "company_waitlist_county_id_fkey"
+      columns: ["county_id"]
+isOneToOne: false
+      referencedRelation: "counties"
       referencedColumns: ["id"]
     }
                   ]
@@ -381,8 +409,14 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "attach_permit":
+            "account_status":
+{ Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
+                           },
+"attach_permit":
 { Args: { "p_confirmed_status"?: string,"p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"company_search":
+{ Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
                            },
 "correct_permit":
 { Args: { "p_id": string,"p_reason": string,"p_values": Json,"p_version": string }; Returns: string
@@ -423,8 +457,14 @@ isOneToOne: true
 "reopen_research":
 { Args: { "p_permit_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
+"save_company_settings":
+{ Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
+                           },
 "save_research":
 { Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json
+                           },
+"set_company_block":
+{ Args: { "p_blocked": boolean,"p_company_id": string,"p_reason": string }; Returns: string
                            },
 "set_main_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
@@ -553,11 +593,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }
