@@ -42,7 +42,9 @@ export default async function EditPermitPage({ params }: PageProps<"/admin/permi
   return (
     <>
       <PageHeader title={correcting ? "Correct permit" : "Edit permit"}>
-        {permit.research_status === "qualified"
+        {permit.display_status === "incorrect"
+          ? "This lead is marked incorrect, and a correction doesn't change that. The change is recorded with your name, the time and your reason."
+          : permit.display_status === "qualified"
           ? "This lead is qualified. If the correction undoes something it relied on, it goes back to In research. The change is recorded with your name, the time and your reason."
           : correcting
             ? "Research has started. The old and new values are recorded with your name, the time and your reason."

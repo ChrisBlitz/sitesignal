@@ -19,7 +19,7 @@ import {
 } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit } from "@/lib/permits/queries";
-import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { PERMIT_STATUSES, type PermitStatus, type ResearchStatus } from "@/lib/ui/statuses";
 import { BLANK_DRAFT } from "@/lib/validation/lead";
 import { ConflictWarning } from "../../conflict-warning";
 import { Decided } from "../decided";
@@ -29,12 +29,12 @@ import { ResearchForm } from "../research-form";
 
 export const metadata: Metadata = { title: "Lead research" };
 
-const DONE: Record<string, string> = {
-  qualified: "Lead qualified.",
-  early_watch: "Saved to Early Watch.",
-  not_relevant: "Marked not relevant.",
-  reopened: "Returned to research.",
-  incorrect: "Marked incorrect.",
+const DONE: Record<string, { message: string; while: PermitStatus }> = {
+  qualified: { message: "Lead qualified.", while: "qualified" },
+  early_watch: { message: "Saved to Early Watch.", while: "early_watch" },
+  not_relevant: { message: "Marked not relevant.", while: "not_relevant" },
+  reopened: { message: "Returned to research.", while: "in_research" },
+  incorrect: { message: "Marked incorrect.", while: "incorrect" },
 };
 
 export default async function ResearchPermitPage({
@@ -45,23 +45,29 @@ export default async function ResearchPermitPage({
   const { permitId } = await params;
   const permit = z.uuid().safeParse(permitId).success ? await getPermit(permitId) : null;
   if (!permit) notFound();
-  const [research, queue, suggestions, conflicts, events] = await Promise.all([
+  const [research, queue, suggestions, conflicts] = await Promise.all([
     getResearch(permit.id),
     listQueue(),
     getSuggestions(permit.id),
     getConflicts(permit.id),
-    listLeadEvents(permit.id),
   ]);
+  const events = await listLeadEvents(
+    research?.id ?? null,
+    research?.permits.map((p) => p.id) ?? [permit.id],
+  );
   const { saved, grouped, done } = await searchParams;
+  const status = permit.research_status as ResearchStatus;
+  const shown = permit.display_status as PermitStatus;
+  // A message stays in the address, so it shows only while it is still true.
+  const outcome = typeof done === "string" && Object.hasOwn(DONE, done) ? DONE[done] : null;
   const notice =
-    saved === "1"
+    saved === "1" && status === "in_research"
       ? "Draft saved."
       : grouped === "1"
         ? "Permits updated."
-        : typeof done === "string"
-          ? (DONE[done] ?? null)
+        : outcome?.while === shown
+          ? outcome.message
           : null;
-  const status = permit.research_status as ResearchStatus;
   const waiting =
     status === "early_watch"
       ? await getEarlyWatch(research?.permits.map((p) => p.id) ?? [permit.id])
@@ -74,7 +80,7 @@ export default async function ResearchPermitPage({
 
   const record = (
     <>
-        <ConflictWarning conflicts={conflicts} />
+        <ConflictWarning conflicts={conflicts} status={shown} />
         {main.county && !main.county.is_live ? (
           <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
             {main.county.name} County isn&apos;t live yet, so no customer can receive a lead
@@ -158,7 +164,7 @@ export default async function ResearchPermitPage({
         <div className="min-w-0">
           <PageHeader title={research?.draft.businessName || `${main.address}, ${main.city}`}>
             <span className="font-mono">{main.permit_number}</span>
-            <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
+            <StatusMark status={PERMIT_STATUSES[shown]} />
           </PageHeader>
 
           {permit.removed_at ? (
@@ -184,7 +190,14 @@ export default async function ResearchPermitPage({
                 status={status}
                 research={research}
                 waiting={waiting}
-                reason={events[0]?.reason ?? ""}
+                permitVersion={permit.updated_at}
+                reason={
+                  // The decision that set this status, the lead's own first.
+                  (
+                    events.find((e) => e.kind === status && e.lead_id === (research?.id ?? null)) ??
+                    events.find((e) => e.kind === status)
+                  )?.reason ?? ""
+                }
               />
               {record}
               <ResearchHistory events={events} />
@@ -195,6 +208,7 @@ export default async function ResearchPermitPage({
               permitId={permit.id}
               leadId={research?.id ?? null}
               today={dayOf(new Date())}
+              permitVersion={permit.updated_at}
               version={research?.version ?? null}
               saved={research?.draft ?? BLANK_DRAFT}
               checked={research?.checked ?? null}
@@ -217,6 +231,8 @@ export default async function ResearchPermitPage({
                   address: `${other.address}, ${other.city}`,
                   permitId: other.permitId,
                   version: other.version,
+                  status: other.status as PermitStatus,
+                  sameLocation: other.same_location,
                 })),
                 nearby: suggestions.nearby.map((p) => ({
                   id: p.permit_id,

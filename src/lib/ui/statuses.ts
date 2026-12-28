@@ -29,3 +29,11 @@ export const RESEARCH_STATUSES = {
 
 export type LeadStatus = keyof typeof LEAD_STATUSES;
 export type ResearchStatus = keyof typeof RESEARCH_STATUSES;
+
+/** What a permit shows as. A lead marked incorrect is never shown as qualified. */
+export const PERMIT_STATUSES = {
+  ...RESEARCH_STATUSES,
+  incorrect: { label: "Incorrect", shape: "dashed", tone: "error" },
+} as const satisfies Record<string, MarkStyle>;
+
+export type PermitStatus = keyof typeof PERMIT_STATUSES;

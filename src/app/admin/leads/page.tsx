@@ -63,7 +63,7 @@ export default async function QualifiedLeadsPage({ searchParams }: PageProps<"/a
           {total} qualified {total === 1 ? "lead" : "leads"}
         </span>
       </PageHeader>
-      {params.done === "incorrect" ? (
+      {params.done === "incorrect" && incorrect.rows.some((l) => l.main.id === params.permit) ? (
         <p role="status" className="mb-4 rounded-md border bg-surface px-3 py-2">
           Marked incorrect.
         </p>

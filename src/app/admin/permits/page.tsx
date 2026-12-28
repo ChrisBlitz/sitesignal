@@ -10,7 +10,7 @@ import { formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { requireAdmin } from "@/lib/permissions";
 import { listCounties, listPermits, PERMITS_PER_PAGE } from "@/lib/permits/queries";
-import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { parsePermitFilters, type PermitFilters } from "@/lib/validation/permit";
 import { Filters } from "./filters";
 
@@ -105,7 +105,7 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
               cell: (permit) => (
                 <Link
                   href={`/admin/permits/${permit.id}`}
-                  className="font-mono whitespace-nowrap underline-offset-2 hover:underline phone:inline-flex phone:min-h-11 phone:items-center"
+                  className="font-mono underline-offset-2 hover:underline lg:whitespace-nowrap phone:inline-flex phone:min-h-11 phone:items-center"
                 >
                   {permit.permit_number}
                 </Link>
@@ -131,7 +131,7 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
               key: "status",
               header: "Research status",
               cell: (permit) => (
-                <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
+                <StatusMark status={PERMIT_STATUSES[permit.display_status as PermitStatus]} />
               ),
             },
           ]}

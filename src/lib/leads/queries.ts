@@ -233,14 +233,15 @@ export async function countDecided() {
   };
 }
 
-/** Every decision made about this permit, newest first. */
-export async function listLeadEvents(permitId: string) {
+/** Every decision about a lead and its permits, newest first. The ids come from the database. */
+export async function listLeadEvents(leadId: string | null, permitIds: string[]) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("lead_events")
-    .select("id, kind, reason, actor_email, at")
-    .contains("permit_ids", [permitId])
-    .order("id", { ascending: false });
+  const events = supabase.from("lead_events").select("id, lead_id, kind, reason, actor_email, at");
+  // The lead's own decisions, and any made about its permits before they joined it.
+  const { data, error } = await (leadId
+    ? events.or(`lead_id.eq.${leadId},permit_ids.ov.{${permitIds.join(",")}}`)
+    : events.overlaps("permit_ids", permitIds)
+  ).order("id", { ascending: false });
   if (error) throw new Error("Could not load the research history", { cause: error });
   return data;
 }

@@ -67,6 +67,7 @@ export function ResearchForm({
   permitId,
   leadId,
   today,
+  permitVersion,
   version,
   saved,
   checked,
@@ -79,6 +80,8 @@ export function ResearchForm({
   /** Null until the first draft is saved. */
   leadId: string | null;
   today: string;
+  /** What a decision is checked against while there is no lead. */
+  permitVersion: string;
   version: string | null;
   /** What the database holds. */
   saved: LeadDraft;
@@ -502,7 +505,7 @@ export function ResearchForm({
           </Button>
           {dirty ? <p className="text-xs text-warning-text">Unsaved changes</p> : null}
           <EarlyWatchButton
-            where={{ permitId, seen: version }}
+            where={{ permitId, seen: version ?? permitVersion }}
             today={today}
             trigger={
               <Button type="button" variant="outline" disabled={!ready || saving || dirty}>
@@ -511,7 +514,7 @@ export function ResearchForm({
             }
           />
           <NotRelevantButton
-            where={{ permitId, seen: version }}
+            where={{ permitId, seen: version ?? permitVersion }}
             trigger={
               <Button
                 type="button"

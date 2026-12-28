@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
 import { EvidenceMark } from "@/components/evidence-mark";
 import { Button } from "@/components/ui/button";
 import { dayOf, formatDay } from "@/lib/dates";
 import { BUSINESS_TYPES } from "@/lib/domain";
 import type { getEarlyWatch, Research } from "@/lib/leads/queries";
-import { CONTACT_TYPES, EVIDENCE_SOURCES } from "@/lib/validation/lead";
+import { CONTACT_TYPES, DETAIL_KEYS, DETAILS, EVIDENCE_SOURCES } from "@/lib/validation/lead";
 import {
   EarlyWatchButton,
   IncorrectButton,
@@ -20,32 +22,56 @@ export function Decided({
   research,
   waiting,
   reason,
+  permitVersion,
 }: {
   permitId: string;
   status: "qualified" | "early_watch" | "not_relevant";
   research: Research | null;
   waiting: Awaited<ReturnType<typeof getEarlyWatch>>;
-  /** The reason given for the latest decision. */
+  /** The reason given for the decision that set this status. */
   reason: string;
+  /** What a change is checked against while there is no lead. */
+  permitVersion: string;
 }) {
   const today = dayOf(new Date());
-  const where = { permitId, seen: research?.version ?? null };
+  const where = { permitId, seen: research?.version ?? permitVersion };
   const draft = research?.draft;
   const incorrect = research?.invalidated;
 
-  const facts: [string, string][] = draft
+  const found = (url: string) =>
+    url ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 text-primary underline underline-offset-2 phone:min-h-11"
+      >
+        Where it was found
+        <ExternalLink aria-hidden="true" className="size-3.5" />
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    ) : null;
+
+  const facts: [string, ReactNode][] = draft
     ? [
         ["Business", draft.businessName],
         ["Business type", draft.businessType ? BUSINESS_TYPES[draft.businessType] : ""],
         ["Who to ask for", draft.askForTitle],
-        ...CONTACT_TYPES.map((type): [string, string] => {
+        ...CONTACT_TYPES.map((type): [string, ReactNode] => {
           const contact = draft.contacts[type];
           const checked = research.checked.contacts[type];
-          return [
-            type === "phone" ? "Business phone" : "Business email",
+          const value =
             contact.value && contact.state === "verified" && checked
               ? `${contact.value} (verified ${day(checked)})`
-              : contact.value,
+              : contact.value;
+          return [
+            type === "phone" ? "Business phone" : "Business email",
+            value || contact.sourceUrl ? (
+              <>
+                <span className="block">{value || "Not found"}</span>
+                {found(contact.sourceUrl)}
+              </>
+            ) : null,
           ];
         }),
         ["Why it may need cleaning", draft.reason],
@@ -55,6 +81,27 @@ export function Decided({
             ? `${EVIDENCE_SOURCES[draft.evidenceSource]}: ${draft.evidenceDetail}`
             : "",
         ],
+        // Optional details show only when something was recorded.
+        ...DETAIL_KEYS.flatMap((key): [string, ReactNode][] => {
+          const { value, source } = draft.details[key];
+          if (!value) return [];
+          const on = research.checked.details[key];
+          return [
+            [
+              DETAILS[key],
+              <span key={key} className="flex flex-wrap items-center gap-x-2">
+                {value}
+                {source === "estimate" ? (
+                  <EvidenceMark evidence={{ kind: "estimate" }} />
+                ) : source === "permit" ? (
+                  <EvidenceMark evidence={{ kind: "permit" }} />
+                ) : on ? (
+                  <EvidenceMark evidence={{ kind: "verified", on: formatDay(on) }} />
+                ) : null}
+              </span>,
+            ],
+          ];
+        }),
       ]
     : [];
 
@@ -64,7 +111,7 @@ export function Decided({
         <h2 id="decision" className="text-section font-semibold">
           {status === "qualified"
             ? incorrect
-              ? "Marked incorrect"
+              ? "Incorrect"
               : "Qualified"
             : status === "early_watch"
               ? "Early Watch"

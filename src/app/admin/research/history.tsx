@@ -8,6 +8,7 @@ const KINDS: Record<string, string> = {
   not_relevant: "Marked not relevant",
   marked_incorrect: "Marked incorrect",
   returned_by_correction: "Returned to research by a permit correction",
+  permit_added: "Permit added",
 };
 
 export function ResearchHistory({

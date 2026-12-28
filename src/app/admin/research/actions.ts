@@ -75,6 +75,8 @@ const groupSchema = z.object({
   leadId: z.uuid(),
   version,
   permitId: z.uuid(),
+  /** The status of a decided lead, as the admin was shown it when confirming. */
+  confirmedStatus: z.enum(["qualified", "early_watch", "not_relevant", "incorrect"]).optional(),
   /** The workspace to return to. */
   viewPermitId: z.uuid(),
 });
@@ -90,20 +92,26 @@ export async function changeGroup(input: unknown): Promise<SaveProblem> {
   await requireAdmin();
   const parsed = groupSchema.safeParse(input);
   if (!parsed.success) return { error: "Nothing was changed. Reload the page and try again." };
-  const { action, leadId, version: seen, permitId, viewPermitId } = parsed.data;
+  const { action, leadId, version: seen, permitId, viewPermitId, confirmedStatus } = parsed.data;
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc(GROUP_FUNCTIONS[action], {
-    p_lead_id: leadId,
-    p_version: seen,
-    p_permit_id: permitId,
-  });
+  const target = { p_lead_id: leadId, p_version: seen, p_permit_id: permitId };
+  const { data, error } =
+    action === "attach"
+      ? await supabase.rpc("attach_permit", { ...target, p_confirmed_status: confirmedStatus })
+      : await supabase.rpc(GROUP_FUNCTIONS[action], target);
   if (data === "duplicate" || error?.code === "23505") {
     return { error: `Nothing was changed: ${DUPLICATE}` };
   }
   if (error) return { error: "Nothing was changed. Try again in a minute." };
   if (data === "stale") {
     return { error: "Nothing was changed. This lead has changed since you opened it. Reload the page." };
+  }
+  if (data === "other_location") {
+    return { error: "Nothing was changed. A different location needs its own lead." };
+  }
+  if (data === "confirm") {
+    return { error: "Nothing was changed. This lead's status has changed. Reload the page." };
   }
   if (data !== "saved") {
     return { error: "Nothing was changed. That permit can't be moved: reload the page to see where it is." };

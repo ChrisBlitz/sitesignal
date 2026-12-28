@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { permitSchema, type Permit } from "@/lib/validation/permit";
+import { isBlank } from "@/lib/validation/text";
 
 const INVALID = { error: "Check the form and try again." };
 
@@ -85,7 +86,11 @@ export async function updatePermit(
   redirect(`/admin/permits/${target.data.id}?saved=1`);
 }
 
-const reasonSchema = z.string().trim().min(1).max(500);
+const reasonSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => !isBlank(value));
 const versionSchema = z.object({ id: z.uuid(), version: z.iso.datetime({ offset: true }) });
 
 /** For permits past New. The database records the old and new values with the reason. */

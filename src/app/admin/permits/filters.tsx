@@ -5,7 +5,7 @@ import Form from "next/form";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { RESEARCH_STATUSES } from "@/lib/ui/statuses";
+import { PERMIT_STATUSES } from "@/lib/ui/statuses";
 import type { PermitFilters } from "@/lib/validation/permit";
 
 /** A plain GET form, so filters live in the address and work with back and reload. */
@@ -79,7 +79,7 @@ export function Filters({
         className="phone:w-full"
       >
         <NativeSelectOption value="">All research statuses</NativeSelectOption>
-        {Object.entries(RESEARCH_STATUSES).map(([value, status]) => (
+        {Object.entries(PERMIT_STATUSES).map(([value, status]) => (
           <NativeSelectOption key={value} value={value}>
             {status.label}
           </NativeSelectOption>

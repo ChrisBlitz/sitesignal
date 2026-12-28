@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isDay } from "@/lib/dates";
 import { BUSINESS_TYPES, type BusinessType, type ProjectType } from "@/lib/domain";
+import { emptyOrVisible, INVISIBLE_MESSAGE, isBlank } from "./text";
 import { isValidContactValue, type Contact, type ContactType, type VerificationState } from "./contact";
 import type { QualificationInput } from "./qualification";
 
@@ -203,12 +204,22 @@ export function toQualification(
 
 // ------------------------------------------------------------------ Validation
 
-const text = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer.`);
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use ${max} characters or fewer.`)
+    .refine(emptyOrVisible, INVISIBLE_MESSAGE);
 const line = (max: number) =>
   z
     .string()
     .transform((value) => value.trim().replace(/\s+/g, " "))
-    .pipe(z.string().max(max, `Use ${max} characters or fewer.`));
+    .pipe(
+      z
+        .string()
+        .max(max, `Use ${max} characters or fewer.`)
+        .refine(emptyOrVisible, INVISIBLE_MESSAGE),
+    );
 
 const sourceUrl = z
   .string()
@@ -303,7 +314,11 @@ export const leadSchema = z
 // ------------------------------------------------------------------ Decisions
 
 const why = (missing: string) =>
-  z.string().trim().min(1, missing).max(500, "Use 500 characters or fewer.");
+  z
+    .string()
+    .trim()
+    .max(500, "Use 500 characters or fewer.")
+    .refine((value) => !isBlank(value), missing);
 
 export const reasonSchema = z.object({ reason: why("Give a reason.") });
 

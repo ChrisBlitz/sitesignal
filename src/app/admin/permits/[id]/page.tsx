@@ -11,7 +11,7 @@ import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { getConflicts } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit, listPermitEdits } from "@/lib/permits/queries";
-import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { ConflictWarning } from "../../conflict-warning";
 import { RemoveImported } from "../remove-imported";
 import { EditHistory } from "./history";
@@ -87,11 +87,11 @@ export default async function PermitPage({
         }
       >
         <span className="font-mono">{permit.permit_number}</span>
-        <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
+        <StatusMark status={PERMIT_STATUSES[permit.display_status as PermitStatus]} />
       </PageHeader>
       {conflicts.length ? (
         <div className="mb-4 max-w-2xl">
-          <ConflictWarning conflicts={conflicts} />
+          <ConflictWarning conflicts={conflicts} status={permit.display_status as PermitStatus} />
         </div>
       ) : null}
       {removed ? (

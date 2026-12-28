@@ -59,7 +59,15 @@ export function DecisionDialog({
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       {/* Scrolls on a short screen, so the buttons stay reachable. */}
-      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <AlertDialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        // Start in the first field. With none, focus stays on Cancel, the safe choice.
+        onOpenAutoFocus={(event) => {
+          if (!fields.length) return;
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).querySelector<HTMLElement>("input, textarea")?.focus();
+        }}
+      >
         <form
           noValidate
           className="grid gap-4"

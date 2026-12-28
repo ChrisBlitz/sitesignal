@@ -2,7 +2,10 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { DecisionDialog } from "@/components/decision-dialog";
+import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
+import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { LEAVE_MESSAGE } from "@/lib/ui/unsaved";
 import { changeGroup } from "./actions";
 
@@ -17,7 +20,15 @@ export interface Grouping {
     permits: { id: string; number: string; address: string }[];
   } | null;
   /** Leads that may be the same business. */
-  similar: { leadId: string; name: string; address: string; permitId: string; version: string }[];
+  similar: {
+    leadId: string;
+    name: string;
+    address: string;
+    permitId: string;
+    version: string;
+    status: PermitStatus;
+    sameLocation: boolean;
+  }[];
   /** Permits without a lead on the same street. */
   nearby: { id: string; number: string; address: string }[];
 }
@@ -25,6 +36,9 @@ export interface Grouping {
 type Change = { action: "attach" | "detach" | "main"; leadId: string; version: string; permitId: string };
 
 const row = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2";
+
+/** A lead that has left research: adding to it needs a confirmation. */
+const decided = (status: PermitStatus) => status !== "new" && status !== "in_research";
 
 export function PermitGrouping({ group, dirty }: { group: Grouping; dirty: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
@@ -124,8 +138,37 @@ export function PermitGrouping({ group, dirty }: { group: Grouping; dirty: boole
                     {other.name || "Unnamed lead"}
                   </Link>
                   <span className="block text-xs text-muted-foreground">{other.address}</span>
+                  <StatusMark className="text-xs" status={PERMIT_STATUSES[other.status]} />
+                  {!lead && decided(other.status) && !other.sameLocation ? (
+                    <span className="block text-xs text-muted-foreground">
+                      A different location, so this permit needs its own lead.
+                    </span>
+                  ) : null}
                 </span>
-                {lead ? null : (
+                {lead || (decided(other.status) && !other.sameLocation) ? null : decided(
+                    other.status,
+                  ) ? (
+                  <DecisionDialog
+                    trigger={
+                      <Button type="button" variant="outline" disabled={pending || dirty}>
+                        Add this permit to it
+                      </Button>
+                    }
+                    title={`Add to a lead that is ${PERMIT_STATUSES[other.status].label}?`}
+                    description={`${other.name || "This lead"} is ${PERMIT_STATUSES[other.status].label}. This permit takes that status, leaves the research queue, and the addition is recorded.`}
+                    confirmLabel="Add permit"
+                    action={async () =>
+                      changeGroup({
+                        action: "attach",
+                        leadId: other.leadId,
+                        version: other.version,
+                        permitId,
+                        viewPermitId: permitId,
+                        confirmedStatus: other.status,
+                      })
+                    }
+                  />
+                ) : (
                   <Button
                     type="button"
                     variant="outline"

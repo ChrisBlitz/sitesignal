@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { dayOf, isDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
-import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
+import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
+import { emptyOrVisible, INVISIBLE_MESSAGE, isBlank } from "./text";
 
 /** The database refuses anything earlier too. */
 export const EARLIEST_ISSUE_DATE = "2000-01-01";
@@ -13,7 +14,12 @@ const line = (required: string, max: number) =>
   z
     .string()
     .transform((value) => value.trim().replace(/\s+/g, " "))
-    .pipe(z.string().min(1, required).max(max, `Use ${max} characters or fewer.`));
+    .pipe(
+      z
+        .string()
+        .max(max, `Use ${max} characters or fewer.`)
+        .refine((value) => !isBlank(value), required),
+    );
 
 export const permitSchema = z.object({
   permitNumber: line("Enter the permit number.", 60),
@@ -27,12 +33,16 @@ export const permitSchema = z.object({
     .refine(isDay, "Enter the issue date.")
     .refine((day) => day >= EARLIEST_ISSUE_DATE, "The issue date can't be before 2000.")
     .refine((day) => day <= dayOf(new Date()), "The issue date can't be in the future."),
-  applicant: z.string().trim().max(200, "Use 200 characters or fewer."),
+  applicant: z
+    .string()
+    .trim()
+    .max(200, "Use 200 characters or fewer.")
+    .refine(emptyOrVisible, INVISIBLE_MESSAGE),
   description: z
     .string()
     .trim()
-    .min(1, "Enter the permit's description.")
-    .max(4000, "Use 4000 characters or fewer."),
+    .max(4000, "Use 4000 characters or fewer.")
+    .refine((value) => !isBlank(value), "Enter the permit's description."),
   sourceUrl: z
     .string()
     .trim()
@@ -52,7 +62,7 @@ export type Permit = z.output<typeof permitSchema>;
 export interface PermitFilters {
   q: string;
   county: string;
-  status: ResearchStatus | "";
+  status: PermitStatus | "";
   page: number;
 }
 
@@ -70,7 +80,7 @@ export function parsePermitFilters(params: Params): PermitFilters {
   return {
     q: one("q").slice(0, 100),
     county: z.uuid().safeParse(county).success ? county : "",
-    status: Object.hasOwn(RESEARCH_STATUSES, status) ? (status as ResearchStatus) : "",
+    status: Object.hasOwn(PERMIT_STATUSES, status) ? (status as PermitStatus) : "",
     page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : 1,
   };
 }

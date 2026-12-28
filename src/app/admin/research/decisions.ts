@@ -39,8 +39,10 @@ function fieldProblems(error: z.ZodError): DecisionProblem {
 function done(permitId: string, what: string, toList = false): never {
   // The sidebar counts and both lists can all change.
   revalidatePath("/admin", "layout");
-  const path = toList ? "/admin/leads" : `/admin/research/${permitId}`;
-  redirect(`${path}?done=${what}`, RedirectType.replace);
+  const path = toList
+    ? `/admin/leads?done=${what}&permit=${permitId}`
+    : `/admin/research/${permitId}?done=${what}`;
+  redirect(path, RedirectType.replace);
 }
 
 export async function qualifyLead(input: unknown): Promise<DecisionProblem> {

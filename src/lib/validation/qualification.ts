@@ -1,5 +1,6 @@
 import type { BusinessType, ProjectType } from "@/lib/domain";
 import { isDay } from "@/lib/dates";
+import { isBlank } from "./text";
 import { isWorkingContact, unverified, type Contact } from "./contact";
 
 export interface CleaningOpportunity {
@@ -40,7 +41,7 @@ export interface Requirement {
   hint?: string;
 }
 
-const filled = (value: string) => value.trim().length > 0;
+const filled = (value: string) => !isBlank(value);
 
 function opportunityHint({ reason, evidenceSource, evidenceDetail, confirmed }: CleaningOpportunity) {
   if (!filled(reason)) return "Say why this business may need cleaning";

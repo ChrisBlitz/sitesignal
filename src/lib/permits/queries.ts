@@ -10,7 +10,7 @@ export async function listPermits({ q, county, status, page }: PermitFilters) {
   let query = supabase
     .from("permits")
     .select(
-      "id, permit_number, address, city, project_type, issue_date, research_status, county:counties(name)",
+      "id, permit_number, address, city, project_type, issue_date, research_status, display_status, county:counties(name)",
       { count: "exact" },
     )
     .is("removed_at", null)
@@ -19,7 +19,8 @@ export async function listPermits({ q, county, status, page }: PermitFilters) {
     .order("id");
   if (q) query = query.ilike("search_text", containsPattern(q));
   if (county) query = query.eq("county_id", county);
-  if (status) query = query.eq("research_status", status);
+  // The computed status, so a lead marked incorrect never counts as qualified.
+  if (status) query = query.filter("display_status", "eq", status);
 
   const from = (page - 1) * PERMITS_PER_PAGE;
   const { data, count, error } = await query.range(from, from + PERMITS_PER_PAGE - 1);
@@ -41,7 +42,7 @@ export async function getPermit(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("permits")
-    .select("*, county:counties(name, is_live), authority:permit_authorities(name)")
+    .select("*, display_status, county:counties(name, is_live), authority:permit_authorities(name)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Could not load the permit", { cause: error });
