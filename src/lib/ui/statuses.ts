@@ -1,0 +1,31 @@
+export type MarkShape = "hollow" | "half" | "solid" | "dashed";
+export type MarkTone = "neutral" | "navy" | "teal" | "success" | "warning" | "error";
+
+export interface MarkStyle {
+  label: string;
+  shape: MarkShape;
+  tone: MarkTone;
+}
+
+/** Outreach statuses, in the order the handoff gives them. */
+export const LEAD_STATUSES = {
+  not_contacted: { label: "Not contacted", shape: "hollow", tone: "neutral" },
+  contacted: { label: "Contacted", shape: "half", tone: "navy" },
+  responded: { label: "Responded", shape: "solid", tone: "navy" },
+  interested: { label: "Interested", shape: "half", tone: "teal" },
+  quote_requested: { label: "Quote requested", shape: "solid", tone: "teal" },
+  won: { label: "Won", shape: "solid", tone: "success" },
+  lost: { label: "Lost", shape: "hollow", tone: "error" },
+  not_a_fit: { label: "Not a fit", shape: "dashed", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+
+export const RESEARCH_STATUSES = {
+  new: { label: "New", shape: "hollow", tone: "neutral" },
+  in_research: { label: "In research", shape: "half", tone: "navy" },
+  qualified: { label: "Qualified", shape: "solid", tone: "teal" },
+  early_watch: { label: "Early Watch", shape: "solid", tone: "warning" },
+  not_relevant: { label: "Not relevant", shape: "dashed", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+
+export type LeadStatus = keyof typeof LEAD_STATUSES;
+export type ResearchStatus = keyof typeof RESEARCH_STATUSES;

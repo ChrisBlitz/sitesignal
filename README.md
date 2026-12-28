@@ -14,6 +14,11 @@ cp .env.example .env.local
 pnpm dev            # http://localhost:3000
 ```
 
+## Design reference
+
+With `pnpm dev` running, open `/design`, `/design/customer` and `/design/admin`. These pages hold fictional
+sample data and return 404 in production builds unless `ENABLE_DESIGN_REFERENCE=1` is set for a test run.
+
 ## Check it
 
 ```sh
