@@ -109,6 +109,10 @@ export async function getResearch(permitId: string) {
     id: lead.id,
     version: lead.updated_at,
     mainPermitId: lead.main_permit_id,
+    qualifiedAt: lead.qualified_at,
+    invalidated: lead.invalidated_at
+      ? { at: lead.invalidated_at, reason: lead.invalidated_reason }
+      : null,
     draft: toDraft(lead, contacts),
     permits: links
       .toSorted((a, b) => a.added_at.localeCompare(b.added_at))
@@ -162,4 +166,94 @@ export async function getSuggestions(permitId: string) {
     }),
     nearby: nearby.data,
   };
+}
+
+export const LEADS_PER_PAGE = 50;
+
+const LEAD_ROW =
+  "id, business_name, business_type, main_permit_id, updated_at, qualified_at, invalidated_at, invalidated_reason, links:lead_permits!lead_permits_lead_id_fkey(permit:permits(id, permit_number, address, city, county:counties(name, is_live)))";
+
+/** Qualified leads that still stand, or those marked incorrect. Newest first. */
+export async function listQualified({ incorrect = false, page = 1 } = {}) {
+  const supabase = await createClient();
+  const from = (page - 1) * LEADS_PER_PAGE;
+  const query = supabase
+    .from("leads")
+    .select(LEAD_ROW, { count: "exact" })
+    .not("qualified_at", "is", null);
+  const { data, count, error } = await (incorrect
+    ? query.not("invalidated_at", "is", null).order("invalidated_at", { ascending: false })
+    : query.is("invalidated_at", null).order("qualified_at", { ascending: false })
+  )
+    .order("id")
+    .range(from, from + LEADS_PER_PAGE - 1);
+  if (error?.code === "PGRST103") return { rows: [], total: 0 };
+  if (error) throw new Error("Could not load the qualified leads", { cause: error });
+  return {
+    rows: data.flatMap(({ links, ...lead }) => {
+      const main = links.find((link) => link.permit.id === lead.main_permit_id)?.permit;
+      return main ? [{ ...lead, main, permitCount: links.length }] : [];
+    }),
+    total: count ?? 0,
+  };
+}
+
+/** Early Watch, the soonest check first. */
+export async function listEarlyWatch(page = 1) {
+  const supabase = await createClient();
+  const from = (page - 1) * LEADS_PER_PAGE;
+  const { data, count, error } = await supabase
+    .from("early_watch")
+    .select(
+      "permit_id, waiting_reason, estimated_opening, recheck_on, permit:permits(permit_number, address, city, link:lead_permits(lead:leads!lead_permits_lead_id_fkey(business_name)))",
+      { count: "exact" },
+    )
+    .order("recheck_on")
+    .order("permit_id")
+    .range(from, from + LEADS_PER_PAGE - 1);
+  if (error?.code === "PGRST103") return { rows: [], total: 0 };
+  if (error) throw new Error("Could not load Early Watch", { cause: error });
+  return { rows: data, total: count ?? 0 };
+}
+
+/** For the sidebar. A failed count hides the number rather than the whole app. */
+export async function countDecided() {
+  const supabase = await createClient();
+  const [qualified, waiting] = await Promise.all([
+    supabase
+      .from("leads")
+      .select("id", { count: "exact", head: true })
+      .not("qualified_at", "is", null)
+      .is("invalidated_at", null),
+    supabase.from("early_watch").select("permit_id", { count: "exact", head: true }),
+  ]);
+  return {
+    qualified: qualified.error ? null : qualified.count,
+    earlyWatch: waiting.error ? null : waiting.count,
+  };
+}
+
+/** Every decision made about this permit, newest first. */
+export async function listLeadEvents(permitId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lead_events")
+    .select("id, kind, reason, actor_email, at")
+    .contains("permit_ids", [permitId])
+    .order("id", { ascending: false });
+  if (error) throw new Error("Could not load the research history", { cause: error });
+  return data;
+}
+
+/** The Early Watch details held for any of these permits. */
+export async function getEarlyWatch(permitIds: string[]) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("early_watch")
+    .select("waiting_reason, estimated_opening, recheck_on")
+    .in("permit_id", permitIds)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("Could not load Early Watch", { cause: error });
+  return data;
 }

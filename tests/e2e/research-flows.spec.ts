@@ -133,6 +133,16 @@ test("a permit past research can't be researched", async ({ page }) => {
   await serviceClient().from("permits").update({ research_status: "not_relevant" }).eq("id", id);
   await signIn(page, email);
   await page.goto(`/admin/research/${id}`);
+  await expect(page.getByRole("heading", { name: "Not relevant", exact: true })).toBeVisible();
+  await expect(name(page)).toHaveCount(0);
+  await expect(save(page)).toHaveCount(0);
+
+  // A removed permit offers nothing but its record.
+  await serviceClient()
+    .from("permits")
+    .update({ research_status: "new", removed_at: new Date().toISOString() })
+    .eq("id", id);
+  await page.reload();
   await expect(page.getByText("This permit can't be researched")).toBeVisible();
   await expect(name(page)).toHaveCount(0);
   await page.getByRole("link", { name: "View the permit" }).click();

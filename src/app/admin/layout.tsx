@@ -1,16 +1,22 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { requireAdmin } from "@/lib/permissions";
-import { countQueue } from "@/lib/leads/queries";
+import { countDecided, countQueue } from "@/lib/leads/queries";
 import { countPermits } from "@/lib/permits/queries";
 import { initialsFor } from "@/lib/permissions/routes";
 import { signOut } from "../(auth)/actions";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const viewer = await requireAdmin();
-  const [permits, queue] = await Promise.all([countPermits(), countQueue()]);
+  const [permits, queue, decided] = await Promise.all([
+    countPermits(),
+    countQueue(),
+    countDecided(),
+  ]);
   const counts = {
     ...(permits === null ? {} : { "/admin/permits": permits }),
     ...(queue === null ? {} : { "/admin/research": queue }),
+    ...(decided.qualified === null ? {} : { "/admin/leads": decided.qualified }),
+    ...(decided.earlyWatch === null ? {} : { "/admin/early-watch": decided.earlyWatch }),
   };
   return (
     <AppShell

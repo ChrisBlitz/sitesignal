@@ -35,6 +35,8 @@ import {
 import { qualificationChecklist } from "@/lib/validation/qualification";
 import { saveResearch, type SaveProblem } from "./actions";
 import { Checklist } from "./checklist";
+import { EarlyWatchButton, NotRelevantButton } from "./decision-buttons";
+import { qualifyLead, type DecisionProblem } from "./decisions";
 import { PermitGrouping, type Grouping } from "./grouping";
 import { useUnsavedWarning } from "./use-unsaved-warning";
 
@@ -63,6 +65,8 @@ const CONTACT_LABELS: Record<ContactType, { value: string; status: string; verif
 
 export function ResearchForm({
   permitId,
+  leadId,
+  today,
   version,
   saved,
   checked,
@@ -72,6 +76,9 @@ export function ResearchForm({
   children,
 }: {
   permitId: string;
+  /** Null until the first draft is saved. */
+  leadId: string | null;
+  today: string;
   version: string | null;
   /** What the database holds. */
   saved: LeadDraft;
@@ -85,7 +92,7 @@ export function ResearchForm({
 }) {
   const [draft, setDraft] = useState(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [problem, setProblem] = useState<SaveProblem | null>(null);
+  const [problem, setProblem] = useState<SaveProblem | DecisionProblem | null>(null);
   const [saving, startSaving] = useTransition();
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const form = useRef<HTMLFormElement>(null);
@@ -159,6 +166,15 @@ export function ResearchForm({
     // Success reloads this page with the saved draft.
     startSaving(async () => {
       const result = await saveResearch(permitId, version, current);
+      if (result) setProblem(result);
+    });
+  };
+
+  const qualify = () => {
+    if (!leadId || !version) return;
+    setProblem(null);
+    startSaving(async () => {
+      const result = await qualifyLead({ permitId, leadId, seen: version });
       if (result) setProblem(result);
     });
   };
@@ -450,13 +466,20 @@ export function ResearchForm({
       <aside aria-labelledby="checklist" className="rounded-lg border p-4 lg:sticky lg:top-4">
         <Checklist requirements={requirements} />
         <div className="mt-4 grid gap-2">
-          <Button type="button" variant="outline" disabled aria-describedby="qualify-note">
+          <Button
+            type="button"
+            disabled={!ready || saving || open > 0 || dirty || !leadId}
+            aria-describedby="qualify-note"
+            onClick={qualify}
+          >
             Qualify lead
           </Button>
           <p id="qualify-note" className="text-xs text-muted-foreground">
             {open
               ? `Finish the ${open} open ${open === 1 ? "requirement" : "requirements"} to qualify this lead.`
-              : "Qualifying isn't available yet."}
+              : dirty || !leadId
+                ? "Save the draft, then qualify it."
+                : "All nine are met. You make the final decision."}
           </p>
           {problem ? (
             <p role="alert" className="rounded-md border border-error/30 bg-error-surface px-3 py-2 text-destructive">
@@ -474,10 +497,37 @@ export function ResearchForm({
               ) : null}
             </p>
           ) : null}
-          <Button type="submit" disabled={!ready || saving}>
+          <Button type="submit" variant="outline" disabled={!ready || saving}>
             {saving ? "Saving…" : "Save draft"}
           </Button>
           {dirty ? <p className="text-xs text-warning-text">Unsaved changes</p> : null}
+          <EarlyWatchButton
+            where={{ permitId, seen: version }}
+            today={today}
+            trigger={
+              <Button type="button" variant="outline" disabled={!ready || saving || dirty}>
+                Move to Early Watch
+              </Button>
+            }
+          />
+          <NotRelevantButton
+            where={{ permitId, seen: version }}
+            trigger={
+              <Button
+                type="button"
+                variant="link"
+                className="text-destructive"
+                disabled={!ready || saving || dirty}
+              >
+                Mark not relevant
+              </Button>
+            }
+          />
+          {dirty ? (
+            <p className="text-xs text-muted-foreground">
+              Save or undo your changes before setting it aside.
+            </p>
+          ) : null}
         </div>
       </aside>
     </form>

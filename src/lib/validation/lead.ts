@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDay } from "@/lib/dates";
 import { BUSINESS_TYPES, type BusinessType, type ProjectType } from "@/lib/domain";
 import { isValidContactValue, type Contact, type ContactType, type VerificationState } from "./contact";
 import type { QualificationInput } from "./qualification";
@@ -297,4 +298,22 @@ export const leadSchema = z
         issue(["details", key, "source"], "Say where this came from.");
       }
     }
+  });
+
+// ------------------------------------------------------------------ Decisions
+
+const why = (missing: string) =>
+  z.string().trim().min(1, missing).max(500, "Use 500 characters or fewer.");
+
+export const reasonSchema = z.object({ reason: why("Give a reason.") });
+
+/** `today` is the New York date; a date to check again can't already have passed. */
+export const earlyWatchSchema = (today: string) =>
+  z.object({
+    waitingReason: why("Say what you're waiting for."),
+    estimatedOpening: line(200),
+    recheckOn: z
+      .string()
+      .refine(isDay, "Choose a date to check again.")
+      .refine((day) => day >= today, "Choose today or a later date."),
   });

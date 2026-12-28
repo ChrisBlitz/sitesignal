@@ -7,18 +7,35 @@ import { PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
-import { formatDay } from "@/lib/dates";
+import { dayOf, formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
-import { getConflicts, getResearch, getSuggestions, listQueue } from "@/lib/leads/queries";
+import {
+  getConflicts,
+  getEarlyWatch,
+  getResearch,
+  getSuggestions,
+  listLeadEvents,
+  listQueue,
+} from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
 import { getPermit } from "@/lib/permits/queries";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
 import { BLANK_DRAFT } from "@/lib/validation/lead";
 import { ConflictWarning } from "../../conflict-warning";
+import { Decided } from "../decided";
+import { ResearchHistory } from "../history";
 import { ResearchQueue } from "../queue";
 import { ResearchForm } from "../research-form";
 
 export const metadata: Metadata = { title: "Lead research" };
+
+const DONE: Record<string, string> = {
+  qualified: "Lead qualified.",
+  early_watch: "Saved to Early Watch.",
+  not_relevant: "Marked not relevant.",
+  reopened: "Returned to research.",
+  incorrect: "Marked incorrect.",
+};
 
 export default async function ResearchPermitPage({
   params,
@@ -28,20 +45,86 @@ export default async function ResearchPermitPage({
   const { permitId } = await params;
   const permit = z.uuid().safeParse(permitId).success ? await getPermit(permitId) : null;
   if (!permit) notFound();
-  const [research, queue, suggestions, conflicts] = await Promise.all([
+  const [research, queue, suggestions, conflicts, events] = await Promise.all([
     getResearch(permit.id),
     listQueue(),
     getSuggestions(permit.id),
     getConflicts(permit.id),
+    listLeadEvents(permit.id),
   ]);
-  const { saved, grouped } = await searchParams;
-  const notice = saved === "1" ? "Draft saved." : grouped === "1" ? "Permits updated." : null;
+  const { saved, grouped, done } = await searchParams;
+  const notice =
+    saved === "1"
+      ? "Draft saved."
+      : grouped === "1"
+        ? "Permits updated."
+        : typeof done === "string"
+          ? (DONE[done] ?? null)
+          : null;
+  const status = permit.research_status as ResearchStatus;
+  const waiting =
+    status === "early_watch"
+      ? await getEarlyWatch(research?.permits.map((p) => p.id) ?? [permit.id])
+      : null;
 
   // The lead's number, issue date, project type and address come from its main permit.
   const main = research?.permits.find((p) => p.id === research.mainPermitId) ?? permit;
-  const open =
-    !permit.removed_at && (permit.research_status === "new" || permit.research_status === "in_research");
+  const open = status === "new" || status === "in_research";
   const projectType = main.project_type as ProjectType;
+
+  const record = (
+    <>
+        <ConflictWarning conflicts={conflicts} />
+        {main.county && !main.county.is_live ? (
+          <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
+            {main.county.name} County isn&apos;t live yet, so no customer can receive a lead
+            from this permit.
+          </p>
+        ) : null}
+        <section aria-labelledby="record">
+          <h2 id="record" className="mb-2 text-section font-semibold">
+            Original permit
+          </h2>
+          <dl className="grid grid-cols-3 gap-4 rounded-lg border bg-surface p-4 phone:grid-cols-1">
+            {[
+              ["Property address", `${main.address}, ${main.city}`],
+              ["County", main.county?.name ?? ""],
+              ["Issued", formatDay(main.issue_date)],
+              ["Project type", PROJECT_TYPES[projectType]],
+              ["Applicant", main.applicant || "Not found"],
+              ["Issuing authority", main.authority?.name ?? ""],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-muted-on-tint">{label}</dt>
+                <dd className="wrap-break-word">{value}</dd>
+              </div>
+            ))}
+            <div className="col-span-full">
+              <dt className="text-xs text-muted-on-tint">Description</dt>
+              <dd className="whitespace-pre-line wrap-break-word">{main.description}</dd>
+            </div>
+            <div className="col-span-full flex flex-wrap gap-x-4">
+              <a
+                href={main.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-primary underline underline-offset-2 phone:min-h-11"
+              >
+                Source record
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+              <Link
+                href={`/admin/permits/${main.id}`}
+                className="inline-flex items-center text-primary underline underline-offset-2 phone:min-h-11"
+              >
+                Permit page
+              </Link>
+            </div>
+          </dl>
+        </section>
+    </>
+  );
 
   return (
     <>
@@ -78,7 +161,7 @@ export default async function ResearchPermitPage({
             <StatusMark status={RESEARCH_STATUSES[permit.research_status as ResearchStatus]} />
           </PageHeader>
 
-          {!open ? (
+          {permit.removed_at ? (
             <EmptyState
               title="This permit can't be researched"
               action={
@@ -87,12 +170,31 @@ export default async function ResearchPermitPage({
                 </Button>
               }
             >
-              It was removed or its research is finished.
+              It was removed.
             </EmptyState>
+          ) : !open ? (
+            <div className="grid max-w-3xl gap-6">
+              {notice ? (
+                <p role="status" className="rounded-md border bg-surface px-3 py-2">
+                  {notice}
+                </p>
+              ) : null}
+              <Decided
+                permitId={permit.id}
+                status={status}
+                research={research}
+                waiting={waiting}
+                reason={events[0]?.reason ?? ""}
+              />
+              {record}
+              <ResearchHistory events={events} />
+            </div>
           ) : (
             <ResearchForm
               key={research?.version ?? "new"}
               permitId={permit.id}
+              leadId={research?.id ?? null}
+              today={dayOf(new Date())}
               version={research?.version ?? null}
               saved={research?.draft ?? BLANK_DRAFT}
               checked={research?.checked ?? null}
@@ -129,57 +231,14 @@ export default async function ResearchPermitPage({
                 permitNumber: main.permit_number,
               }}
             >
-              <ConflictWarning conflicts={conflicts} />
-              {main.county && !main.county.is_live ? (
-                <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
-                  {main.county.name} County isn&apos;t live yet, so no customer can receive a lead
-                  from this permit.
-                </p>
-              ) : null}
-              <section aria-labelledby="record">
-                <h2 id="record" className="mb-2 text-section font-semibold">
-                  Original permit
-                </h2>
-                <dl className="grid grid-cols-3 gap-4 rounded-lg border bg-surface p-4 phone:grid-cols-1">
-                  {[
-                    ["Property address", `${main.address}, ${main.city}`],
-                    ["County", main.county?.name ?? ""],
-                    ["Issued", formatDay(main.issue_date)],
-                    ["Project type", PROJECT_TYPES[projectType]],
-                    ["Applicant", main.applicant || "Not found"],
-                    ["Issuing authority", main.authority?.name ?? ""],
-                  ].map(([label, value]) => (
-                    <div key={label} className="min-w-0">
-                      <dt className="text-xs text-muted-on-tint">{label}</dt>
-                      <dd className="wrap-break-word">{value}</dd>
-                    </div>
-                  ))}
-                  <div className="col-span-full">
-                    <dt className="text-xs text-muted-on-tint">Description</dt>
-                    <dd className="whitespace-pre-line wrap-break-word">{main.description}</dd>
-                  </div>
-                  <div className="col-span-full flex flex-wrap gap-x-4">
-                    <a
-                      href={main.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-primary underline underline-offset-2 phone:min-h-11"
-                    >
-                      Source record
-                      <ExternalLink aria-hidden="true" className="size-3.5" />
-                      <span className="sr-only">(opens in a new tab)</span>
-                    </a>
-                    <Link
-                      href={`/admin/permits/${main.id}`}
-                      className="inline-flex items-center text-primary underline underline-offset-2 phone:min-h-11"
-                    >
-                      Permit page
-                    </Link>
-                  </div>
-                </dl>
-              </section>
+              {record}
             </ResearchForm>
           )}
+          {open && !permit.removed_at && events.length ? (
+            <div className="mt-6 max-w-3xl">
+              <ResearchHistory events={events} />
+            </div>
+          ) : null}
         </div>
       </div>
     </>

@@ -70,14 +70,12 @@ export default async function PermitPage({
         action={
           removed ? undefined : (
             <div className="flex flex-wrap gap-2">
-              {isNew || permit.research_status === "in_research" ? (
-                <Button asChild>
-                  <Link href={`/admin/research/${permit.id}`}>
-                    <Search aria-hidden="true" />
-                    {isNew ? "Start research" : "Open research"}
-                  </Link>
-                </Button>
-              ) : null}
+              <Button asChild>
+                <Link href={`/admin/research/${permit.id}`}>
+                  <Search aria-hidden="true" />
+                  {isNew ? "Start research" : "Open research"}
+                </Link>
+              </Button>
               <Button asChild variant="outline">
                 <Link href={`/admin/permits/${permit.id}/edit`}>
                   <Pencil aria-hidden="true" />

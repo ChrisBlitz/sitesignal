@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BLANK_DRAFT,
+  earlyWatchSchema,
   editContactValue,
   editEvidence,
   effectiveDraft,
@@ -142,5 +143,22 @@ describe("draft validation", () => {
       openingWindow: { value: "Spring 2027", source: "" as const },
     };
     expect(problems({ details })).toEqual(["details.squareFootage.source"]);
+  });
+});
+
+describe("Early Watch details", () => {
+  const schema = earlyWatchSchema("2026-12-28");
+  const values = { waitingReason: "Tenant not named", estimatedOpening: "", recheckOn: "2026-12-28" };
+
+  it("needs a reason and a date that hasn't passed; the estimate is optional", () => {
+    expect(schema.safeParse(values).success).toBe(true);
+    for (const bad of [
+      { waitingReason: "  " },
+      { recheckOn: "" },
+      { recheckOn: "2026-12-27" },
+      { recheckOn: "2026-02-30" },
+    ]) {
+      expect(schema.safeParse({ ...values, ...bad }).success).toBe(false);
+    }
   });
 });
