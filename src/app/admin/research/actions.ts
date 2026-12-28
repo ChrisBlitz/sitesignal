@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -61,5 +61,5 @@ export async function saveResearch(
 
   // The sidebar shows the queue count, and the permit's status may have changed.
   revalidatePath("/admin", "layout");
-  redirect(`/admin/research/${target.data.permitId}?saved=1`);
+  redirect(`/admin/research/${target.data.permitId}?saved=1`, RedirectType.replace);
 }

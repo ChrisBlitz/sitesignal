@@ -13,7 +13,7 @@ export function FormField({
   children,
 }: {
   id: string;
-  label: string;
+  label: ReactNode;
   hint?: string;
   error?: string;
   children: ReactNode;

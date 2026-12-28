@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Search } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page";
 import { StatusMark } from "@/components/status-mark";
@@ -64,12 +64,22 @@ export default async function PermitPage({
         title={`${permit.address}, ${permit.city}`}
         action={
           removed ? undefined : (
-            <Button asChild variant="outline">
-              <Link href={`/admin/permits/${permit.id}/edit`}>
-                <Pencil aria-hidden="true" />
-                {isNew ? "Edit permit" : "Correct permit"}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {isNew || permit.research_status === "in_research" ? (
+                <Button asChild>
+                  <Link href={`/admin/research/${permit.id}`}>
+                    <Search aria-hidden="true" />
+                    {isNew ? "Start research" : "Open research"}
+                  </Link>
+                </Button>
+              ) : null}
+              <Button asChild variant="outline">
+                <Link href={`/admin/permits/${permit.id}/edit`}>
+                  <Pencil aria-hidden="true" />
+                  {isNew ? "Edit permit" : "Correct permit"}
+                </Link>
+              </Button>
+            </div>
           )
         }
       >

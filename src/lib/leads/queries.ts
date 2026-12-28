@@ -96,7 +96,7 @@ export async function getResearch(permitId: string) {
   const { data, error } = await supabase
     .from("lead_permits")
     .select(
-      "lead:leads!lead_permits_lead_id_fkey(*, contacts:lead_contacts(*), links:lead_permits!lead_permits_lead_id_fkey(added_at, permit:permits(*, county:counties(name), authority:permit_authorities(name))))",
+      "lead:leads!lead_permits_lead_id_fkey(*, contacts:lead_contacts(*), links:lead_permits!lead_permits_lead_id_fkey(added_at, permit:permits(*, county:counties(name, is_live), authority:permit_authorities(name))))",
     )
     .eq("permit_id", permitId)
     .maybeSingle();
