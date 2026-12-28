@@ -1,10 +1,8 @@
-import { BRAND_NAME } from "@/lib/brand";
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/permissions";
+import { homePathFor } from "@/lib/permissions/routes";
 
-export default function Home() {
-  return (
-    <main className="p-6">
-      <h1 className="text-xl font-semibold">{BRAND_NAME}</h1>
-      <p className="text-sm text-muted-foreground">The application is being set up.</p>
-    </main>
-  );
+export default async function Home() {
+  const viewer = await getViewer();
+  redirect(viewer ? homePathFor(viewer.role) : "/login");
 }
