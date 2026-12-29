@@ -511,6 +511,11 @@ isOneToOne: true
               "assigned_at": string,"assignment_id": string,"company_id": string,"counties": (string)[],"days_left": number,"delivered_at": string,"delivered_leads": number,"name": string,"problem": string,"specialties": (string)[],"waiting_leads": number
             }[]
                            },
+"my_leads":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "business_name": string,"business_type": string,"city": string,"county": string,"delivered_at": string,"has_email": boolean,"has_name": boolean,"has_phone": boolean,"id": string,"incorrect": boolean,"issue_date": string,"lead": Json,"permit_number": string,"project_type": string,"search_text": string
+            }[]
+                           },
 "permits_nearby":
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"city": string,"permit_id": string,"permit_number": string
