@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(22);
+select plan(23);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -180,6 +180,14 @@ select ok(
     and not has_function_privilege('anon', 'public.set_email_webhook_secret(text)', 'execute')
     and not has_function_privilege('authenticated', 'public.set_email_webhook_secret(text)', 'execute'),
   'no one can read the webhook secret, and only the server key can set it'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'private.sending_secret', 'select, insert, update, delete')
+    and not has_table_privilege('service_role', 'private.sending_secret', 'select, insert, update, delete')
+    and not has_function_privilege('authenticated', 'public.set_sending_secret(text)', 'execute')
+    and not has_function_privilege('authenticated', 'private.proves(text, text)', 'execute'),
+  'signed-in users cannot read, set or test the sending secret'
 );
 
 select * from finish();

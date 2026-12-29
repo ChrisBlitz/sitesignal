@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeAdmin, overflow, signIn } from "../helpers/browser";
-import { fakeResend, signed, WEBHOOK_SECRET } from "../helpers/fake-resend";
+import { fakeResend, SENDING_SECRET, signed, WEBHOOK_SECRET } from "../helpers/fake-resend";
 import { leadVersion, qualifiedLead, subscribedCompany } from "../helpers/sent-lead";
 import {
   cleanUp,
@@ -24,6 +24,8 @@ test.beforeAll(async () => {
   mail = await fakeResend();
   const set = await serviceClient().rpc("set_email_webhook_secret", { p_secret: WEBHOOK_SECRET });
   if (set.error) throw set.error;
+  const stored = await serviceClient().rpc("set_sending_secret", { p_secret: SENDING_SECRET });
+  if (stored.error) throw stored.error;
   ui = await makeAdmin("reports");
   api = await createAdmin();
   users.push(ui.id, api.userId);
@@ -253,18 +255,48 @@ test("a refused email delivers nothing and can be sent again", async ({ page }) 
   expect(mail.deliveredTo(account.email)).toHaveLength(1);
 });
 
-test("an unconfirmed send can be settled by hand", async ({ page }) => {
+test("an unconfirmed send is marked sent only once the provider confirms it", async ({
+  page,
+  request,
+}) => {
   const { account } = await prepared();
   await openReport(page, account.id);
   mail.next("lost");
   await confirmSend(page);
-  await page.getByRole("button", { name: "Mark as sent" }).click();
+  const held = page.getByRole("region", { name: "A send is unconfirmed" });
+  await expect(held).toContainText("only be marked as sent once the email service confirms");
+  await expect(held.getByRole("button", { name: "Mark as sent" })).toHaveCount(0);
+  await expect(held.getByRole("button", { name: "Mark as not sent" })).toBeVisible();
+
+  // The provider's own notification, naming the send by the tag it was given.
+  const tags = mail.requests.find((r) => r.body.to === account.email)!.body.tags!;
+  const payload = JSON.stringify({
+    type: "email.sent",
+    created_at: new Date().toISOString(),
+    data: {
+      email_id: `provider-${tags[0].value}`,
+      tags: Object.fromEntries(tags.map((tag) => [tag.name, tag.value])),
+    },
+  });
+  const posted = await request.post("/api/webhooks/resend", {
+    headers: { "content-type": "application/json", ...signed(payload) },
+    data: payload,
+  });
+  expect(posted.status()).toBe(200);
+
+  await page.reload();
+  await expect(held.getByRole("button", { name: "Mark as not sent" })).toHaveCount(0);
+  await held.getByRole("button", { name: "Mark as sent" }).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Mark as sent" }).click();
+  await expect(dialog).toContainText("Say what happened.");
   await expect(dialog).toContainText("Say how you checked.");
+  await dialog.getByLabel("What happened").fill("Our connection dropped.");
   await dialog.getByLabel("How you checked").fill("Listed as sent in the dashboard.");
   await dialog.getByRole("button", { name: "Mark as sent" }).click();
-  await expect(page.getByRole("table", { name: "Sent reports" })).toContainText("By hand");
+  await expect(page.getByRole("table", { name: "Sent reports" })).toContainText(
+    "Listed as sent in the dashboard.",
+  );
   expect((await account.client.rpc("my_leads")).data).toHaveLength(1);
 });
 

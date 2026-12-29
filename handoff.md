@@ -335,8 +335,9 @@ Each notes when it is built.
   (`docs/m13-plan.md`) and approved closing it on December 28, 2026.
 - **M14 (report drafting and preview) is complete.** The owner approved the plan (`docs/m14-plan.md`) and approved
   closing it on December 28, 2026.
-- **M15 (sending and delivery) is built and awaiting the owner's approval** (December 28, 2026). M16 and M17 are not
-  started.
+- **M15 (sending and delivery) is complete.** The owner approved closing it and its five decisions on December 28,
+  2026, with one added rule: nothing is marked sent without evidence that Resend accepted it.
+- M16 is approved to build. M17 is not started.
 
 ## Known limitations carried forward
 
@@ -350,7 +351,8 @@ Each notes when it is built.
 - An unconfirmed send is not retried on its own, and nothing outside the app tells an admin about it, or about a
   bounce.
 - A bounced report can't be sent again. Its leads are already in the customer's account and still count.
-- A report settled by hand has no provider id, so no delivery status can reach it.
+- Without the Resend webhook, an unconfirmed send can only be retried (for 23 hours) or marked not sent. That
+  Resend's real notifications carry the tag naming the send has not been checked against the real service.
 - Nothing tells an admin about a new dispute, or a customer about its answer, outside the app. An admin has to open
   Disputes.
 - A dispute can't be withdrawn or reopened, and a note can't be edited or deleted.
@@ -555,14 +557,22 @@ As built:
   holds no privileged key; visitors can run that one function and no other private one.
 - Outside production (`VERCEL_ENV`), only addresses in `EMAIL_ALLOW_LIST` are emailed.
 
-Decided during the build, and open to change:
+Approved by the owner on December 28, 2026:
 
-- An admin can settle an unconfirmed send as sent or not sent, saying how they checked. Sent is timed at the last
-  attempt.
-- A report counts in the billing period in which it is confirmed, even if started in the one before.
-- A bounce changes nothing for the customer or the guarantee.
+- An admin can settle an unconfirmed send as sent or not sent, recording what happened and how they checked.
+- **Never marked sent without evidence that Resend accepted it** (owner's rule). Each email is tagged with its send.
+  "Mark as sent" needs a signed Resend notification carrying that tag; "not sent" is refused if one exists. A result
+  recorded by the app needs an HMAC made with `REPORT_SENDING_SECRET`, which no signed-in user holds.
+- Retries stop after 23 hours, inside Resend's 24-hour duplicate protection.
+- A report counts in the billing period in which sending is confirmed.
+- A bounced report still counts toward the guarantee: the leads stay in the customer's account.
+- The public database function for Resend's notifications is allowed, provided it verifies the signature.
+
+Also as built:
+
 - A lead marked incorrect or reopened while its send is unsettled is still delivered if the send succeeds, and an
   incorrect one is labelled and doesn't count.
+- Limitations kept: no alert about a bounce or an unconfirmed send, and no resend after a bounce.
 
 ## Delivered leads
 

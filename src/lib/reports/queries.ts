@@ -118,7 +118,14 @@ export async function getReport(companyId: string, now = new Date()) {
         ? "lead_not_qualified"
         : null) as Ineligibility | null,
   }));
+  const open = sends.find((send) => send.status === "sending") ?? null;
+  // Signed news naming the unsettled send, which shows the service took it.
+  const news = open
+    ? await supabase.from("email_events").select("kind").eq("send_id", open.id).neq("kind", "failed")
+    : null;
+  if (news?.error) throw new Error("Could not load the report", { cause: news.error });
   return {
+    accepted: Boolean(news?.data.length),
     company,
     due: dueFor(company, now),
     receiving: receiving(company),
@@ -129,7 +136,7 @@ export async function getReport(companyId: string, now = new Date()) {
     fingerprint: draft.fingerprint,
     intro: draft.intro,
     version: draft.version,
-    open: sends.find((send) => send.status === "sending") ?? null,
+    open,
     history: sends.filter((send) => send.status !== "sending"),
   };
 }

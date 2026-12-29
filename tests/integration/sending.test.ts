@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { signed, WEBHOOK_SECRET } from "../helpers/fake-resend";
+import { prove, SENDING_SECRET, signed, WEBHOOK_SECRET } from "../helpers/fake-resend";
 import { ownerSql, ownerUpdate, ownerWrite, sqlText } from "../helpers/database";
 import { leadVersion, qualifiedLead, subscribedCompany } from "../helpers/sent-lead";
 import {
@@ -20,6 +20,12 @@ let next = 0;
 beforeAll(async () => {
   admin = await createAdmin();
   users.push(admin.userId);
+  for (const set of [
+    await service.rpc("set_sending_secret", { p_secret: SENDING_SECRET }),
+    await service.rpc("set_email_webhook_secret", { p_secret: WEBHOOK_SECRET }),
+  ]) {
+    if (set.error) throw set.error;
+  }
 });
 
 afterAll(async () => {
@@ -71,19 +77,57 @@ async function begin(companyId: string, fingerprint?: string) {
 }
 
 const claim = async (id: string) =>
-  ((await admin.client.rpc("claim_send", { p_send_id: id })).data as { result: string }).result;
+  (
+    (await admin.client.rpc("claim_send", { p_send_id: id, p_proof: prove(`claim.${id}`) })).data as {
+      result: string;
+    }
+  ).result;
 const accept = async (id: string, message = `message-${id}`) =>
-  (await admin.client.rpc("record_send_accepted", { p_send_id: id, p_message_id: message })).data;
+  (
+    await admin.client.rpc("record_send_accepted", {
+      p_send_id: id,
+      p_message_id: message,
+      p_proof: prove(`accepted.${id}.${message}`),
+    })
+  ).data;
 const fail = async (id: string, rejected: boolean) =>
   (
     await admin.client.rpc("record_send_failure", {
       p_send_id: id,
       p_error: "Test",
       p_rejected: rejected,
+      p_proof: prove(`failed.${id}.${rejected}`),
     })
   ).data;
-const resolve = async (id: string, sent: boolean, note = "Checked the dashboard") =>
-  await admin.client.rpc("resolve_send", { p_send_id: id, p_sent: sent, p_note: note });
+const resolve = async (
+  id: string,
+  sent: boolean,
+  note = "It reached them",
+  evidence = "Checked the dashboard",
+) =>
+  await admin.client.rpc("resolve_send", {
+    p_send_id: id,
+    p_sent: sent,
+    p_note: note,
+    p_evidence: evidence,
+  });
+
+/** The provider's signed notification about the email for a send. */
+async function providerSays(id: string, type = "email.sent") {
+  const payload = JSON.stringify({
+    type,
+    created_at: new Date().toISOString(),
+    data: { email_id: `provider-${id}`, tags: { report_send: id } },
+  });
+  const headers = signed(payload);
+  const { data } = await anonClient().rpc("receive_email_event", {
+    p_event_id: headers["svix-id"],
+    p_timestamp: headers["svix-timestamp"],
+    p_signature: headers["svix-signature"],
+    p_payload: payload,
+  });
+  expect(data).toBe("recorded");
+}
 
 const sendRow = async (id: string) =>
   (await service.from("report_sends").select("*").eq("id", id).single()).data!;
@@ -249,22 +293,64 @@ describe("when it goes wrong", () => {
     expect(await assignments(c.id)).toEqual([]);
   });
 
-  it("can be settled by hand as sent, timed at the last attempt", async () => {
+  it("can't be marked sent on anyone's say-so", async () => {
+    const { c, id } = await started();
+    await fail(id, false);
+    expect((await resolve(id, true)).data).toBe("no_evidence");
+    // A failure reported by the provider isn't evidence it took the email.
+    await providerSays(id, "email.failed");
+    expect((await resolve(id, true)).data).toBe("no_evidence");
+    expect((await sendRow(id)).status).toBe("sending");
+    expect(await delivered(c)).toEqual([]);
+  });
+
+  it("is marked sent only on the provider's signed news, timed at the last attempt", async () => {
     const { c, id } = await started();
     // Not while an attempt is running.
     expect((await resolve(id, true)).data).toBe("busy");
     await fail(id, false);
+    await providerSays(id);
     expect((await resolve(id, true, "  ")).error?.code).toBe("23514");
+    expect((await resolve(id, true, "It arrived", " ")).error?.code).toBe("23514");
+    expect((await resolve(id, false)).data).toBe("accepted");
     expect((await resolve(id, true)).data).toBe("saved");
     const send = await sendRow(id);
     expect(send).toMatchObject({
       status: "sent",
       sent_at: send.last_attempt_at,
+      provider_message_id: `provider-${id}`,
       resolved_by_email: admin.email,
-      resolution_note: "Checked the dashboard",
+      resolution_note: "It reached them",
+      resolution_evidence: "Checked the dashboard",
     });
+    expect(send.resolution_event_id).not.toBeNull();
     expect(await delivered(c)).toHaveLength(1);
     expect((await resolve(id, false)).data).toBe("gone");
+  });
+
+  it("can't be recorded as accepted or refused without the app's proof", async () => {
+    const { c, id } = await started();
+    const forged = [
+      admin.client.rpc("record_send_accepted", {
+        p_send_id: id,
+        p_message_id: "made-up",
+        p_proof: "0".repeat(64),
+      }),
+      admin.client.rpc("record_send_failure", {
+        p_send_id: id,
+        p_error: "x",
+        p_rejected: true,
+        p_proof: prove(`failed.${id}.false`),
+      }),
+    ];
+    for (const call of forged) expect((await call).error?.code).toBe("42501");
+    const unproven = await admin.client.rpc("claim_send", { p_send_id: id, p_proof: "no" });
+    expect(unproven.data).toEqual({ result: "not_set_up" });
+    // A failure is recorded once, for the attempt that was running.
+    expect(await fail(id, false)).toBe("unconfirmed");
+    expect(await fail(id, true)).toBe("gone");
+    expect(await delivered(c)).toEqual([]);
+    expect((await sendRow(id)).status).toBe("sending");
   });
 });
 
@@ -274,9 +360,13 @@ describe("who may send, and what the provider says", () => {
     for (const client of [c.client, anonClient(), service]) {
       for (const call of [
         client.rpc("report_draft", { p_company_id: c.id }),
-        client.rpc("claim_send", { p_send_id: id }),
-        client.rpc("record_send_accepted", { p_send_id: id, p_message_id: "forged" }),
-        client.rpc("resolve_send", { p_send_id: id, p_sent: true, p_note: "forged" }),
+        client.rpc("claim_send", { p_send_id: id, p_proof: prove(`claim.${id}`) }),
+        client.rpc("record_send_accepted", {
+          p_send_id: id,
+          p_message_id: "forged",
+          p_proof: prove(`accepted.${id}.forged`),
+        }),
+        client.rpc("resolve_send", { p_send_id: id, p_sent: true, p_note: "x", p_evidence: "x" }),
       ]) {
         expect((await call).error).not.toBeNull();
       }
@@ -286,8 +376,6 @@ describe("who may send, and what the provider says", () => {
   });
 
   it("is believed only with its signature over that exact body, once per event", async () => {
-    const set = await service.rpc("set_email_webhook_secret", { p_secret: WEBHOOK_SECRET });
-    expect(set.error).toBeNull();
     const payload = JSON.stringify({
       type: "email.bounced",
       created_at: new Date().toISOString(),

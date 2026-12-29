@@ -14,7 +14,8 @@ export async function sendEmail(
     const client = new Resend(settings.apiKey, { baseUrl: settings.baseUrl });
     return sendOutcome(
       await client.emails.send(
-        { from: settings.from, ...email },
+        // The tag comes back on the provider's notifications, so they name the send.
+        { from: settings.from, ...email, tags: [{ name: "report_send", value: idempotencyKey }] },
         { idempotencyKey, signal: AbortSignal.timeout(TIMEOUT_MS) },
       ),
     );

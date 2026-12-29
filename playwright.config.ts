@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { FAKE_RESEND_URL } from "./tests/helpers/fake-resend";
+import { FAKE_RESEND_URL, SENDING_SECRET } from "./tests/helpers/fake-resend";
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
@@ -35,6 +35,7 @@ export default defineConfig({
       // Report email goes to a stand-in on this machine, whatever .env.local says.
       RESEND_BASE_URL: FAKE_RESEND_URL,
       RESEND_API_KEY: "re_test_stand_in",
+      REPORT_SENDING_SECRET: SENDING_SECRET,
       EMAIL_FROM: "SiteSignal <reports@test.example>",
     },
     timeout: 180_000,

@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { deliveryOf } from "../../src/lib/reports/delivery";
 import { emailSettings, mayEmail, sendOutcome } from "../../src/lib/resend/rules";
 
-const env = { RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.example" };
+const env = {
+  RESEND_API_KEY: "re_x",
+  EMAIL_FROM: "a@b.example",
+  REPORT_SENDING_SECRET: "x".repeat(32),
+};
 
 describe("email settings", () => {
-  it("is off without a key and a sender", () => {
+  it("is off without a key, a sender and a long enough sending secret", () => {
+    expect(emailSettings({ ...env, REPORT_SENDING_SECRET: "short" })).toBeNull();
     expect(emailSettings({})).toBeNull();
     expect(emailSettings({ RESEND_API_KEY: "re_x" })).toBeNull();
   });

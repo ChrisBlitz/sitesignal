@@ -68,7 +68,7 @@ export async function resolve(input: unknown, values: unknown) {
   if (!parsed.success) {
     return {
       error: "Check the fields marked below.",
-      fields: { note: parsed.error.issues[0].message },
+      fields: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])),
     };
   }
   const supabase = await createClient();
@@ -76,10 +76,17 @@ export async function resolve(input: unknown, values: unknown) {
     p_send_id: target.data.sendId,
     p_sent: target.data.sent,
     p_note: parsed.data.note,
+    p_evidence: parsed.data.evidence,
   });
   if (error) return { error: "Nothing was changed. Try again in a minute." };
   revalidatePath("/admin", "layout");
   if (data === "busy") return { error: "Nothing was changed. It is being sent right now." };
+  if (data === "no_evidence") {
+    return { error: "Nothing was changed. The email service hasn't confirmed it accepted this." };
+  }
+  if (data === "accepted") {
+    return { error: "Nothing was changed. The email service has confirmed it accepted this." };
+  }
   if (data !== "saved") return { error: "Nothing was changed. It had already been settled." };
   return undefined;
 }

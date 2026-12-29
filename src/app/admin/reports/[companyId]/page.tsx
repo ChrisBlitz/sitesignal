@@ -100,7 +100,7 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
                 Trying again within a day can&apos;t deliver a second copy. After that, check the
                 email service and settle it by hand.
               </p>
-              <OpenSend sendId={open.id} canResolveAsSent={open.attempts > 0} />
+              <OpenSend sendId={open.id} accepted={report.accepted} />
             </section>
           ) : null}
 
@@ -275,7 +275,7 @@ function History({ sends }: { sends: Report["history"] }) {
                 />
                 {send.last_error || send.resolution_note ? (
                   <span className="block text-xs text-muted-foreground wrap-anywhere">
-                    {send.last_error ?? `By hand, ${send.resolved_by_email}: ${send.resolution_note}`}
+                    {send.last_error ?? `By hand, ${send.resolved_by_email}: ${send.resolution_note} Checked: ${send.resolution_evidence}`}
                   </span>
                 ) : null}
               </>

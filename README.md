@@ -6,16 +6,17 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M14 are complete. M15 is built and awaiting approval. Details: "Milestone status" in `handoff.md`.
+M1 to M15 are complete. Details: "Milestone status" in `handoff.md`.
 
 ## Report email
 
-Sending is off until `RESEND_API_KEY` and `EMAIL_FROM` are set (see `.env.example`). Outside production, only
+Sending is off until `RESEND_API_KEY`, `EMAIL_FROM` and `REPORT_SENDING_SECRET` are set (see `.env.example`), and
+`pnpm email:secrets` has stored the secrets in the database. Outside production, only
 addresses in `EMAIL_ALLOW_LIST` are emailed, so a development copy can't write to a customer by accident.
 
 To hear about bounces and deliveries, add a webhook in Resend pointing at `/api/webhooks/resend` for the
-`email.*` events, put its signing secret in `RESEND_WEBHOOK_SECRET`, and run `pnpm webhook:secret` once. Without it,
-sending still works and reports show as Accepted.
+`email.*` events, put its signing secret in `RESEND_WEBHOOK_SECRET`, and run `pnpm email:secrets` again. Without it,
+sending still works and reports show as Accepted, but an unconfirmed send can only be retried or marked not sent.
 
 Tests use a stand-in mail server on this machine and never contact Resend.
 

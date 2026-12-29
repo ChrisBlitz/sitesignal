@@ -78,36 +78,48 @@ export function SendPanel({
 
 export function OpenSend({
   sendId,
-  canResolveAsSent,
+  accepted,
 }: {
   sendId: string;
-  canResolveAsSent: boolean;
+  /** The email service's signed notification says it took this one. */
+  accepted: boolean;
 }) {
   const { result, pending, run } = useSending();
+  const settle = accepted
+    ? ({
+        sent: true,
+        label: "Mark as sent",
+        description: "The email service confirmed it accepted this. The leads become the customer's.",
+      } as const)
+    : ({
+        sent: false,
+        label: "Mark as not sent",
+        description:
+          "Only if the email service shows it never received it. The leads can then go in a new report.",
+      } as const);
   return (
     <div className="grid justify-items-start gap-2">
+      <p className="text-xs text-muted-foreground">
+        {accepted
+          ? "The email service confirmed it accepted this email."
+          : "It can only be marked as sent once the email service confirms it accepted it."}
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending} onClick={() => run(() => retry({ sendId }))}>
           {pending ? "Sending…" : "Try again"}
         </Button>
-        {(
-          [
-            [true, "Mark as sent", "Only if the email service shows it was accepted. The leads become the customer's."],
-            [false, "Mark as not sent", "Only if the email service shows it never received it. The leads can then go in a new report."],
-          ] as const
-        ).map(([sent, label, description]) =>
-          sent && !canResolveAsSent ? null : (
-            <DecisionDialog
-              key={label}
-              trigger={<Button variant="outline">{label}</Button>}
-              title={label}
-              description={`${description} This can't be changed afterwards.`}
-              confirmLabel={label}
-              fields={[{ name: "note", label: "How you checked", type: "textarea" }]}
-              action={(values) => resolve({ sendId, sent }, values)}
-            />
-          ),
-        )}
+        <DecisionDialog
+          key={settle.label}
+          trigger={<Button variant="outline">{settle.label}</Button>}
+          title={settle.label}
+          description={`${settle.description} This can't be changed afterwards.`}
+          confirmLabel={settle.label}
+          fields={[
+            { name: "note", label: "What happened", type: "textarea" },
+            { name: "evidence", label: "How you checked", type: "textarea" },
+          ]}
+          action={(values) => resolve({ sendId, sent: settle.sent }, values)}
+        />
       </div>
       <Outcome result={result} />
     </div>

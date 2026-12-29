@@ -10,9 +10,15 @@ const PORT = 3199;
 export const FAKE_RESEND_URL = `http://127.0.0.1:${PORT}`;
 export const WEBHOOK_SECRET = `whsec_${Buffer.from("a signing secret for tests only").toString("base64")}`;
 
+export const SENDING_SECRET = "a sending secret used only by tests";
+
+/** What the app signs to show a result is its own. */
+export const prove = (message: string) =>
+  createHmac("sha256", SENDING_SECRET).update(message).digest("hex");
+
 export interface Received {
   key: string;
-  body: { from: string; to: string; subject: string; html: string; text: string };
+  body: { from: string; to: string; subject: string; html: string; text: string; tags?: { name: string; value: string }[] };
 }
 
 /** What the next request gets. "lost" takes the email and then answers with an error. */

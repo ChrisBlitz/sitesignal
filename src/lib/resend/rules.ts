@@ -7,6 +7,8 @@ export interface EmailSettings {
   apiKey: string;
   from: string;
   baseUrl: string;
+  /** Shows the database that a result came from this server's own call. */
+  proofSecret: string;
   /** True when any address may be written to. */
   unrestricted: boolean;
   /** Addresses, or "@domain", that may be written to otherwise. */
@@ -20,7 +22,8 @@ const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
 export function emailSettings(env: Record<string, string | undefined>): EmailSettings | null {
   const apiKey = env.RESEND_API_KEY?.trim();
   const from = env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return null;
+  const proofSecret = env.REPORT_SENDING_SECRET?.trim();
+  if (!apiKey || !from || !proofSecret || proofSecret.length < 32) return null;
   const override = env.RESEND_BASE_URL?.trim().replace(/\/$/, "");
   // The only other place mail may go is a stand-in on this machine.
   if (override && override !== PROVIDER && !LOCAL.test(override)) return null;
@@ -28,6 +31,7 @@ export function emailSettings(env: Record<string, string | undefined>): EmailSet
   return {
     apiKey,
     from,
+    proofSecret,
     baseUrl,
     unrestricted: LOCAL.test(baseUrl) || env.VERCEL_ENV === "production",
     allowList: (env.EMAIL_ALLOW_LIST ?? "")

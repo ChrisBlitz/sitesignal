@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { mayEmail, type EmailSettings } from "@/lib/resend/rules";
 import { sendEmail } from "@/lib/resend/send";
@@ -15,10 +16,18 @@ const UNCONFIRMED =
 export const notAllowed = (address: string) =>
   `This system may not email ${address}. Outside production only allowed addresses receive mail.`;
 
+const prove = (settings: EmailSettings, message: string) =>
+  createHmac("sha256", settings.proofSecret).update(message).digest("hex");
+
+const NOT_STORED = `${NOTHING} The sending secret doesn't match the database. Run pnpm email:secrets.`;
+
 /** Takes one attempt at a send already written down, and records what happened. */
 export async function deliver(sendId: string, settings: EmailSettings): Promise<SendResult> {
   const supabase = await createClient();
-  const claim = await supabase.rpc("claim_send", { p_send_id: sendId });
+  const claim = await supabase.rpc("claim_send", {
+    p_send_id: sendId,
+    p_proof: prove(settings, `claim.${sendId}`),
+  });
   if (claim.error) return { error: `${NOTHING} Try again in a minute.` };
   const taken = claim.data as {
     result: string;
@@ -27,6 +36,7 @@ export async function deliver(sendId: string, settings: EmailSettings): Promise<
     html: string;
     text: string;
   };
+  if (taken.result === "not_set_up") return { error: NOT_STORED };
   if (taken.result === "busy") return { error: "It is being sent right now. Wait a minute." };
   if (taken.result === "expired") {
     return { error: "Too long has passed to send it again safely. Settle it by hand below." };
@@ -50,15 +60,18 @@ export async function deliver(sendId: string, settings: EmailSettings): Promise<
     const recorded = await supabase.rpc("record_send_accepted", {
       p_send_id: sendId,
       p_message_id: outcome.id,
+      p_proof: prove(settings, `accepted.${sendId}.${outcome.id}`),
     });
     // The email left. Trying again is safe: the provider won't send it twice.
     if (recorded.error || recorded.data !== "sent") return { error: UNCONFIRMED };
     return { sent: true };
   }
+  const rejected = outcome.kind === "rejected";
   const recorded = await supabase.rpc("record_send_failure", {
     p_send_id: sendId,
     p_error: outcome.error,
-    p_rejected: outcome.kind === "rejected",
+    p_rejected: rejected,
+    p_proof: prove(settings, `failed.${sendId}.${rejected}`),
   });
   if (!recorded.error && recorded.data === "failed") {
     return { error: `${NOTHING} The email service refused it: ${outcome.error}` };
@@ -73,6 +86,10 @@ export async function sendReport(
   settings: EmailSettings,
 ): Promise<SendResult> {
   const supabase = await createClient();
+  // Before anything is written down: a send that can't be recorded mustn't start.
+  const ready = await supabase.rpc("sending_ready", { p_proof: prove(settings, "ready") });
+  if (ready.error) return { error: `${NOTHING} Try again in a minute.` };
+  if (!ready.data) return { error: NOT_STORED };
   const found = await supabase.rpc("report_draft", { p_company_id: companyId });
   if (found.error || !found.data) return { error: `${NOTHING} Try again in a minute.` };
   const draft = parseDraft(found.data);

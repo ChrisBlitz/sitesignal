@@ -5,10 +5,10 @@ export const introSchema = z.object({
   intro: z.string().trim().max(1000, "Use 1,000 characters or fewer."),
 });
 
+const said = (empty: string) =>
+  z.string().trim().min(1, empty).max(500, "Use 500 characters or fewer.");
+
 export const resolutionSchema = z.object({
-  note: z
-    .string()
-    .trim()
-    .min(1, "Say how you checked.")
-    .max(500, "Use 500 characters or fewer."),
+  note: said("Say what happened."),
+  evidence: said("Say how you checked."),
 });

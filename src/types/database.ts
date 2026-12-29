@@ -207,14 +207,14 @@ isOneToOne: true
                   ]
                 },"email_events": {
                   Row: {
-                    "at": string,"detail": string | null,"event_id": string,"kind": string,"message_id": string,"received_at": string
+                    "at": string,"detail": string | null,"event_id": string,"kind": string,"message_id": string,"received_at": string,"send_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "at": string,"detail"?: string | null,"event_id": string,"kind": string,"message_id": string,"received_at"?: string
+                    "at": string,"detail"?: string | null,"event_id": string,"kind": string,"message_id": string,"received_at"?: string,"send_id"?: string | null
                   }
                   Update: {
-                    "at"?: string,"detail"?: string | null,"event_id"?: string,"kind"?: string,"message_id"?: string,"received_at"?: string
+                    "at"?: string,"detail"?: string | null,"event_id"?: string,"kind"?: string,"message_id"?: string,"received_at"?: string,"send_id"?: string | null
                   }
                   Relationships: [
                     
@@ -527,14 +527,14 @@ isOneToOne: false
                   ]
                 },"report_sends": {
                   Row: {
-                    "attempt_open": boolean,"attempts": number,"body_text": string,"company_id": string,"created_at": string,"created_by": string | null,"created_by_email": string,"first_attempt_at": string | null,"html": string,"id": string,"intro": string | null,"last_attempt_at": string | null,"last_error": string | null,"lead_count": number,"may_have_left": boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id": string | null,"recipient_email": string,"resolution_note": string | null,"resolved_by_email": string | null,"sent_at": string | null,"status": string,"subject": string,"uncertain_before": boolean
+                    "attempt_open": boolean,"attempts": number,"body_text": string,"company_id": string,"created_at": string,"created_by": string | null,"created_by_email": string,"first_attempt_at": string | null,"html": string,"id": string,"intro": string | null,"last_attempt_at": string | null,"last_error": string | null,"lead_count": number,"may_have_left": boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id": string | null,"recipient_email": string,"resolution_event_id": string | null,"resolution_evidence": string | null,"resolution_note": string | null,"resolved_by_email": string | null,"sent_at": string | null,"status": string,"subject": string,"uncertain_before": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempt_open"?: boolean,"attempts"?: number,"body_text": string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html": string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count": number,"may_have_left"?: boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id"?: string | null,"recipient_email": string,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject": string,"uncertain_before"?: boolean
+                    "attempt_open"?: boolean,"attempts"?: number,"body_text": string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html": string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count": number,"may_have_left"?: boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id"?: string | null,"recipient_email": string,"resolution_event_id"?: string | null,"resolution_evidence"?: string | null,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject": string,"uncertain_before"?: boolean
                   }
                   Update: {
-                    "attempt_open"?: boolean,"attempts"?: number,"body_text"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html"?: string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count"?: number,"may_have_left"?: boolean,"number"?: number,"period_next_starts_on"?: string,"period_starts_on"?: string,"provider_message_id"?: string | null,"recipient_email"?: string,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject"?: string,"uncertain_before"?: boolean
+                    "attempt_open"?: boolean,"attempts"?: number,"body_text"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html"?: string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count"?: number,"may_have_left"?: boolean,"number"?: number,"period_next_starts_on"?: string,"period_starts_on"?: string,"provider_message_id"?: string | null,"recipient_email"?: string,"resolution_event_id"?: string | null,"resolution_evidence"?: string | null,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject"?: string,"uncertain_before"?: boolean
                   }
                   Relationships: [
                     
@@ -595,7 +595,7 @@ isOneToOne: true
 { Args: { "p_company_id": string,"p_fingerprint": string,"p_html": string,"p_subject": string,"p_text": string }; Returns: Json
                            },
 "claim_send":
-{ Args: { "p_send_id": string }; Returns: Json
+{ Args: { "p_proof": string,"p_send_id": string }; Returns: Json
                            },
 "company_search":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
@@ -653,10 +653,10 @@ isOneToOne: true
 { Args: { "p_event_id": string,"p_payload": string,"p_signature": string,"p_timestamp": string }; Returns: string
                            },
 "record_send_accepted":
-{ Args: { "p_message_id": string,"p_send_id": string }; Returns: string
+{ Args: { "p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string
                            },
 "record_send_failure":
-{ Args: { "p_error": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
+{ Args: { "p_error": string,"p_proof": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
                            },
 "remove_assignment":
 { Args: { "p_assignment_id": string }; Returns: string
@@ -681,7 +681,7 @@ isOneToOne: true
             }[]
                            },
 "resolve_send":
-{ Args: { "p_note": string,"p_send_id": string,"p_sent": boolean }; Returns: string
+{ Args: { "p_evidence": string,"p_note": string,"p_send_id": string,"p_sent": boolean }; Returns: string
                            },
 "save_company_settings":
 { Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
@@ -691,6 +691,9 @@ isOneToOne: true
                            },
 "save_research":
 { Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json
+                           },
+"sending_ready":
+{ Args: { "p_proof": string }; Returns: boolean
                            },
 "set_company_block":
 { Args: { "p_blocked": boolean,"p_company_id": string,"p_reason": string }; Returns: string
@@ -706,6 +709,9 @@ isOneToOne: true
                            },
 "set_research_aside":
 { Args: { "p_permit_id": string,"p_status": string,"p_values": Json,"p_version": string }; Returns: string
+                           },
+"set_sending_secret":
+{ Args: { "p_secret": string }; Returns: undefined
                            },
 "similar_leads":
 { Args: { "p_permit_id": string }; Returns: {
