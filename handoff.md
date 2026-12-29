@@ -347,8 +347,8 @@ Each notes when it is built.
   and asked for the QA and a real-file test before closing; both passed on December 29, 2026. See "County report
   import (M19)" and "Responsive and accessibility QA (M19)". The security review and deploy checklist that the first
   plan also put in its last milestone have not been done.
-- **M20 (permit classification and scoring) is built, awaiting the owner's approval to close.** See "Permit
-  classification (M20)". M21 has not been started.
+- **M20 (permit classification and scoring) is complete.** The owner approved closing it on December 29, 2026. Its
+  rules are provisional. See "Permit classification (M20)". M21 has not been started.
 
 ## Known limitations carried forward
 
@@ -784,15 +784,25 @@ As built:
 - Classification writes nothing. It never changes research status, qualifies a lead or counts toward the guarantee,
   and customers see none of it.
 - On the October and November 1–15, 2026 county files: 3 relevant, 12 potentially relevant, 9 insufficient and 45
-  excluded. So 24 permits need research.
+  excluded. So 24 permits are **research candidates, not qualified leads**. None has been researched or qualified.
 
 Limitations:
 
-- It matches words. It will misread some descriptions, and the rules were written while looking at those 69 permits,
-  so no accuracy is known.
+- **The rules are provisional.** They have not been validated against outcomes reviewed by anyone independent. They
+  were written while looking at those 69 permits, so no accuracy is known.
+- It matches words, and will misread some descriptions.
 - No history of past scores, and no way to override a class.
 - Every view classifies all the permits it covers. That is fine for thousands; far more would call for storing
   results.
+
+## Test data in the local database (checked December 29, 2026)
+
+- The local development database holds 1,709 test permits. All are marked removed, so the permit list, research
+  queue and permit summary leave them out. It holds no companies, leads, assignments, reports or accounts.
+- Removed permits can still be opened by their address, and 127 test CSV imports show under Past imports.
+- No hosted database or deployment is connected, and no migration or seed file inserts permits. Nothing in the
+  project copies local rows anywhere. Someone with the database password could still copy them by hand.
+- A production database must be built from the migrations only, never from a copy of a development one.
 
 ## Delivered leads
 
