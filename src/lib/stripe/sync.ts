@@ -3,7 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { FIRST_PERIOD_PRICE_CENTS, STANDARD_PRICE_CENTS } from "@/lib/billing/plan";
 import { dayOf } from "@/lib/dates";
+import { emailSettings, type EmailSettings } from "@/lib/resend/rules";
 import type { Database } from "@/types/database";
+import { notifyRefunds, type RefundNotice } from "./refund-email";
 import type { StripeSettings } from "./rules";
 
 /*
@@ -23,6 +25,10 @@ export interface SyncRequest {
   customerId: string;
   event?: { id: string; type: string };
   flags?: Flag[];
+  /** Refunds Stripe would not make at all. */
+  refusals?: { refundRowId: string; attempt: number; reason: string }[];
+  /** How customers are told of a refund. Taken from the environment when not given. */
+  email?: EmailSettings | null;
 }
 
 export type SyncResult = "saved" | "gone" | "not_set_up";
@@ -50,20 +56,61 @@ const subscriptionOf = (invoice: Stripe.Invoice) =>
 const periodOf = (invoice: Stripe.Invoice) =>
   invoice.lines.data.find((line) => line.parent?.subscription_item_details)?.period;
 
-/** What was paid against an invoice, and how much of it has been refunded. */
+/** One of our refunds, as Stripe has it. */
+interface RefundState {
+  refundRowId: string;
+  attempt: number;
+  stripeRefundId: string;
+  status: "pending" | "succeeded" | "failed";
+  reason: string | null;
+}
+
+const gone = (refund: Stripe.Refund) => refund.status === "failed" || refund.status === "canceled";
+
+const refundStatus = (refund: Stripe.Refund) =>
+  gone(refund) ? "failed" : refund.status === "succeeded" ? "succeeded" : "pending";
+
+/** A dispute that is still open, or was lost. One that was won no longer holds anything. */
+async function isDisputed(stripe: Stripe, paymentIntentId: string) {
+  const disputes = await stripe.disputes.list({ payment_intent: paymentIntentId, limit: 10 });
+  return disputes.data.some((d) => d.status !== "won" && d.status !== "warning_closed");
+}
+
+/**
+ * What was paid against an invoice, and what has happened to it since. A refund
+ * that failed or was cancelled returned nothing.
+ */
 async function moneyOf(stripe: Stripe, invoiceId: string) {
   const payments = await stripe.invoicePayments.list({ invoice: invoiceId, status: "paid" });
   let paymentIntentId: string | null = null;
   let refundedCents = 0;
+  let disputed = false;
+  const refunds: RefundState[] = [];
   for (const payment of payments.data) {
     const intentId = idOf(payment.payment.payment_intent);
     if (!intentId) continue;
     paymentIntentId = intentId;
     const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] });
     const charge = intent.latest_charge;
-    if (charge && typeof charge !== "string") refundedCents += charge.amount_refunded;
+    if (charge && typeof charge !== "string" && charge.disputed) {
+      disputed ||= await isDisputed(stripe, intentId);
+    }
+    const list = await stripe.refunds.list({ payment_intent: intentId, limit: 20 });
+    for (const refund of list.data) {
+      if (!gone(refund)) refundedCents += refund.amount;
+      const rowId = refund.metadata?.guarantee_refund_id;
+      if (rowId) {
+        refunds.push({
+          refundRowId: rowId,
+          attempt: Number(refund.metadata?.attempt),
+          stripeRefundId: refund.id,
+          status: refundStatus(refund),
+          reason: refund.failure_reason ?? null,
+        });
+      }
+    }
   }
-  return { paymentIntentId, refundedCents };
+  return { paymentIntentId, refundedCents, disputed, refunds };
 }
 
 /**
@@ -126,6 +173,7 @@ export async function syncCompany(
   }
 
   const periods = [];
+  const refunds: RefundState[] = [];
   for (const invoice of invoices) {
     const period = periodOf(invoice);
     const subscriptionId = subscriptionOf(invoice);
@@ -140,10 +188,11 @@ export async function syncCompany(
     // Nothing more will be collected on an ended subscription's unfinished invoice.
     if (invoice.status === "draft" && (!subscription || !isLive(subscription))) status = "void";
     const discount = (invoice.total_discount_amounts ?? []).reduce((sum, d) => sum + d.amount, 0);
-    const money =
+    const { refunds: ours, ...money } =
       status === "paid"
         ? await moneyOf(stripe, invoice.id)
-        : { paymentIntentId: null, refundedCents: 0 };
+        : { paymentIntentId: null, refundedCents: 0, disputed: false, refunds: [] };
+    refunds.push(...ours);
     periods.push({
       invoiceId: invoice.id,
       subscriptionId,
@@ -164,7 +213,7 @@ export async function syncCompany(
   const card = method && typeof method !== "string" ? method.card : null;
   const periodEnd = current?.items.data[0]?.current_period_end;
 
-  const payload = JSON.stringify({
+  const { data, error } = await record(database, settings, {
     asOf: now.toISOString(),
     companyId: request.companyId,
     customerId: request.customerId,
@@ -183,15 +232,28 @@ export async function syncCompany(
       : null,
     periods,
     flags,
-  });
-  const { data, error } = await database.rpc("record_billing", {
-    p_payload: payload,
-    p_proof: createHmac("sha256", settings.billingSecret).update(payload).digest("hex"),
+    refunds,
+    refusals: request.refusals ?? [],
   });
   if (error) throw new Error("Could not record billing", { cause: error });
-  const saved = data as { result: string; blocked?: boolean };
+  const saved = data as unknown as { result: string; blocked?: boolean; notify?: RefundNotice[] };
   if (saved.result === "gone") return "gone";
   if (saved.result !== "saved") return "not_set_up";
+
+  const notified = await notifyRefunds(
+    request.email === undefined ? emailSettings(process.env) : request.email,
+    saved.notify ?? [],
+  );
+  if (notified.length) {
+    const noted = await record(database, settings, {
+      asOf: new Date().toISOString(),
+      companyId: request.companyId,
+      customerId: request.customerId,
+      notified,
+    });
+    // The email went. The next read tries the note again, under the same key.
+    if (noted.error) console.error("Could not note a refund email", noted.error);
+  }
 
   // A blocked company isn't charged again, whatever was chosen in the portal.
   if (saved.blocked && (await stopRenewal(stripe, live))) {
@@ -199,6 +261,15 @@ export async function syncCompany(
     return syncCompany(stripe, database, settings, request);
   }
   return "saved";
+}
+
+/** A billing write, with the proof that it comes from this server. */
+function record(database: SupabaseClient<Database>, settings: StripeSettings, body: object) {
+  const payload = JSON.stringify(body);
+  return database.rpc("record_billing", {
+    p_payload: payload,
+    p_proof: createHmac("sha256", settings.billingSecret).update(payload).digest("hex"),
+  });
 }
 
 /** True when there was a renewal to stop. */

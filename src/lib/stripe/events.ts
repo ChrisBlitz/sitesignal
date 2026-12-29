@@ -16,6 +16,10 @@ const HANDLED = new Set([
   "invoice.voided",
   "charge.refunded",
   "charge.dispute.created",
+  "charge.dispute.closed",
+  "refund.created",
+  "refund.updated",
+  "refund.failed",
 ]);
 
 const idOf = (value: unknown) =>
@@ -29,12 +33,24 @@ export async function handleEvent(
   event: Stripe.Event,
 ) {
   if (!HANDLED.has(event.type)) return "ignored";
-  const object = event.data.object as { customer?: unknown; charge?: unknown; id?: string };
+  const object = event.data.object as {
+    customer?: unknown;
+    charge?: unknown;
+    payment_intent?: unknown;
+    id?: string;
+  };
   let customerId = idOf(object.customer);
   const flags: Flag[] = [];
-  if (event.type === "charge.dispute.created") {
+  // Disputes and refunds name the payment, not the customer.
+  if (event.type.startsWith("charge.dispute.")) {
     const chargeId = idOf(object.charge);
     if (chargeId) customerId = idOf((await stripe.charges.retrieve(chargeId)).customer);
+  }
+  if (event.type.startsWith("refund.")) {
+    const intentId = idOf(object.payment_intent);
+    if (intentId) customerId = idOf((await stripe.paymentIntents.retrieve(intentId)).customer);
+  }
+  if (event.type === "charge.dispute.created") {
     flags.push({
       kind: "dispute",
       ref: object.id ?? event.id,

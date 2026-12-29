@@ -9,14 +9,20 @@ import {
   STANDARD_PRICE_CENTS,
   TARGET_LEADS,
 } from "@/lib/billing/plan";
+import { myRefunds } from "@/lib/billing/refunds";
 import { dollars, periodDays } from "@/lib/billing/summary";
-import { formatDay } from "@/lib/dates";
+import { dayOf, formatDay } from "@/lib/dates";
 import { requireCustomer } from "@/lib/permissions";
 import { formatRange, getMySubscription } from "@/lib/reports/customer";
 import { cannotSubscribe, refreshOwnBilling } from "@/lib/stripe/checkout";
 import { stripeSettings } from "@/lib/stripe/rules";
 import { createClient } from "@/lib/supabase/server";
-import { PAYMENT_STATUSES, SUBSCRIPTION_STATUSES } from "@/lib/ui/statuses";
+import {
+  CUSTOMER_REFUND_STATUSES,
+  PAYMENT_STATUSES,
+  SUBSCRIPTION_STATUSES,
+  type RefundStatus,
+} from "@/lib/ui/statuses";
 import { BillingButton } from "./billing-button";
 
 export const metadata: Metadata = { title: "Billing" };
@@ -37,6 +43,55 @@ const payment = (period: Period) =>
   period.refunded_cents > 0
     ? PAYMENT_STATUSES.refunded
     : PAYMENT_STATUSES[period.status as "open" | "paid" | "void"];
+
+function Refunds({ refunds }: { refunds: Awaited<ReturnType<typeof myRefunds>> }) {
+  return (
+    <section aria-labelledby="refunds" className="grid min-w-0 gap-2">
+      <h2 id="refunds" className="text-section font-semibold">
+        Guarantee refunds
+      </h2>
+      <DataTable
+        label="Guarantee refunds"
+        rows={refunds}
+        rowKey={(row) => row.period_id}
+        columns={[
+          {
+            key: "period",
+            header: "Billing period",
+            cell: (row) => {
+              const days = periodDays(row.starts_at, row.ends_at);
+              return formatRange(days.startsOn, days.lastDay);
+            },
+          },
+          {
+            key: "leads",
+            header: "Leads delivered",
+            // Not recorded for a refund made directly in Stripe.
+            cell: (row) => (row.delivered === null ? "Not recorded" : row.delivered),
+          },
+          {
+            key: "amount",
+            header: "Amount",
+            align: "right",
+            cell: (row) => dollars(row.amount_cents),
+          },
+          {
+            key: "status",
+            header: "Status",
+            cell: (row) => (
+              <StatusMark status={CUSTOMER_REFUND_STATUSES[row.status as RefundStatus]} />
+            ),
+          },
+          {
+            key: "date",
+            header: "Updated",
+            cell: (row) => formatDay(dayOf(new Date(row.updated_at))),
+          },
+        ]}
+      />
+    </section>
+  );
+}
 
 function Guarantee() {
   return (
@@ -67,9 +122,10 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
       console.error("Billing refresh failed", error),
     );
   }
-  const [subscription, periods] = await Promise.all([
+  const [subscription, periods, refunds] = await Promise.all([
     getMySubscription(viewer.company.blocked),
     history(),
+    myRefunds(),
   ]);
   const { access, period, renews, cancelDay, card } = subscription;
   const subscribed = subscription.live;
@@ -189,6 +245,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           </section>
           <Guarantee />
         </div>
+        {refunds.length ? <Refunds refunds={refunds} /> : null}
       </div>
     </>
   );

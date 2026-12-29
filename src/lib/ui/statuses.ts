@@ -71,3 +71,25 @@ export const PAYMENT_STATUSES = {
   void: { label: "Cancelled", shape: "dashed", tone: "neutral" },
   refunded: { label: "Refunded", shape: "solid", tone: "navy" },
 } as const satisfies Record<string, MarkStyle>;
+
+/** A guarantee refund, as an admin reads it. */
+export const REFUND_STATUSES = {
+  approved: { label: "Not sent yet", shape: "half", tone: "warning" },
+  pending: { label: "On its way", shape: "half", tone: "navy" },
+  succeeded: { label: "Refunded", shape: "solid", tone: "success" },
+  failed: { label: "Failed", shape: "dashed", tone: "error" },
+  settled: { label: "Settled by hand", shape: "solid", tone: "neutral" },
+  by_hand: { label: "Refunded in Stripe", shape: "solid", tone: "navy" },
+} as const satisfies Record<string, MarkStyle>;
+
+export type RefundStatus = keyof typeof REFUND_STATUSES;
+
+/** The same, as the customer is told. */
+export const CUSTOMER_REFUND_STATUSES: Record<RefundStatus, MarkStyle> = {
+  approved: { label: "On its way", shape: "half", tone: "navy" },
+  pending: { label: "On its way", shape: "half", tone: "navy" },
+  succeeded: { label: "Refunded", shape: "solid", tone: "success" },
+  failed: { label: "Delayed", shape: "half", tone: "warning" },
+  settled: { label: "Settled", shape: "solid", tone: "neutral" },
+  by_hand: { label: "Refunded", shape: "solid", tone: "success" },
+};
