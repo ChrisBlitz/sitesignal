@@ -20,7 +20,11 @@ Test mode only: a live key is refused until guarantee refunds are built (M18).
    and put its signing secret in `STRIPE_WEBHOOK_SECRET`. Events: `checkout.session.completed`,
    `customer.subscription.created`, `.updated`, `.deleted`, `invoice.created`, `.paid`, `.payment_failed`,
    `.payment_action_required`, `.voided`, `charge.refunded`, `charge.dispute.created`.
-5. In the Stripe dashboard, under Billing, Revenue recovery, leave a subscription past due when retries run out.
+5. In the Stripe dashboard:
+   - Billing, Revenue recovery: **leave a subscription past due** when retries run out. A new Stripe account may
+     cancel it instead, which can leave the unpaid invoice open and payable after its period has ended.
+   - Payment methods: offer **cards only**. Bank debits and other delayed methods leave an invoice unpaid for days.
+   - Business name, and time zone Eastern, so Stripe's pages match the app.
 
 Without all of these, the Billing screen says subscribing isn't open. `pnpm subscription:set` still gives a local
 company a subscription with no Stripe.

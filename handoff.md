@@ -618,8 +618,25 @@ As built:
 - Access, the current period and the guarantee count come from `billing_periods`, one row per invoice.
 - Any Stripe notification makes the app read that customer's subscriptions and invoices and record them.
 - A live Stripe key is refused.
-- Limitations: **never run against Stripe**; no alert about a new flag; the admin Billing menu item leads nowhere
-  until M18; an admin must open a company to see its flags.
+- Limitations: no alert about a new flag; the admin Billing menu item leads nowhere until M18; an admin must open a
+  company to see its flags.
+
+Run against Stripe test mode on December 28, 2026, with real Checkout, portal and test clocks, and notifications
+forwarded by the Stripe CLI. Passed: $99 then $150; cancel in the portal (it sets `cancel_at`, not
+`cancel_at_period_end`); failed renewal gives grace, and paying restores access; an unpaid period is voided and
+cancelled; coming back costs $150; a disputed card is flagged; blocking stops renewal.
+
+Not covered: a deployed webhook address, changing the card through the portal (the invoice was paid through the API),
+and delayed payment methods.
+
+Stripe account settings still to change (README, "Billing", step 5):
+
+- The test account **cancels** a subscription when retries run out. If that happens before the period ends, nothing
+  prompts the app to void the invoice until someone opens Billing after a checkout, an admin refreshes, or the
+  company subscribes again. Set it to leave the subscription past due.
+- Checkout offers Cash App Pay, Klarna and bank debit as well as cards.
+- The business name shows as "New Business".
+- Stripe's portal showed an evening purchase one day later than the app, which uses New York dates.
 
 ## Delivered leads
 
