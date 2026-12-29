@@ -411,6 +411,12 @@ Customers can:
 - Update cleaning specialties.
 - Manage account preferences.
 
+Approved by the owner on December 28, 2026 (M16, complete):
+
+- There is no setting to turn report emails off. Email remains the delivery mechanism.
+- Reports are downloaded through the browser's "Print or save as PDF".
+- Customers can't change their email address until a secure confirmation workflow exists.
+
 ### Billing
 
 Customers can:

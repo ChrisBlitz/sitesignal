@@ -337,8 +337,8 @@ Each notes when it is built.
   closing it on December 28, 2026.
 - **M15 (sending and delivery) is complete.** The owner approved closing it and its five decisions on December 28,
   2026, with one added rule: nothing is marked sent without evidence that Resend accepted it.
-- **M16 (customer overview, reports and account settings) is built and awaiting the owner's approval** (December 28,
-  2026). M17 is not started.
+- **M16 (customer overview, reports and account settings) is complete.** The owner approved closing it on December
+  28, 2026. M17 is to be planned and approved before any code.
 
 ## Known limitations carried forward
 
@@ -588,12 +588,11 @@ As built:
 - Account settings: name can be changed. Email is shown, not changed.
 - A report is saved as PDF through the browser's print dialog. No PDF library was added.
 
-**Not built. Ask the owner:**
+Decided by the owner on December 28, 2026 (overrides section 4 where they differ):
 
-- **Report emails on or off** (section 4). A report counts as sent only when Resend accepts its email, so it isn't
-  clear what "off" should do: how the leads are delivered, and what evidence marks the report sent.
-- Whether a generated PDF file is wanted instead of the browser's "Save as PDF". It needs a new library.
-- Whether customers can change their email address.
+- **No report-email on/off setting.** Email stays the way reports are delivered.
+- Reports are saved as PDF through the browser's print dialog.
+- Customers can't change their email address until there is a secure confirmation workflow.
 
 The Billing link in the menu leads nowhere until M17.
 
@@ -630,7 +629,7 @@ The Billing link in the menu leads nowhere until M17.
   subscription states.
 - Customers own their profile, areas and specialties. A blocked customer can sign in and change settings, and sees
   that the account is on hold without the reason.
-- Account settings (name, report emails) is M16.
+- Account settings (name; email shown only) was built in M16.
 
 **Not decided. Ask the owner before M18:**
 
