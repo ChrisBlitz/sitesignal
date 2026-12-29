@@ -330,8 +330,8 @@ Each notes when it is built.
   (`20261229070000_companies_existing_records.sql`).
 - **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
   (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
-- **M12 (customer leads and lead details) is built and awaits the owner's approval to close.** The owner asked for
-  it to be built on December 28, 2026. M13 is not started.
+- **M12 (customer leads and lead details) is complete.** The owner approved closing it on December 28, 2026.
+- M13 (outreach status, notes, disputes) is planned in `docs/m13-plan.md` and **not started**.
 
 ## Known limitations carried forward
 
@@ -467,8 +467,9 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
   invisible. Customers have no access to the lead or assignment tables; one function returns their own copies.
 - The copy holds verified contacts only. It never names who assigned it, other companies, or why a lead was marked
   incorrect.
-- A sent lead later marked incorrect stays visible, says it doesn't count toward the guarantee, and loses its Call
-  and Email buttons. **This was chosen during the build; change it if the owner prefers otherwise.**
+- **A sent lead later marked incorrect stays visible** (approved December 28, 2026). It is labelled Incorrect, says
+  it no longer counts toward the guarantee, gives no reason, has no Call or Email action, and keeps the copy as sent.
+  Blocked companies keep this access too.
 - "Ask for" is labelled Reviewed, not Verified as in the design: no separate verification of the title is recorded.
 - Outreach status, its column and filter, notes and disputes are M13. The Overview screen is M16; for now it links to
   the leads.
