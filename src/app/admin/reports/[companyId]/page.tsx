@@ -6,17 +6,22 @@ import { z } from "zod";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page";
 import { GuaranteeMeter } from "@/components/slot-meter";
+import { StatusMark } from "@/components/status-mark";
 import { EmptyState } from "@/components/states";
 import { GUARANTEED_LEADS, TARGET_LEADS } from "@/lib/billing/plan";
 import { reportDueDays } from "@/lib/billing/periods";
-import { formatDay } from "@/lib/dates";
+import { dayOf, formatDay, formatInstant } from "@/lib/dates";
 import { BUSINESS_TYPES, type BusinessType } from "@/lib/domain";
 import { ineligibilityText } from "@/lib/matching/eligibility";
 import { requireAdmin } from "@/lib/permissions";
+import { DELIVERY } from "@/lib/reports/delivery";
 import { reportName } from "@/lib/reports/due";
 import { renderReportEmail } from "@/lib/reports/email";
 import { getReport } from "@/lib/reports/queries";
+import { notAllowed } from "@/lib/reports/sending";
+import { emailSettings, mayEmail } from "@/lib/resend/rules";
 import { IntroForm } from "./intro-form";
+import { OpenSend, SendPanel } from "./send-panel";
 
 export const metadata: Metadata = { title: "Report" };
 
@@ -27,16 +32,26 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
   const { companyId } = await params;
   const report = z.uuid().safeParse(companyId).success ? await getReport(companyId) : null;
   if (!report) notFound();
-  const { company, due, ready, held, receiving } = report;
+  const { company, due, ready, held, receiving, open, history } = report;
   // Nothing is prepared for a company that isn't receiving, or owed, a report.
-  const sendable = receiving && due && ready.length > 0;
-  const email = sendable
-    ? renderReportEmail({
-        recipientName: company.recipient_name,
-        intro: report.intro || null,
-        leads: ready.map((item) => item.lead),
-      })
-    : null;
+  const sendable = !open && receiving && due && ready.length > 0;
+  // While a send is unsettled, what it holds is shown instead of the next report.
+  const email = open
+    ? { subject: open.subject, html: open.html, text: open.body_text }
+    : sendable
+      ? renderReportEmail({
+          recipientName: report.recipientName,
+          intro: report.intro || null,
+          leads: ready.map((item) => item.lead),
+        })
+      : null;
+  const to = open ? open.recipient_email : report.recipientEmail;
+  const settings = emailSettings(process.env);
+  const blocked = !settings
+    ? "Sending is off: email isn't set up on this server."
+    : mayEmail(settings, report.recipientEmail)
+      ? null
+      : notAllowed(report.recipientEmail);
 
   return (
     <div className="max-w-6xl">
@@ -65,41 +80,68 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
 
       <div className="grid items-start gap-8 xl:grid-cols-2">
         <div className="grid min-w-0 gap-6">
-          <section aria-labelledby="assigned">
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 id="assigned" className="text-section font-semibold">
-                Assigned leads
+          {open ? (
+            <section
+              aria-labelledby="unconfirmed"
+              className="grid gap-2 rounded-lg border border-warning/40 p-4"
+            >
+              <h2 id="unconfirmed" className="text-section font-semibold">
+                A send is unconfirmed
               </h2>
-              <p className="text-muted-foreground">
-                {ready.length} {ready.length === 1 ? "lead" : "leads"}
+              <p>
+                {open.lead_count} {open.lead_count === 1 ? "lead" : "leads"} to{" "}
+                <span className="wrap-anywhere">{open.recipient_email}</span>, started{" "}
+                {formatInstant(new Date(open.created_at))}. They are held until this is settled.
               </p>
-            </div>
-            {ready.length ? (
-              <DataTable
-                label="Assigned leads"
-                rows={ready}
-                rowKey={(item) => item.assignmentId}
-                columns={[
-                  {
-                    key: "business",
-                    header: "Business",
-                    cell: (item) => <LeadLink leadId={item.leadId} name={item.lead.businessName} />,
-                  },
-                  {
-                    key: "type",
-                    header: "Type",
-                    cell: (item) => BUSINESS_TYPES[item.lead.businessType as BusinessType],
-                  },
-                  { key: "ask", header: "Ask for", cell: (item) => item.lead.askForTitle },
-                  { key: "location", header: "Location", cell: (item) => item.lead.city },
-                ]}
-              />
-            ) : (
-              <EmptyState title="Nothing to send">
-                Assign leads to this company in <Link href="/admin/matching" className="text-primary underline">Matching</Link>.
-              </EmptyState>
-            )}
-          </section>
+              {open.last_error ? (
+                <p className="text-muted-foreground wrap-anywhere">{open.last_error}</p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                Trying again within a day can&apos;t deliver a second copy. After that, check the
+                email service and settle it by hand.
+              </p>
+              <OpenSend sendId={open.id} canResolveAsSent={open.attempts > 0} />
+            </section>
+          ) : null}
+
+          {/* While a send is unsettled, its leads aren't waiting and aren't counted yet. */}
+          {open && !ready.length ? null : (
+            <section aria-labelledby="assigned">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h2 id="assigned" className="text-section font-semibold">
+                  Assigned leads
+                </h2>
+                <p className="text-muted-foreground">
+                  {ready.length} {ready.length === 1 ? "lead" : "leads"}
+                </p>
+              </div>
+              {ready.length ? (
+                <DataTable
+                  label="Assigned leads"
+                  rows={ready}
+                  rowKey={(item) => item.assignmentId}
+                  columns={[
+                    {
+                      key: "business",
+                      header: "Business",
+                      cell: (item) => <LeadLink leadId={item.leadId} name={item.lead.businessName} />,
+                    },
+                    {
+                      key: "type",
+                      header: "Type",
+                      cell: (item) => BUSINESS_TYPES[item.lead.businessType as BusinessType],
+                    },
+                    { key: "ask", header: "Ask for", cell: (item) => item.lead.askForTitle },
+                    { key: "location", header: "Location", cell: (item) => item.lead.city },
+                  ]}
+                />
+              ) : (
+                <EmptyState title="Nothing to send">
+                  Assign leads to this company in <Link href="/admin/matching" className="text-primary underline">Matching</Link>.
+                </EmptyState>
+              )}
+            </section>
+          )}
 
           {held.length ? (
             <section aria-labelledby="held">
@@ -122,22 +164,37 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
             </section>
           ) : null}
 
-          {due ? <Guarantee report={report} due={due} /> : null}
+          {due && !open ? <Guarantee report={report} due={due} /> : null}
 
           {sendable ? (
-            <IntroForm companyId={company.company_id} version={report.version} intro={report.intro} />
+            <IntroForm
+              // Starts afresh after a send, which takes the introduction with it.
+              key={history.length}
+              companyId={company.company_id}
+              version={report.version}
+              intro={report.intro}
+            />
           ) : null}
+          <SendPanel
+            companyId={company.company_id}
+            ready={
+              sendable
+                ? { fingerprint: report.fingerprint, leads: ready.length, to: report.recipientEmail }
+                : null
+            }
+            blocked={blocked}
+          />
         </div>
 
         <section aria-labelledby="preview" className="min-w-0">
           <h2 id="preview" className="mb-2 text-section font-semibold">
-            Email preview
+            {open ? "Email in this send" : "Email preview"}
           </h2>
           {email ? (
             <div className="rounded-lg border">
               <dl className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-2 border-b bg-surface px-4 py-3">
                 <dt className="text-muted-on-tint">To</dt>
-                <dd className="wrap-anywhere">{company.recipient_email}</dd>
+                <dd className="wrap-anywhere">{to}</dd>
                 <dt className="text-muted-on-tint">Subject</dt>
                 <dd className="font-medium wrap-anywhere">{email.subject}</dd>
               </dl>
@@ -166,7 +223,67 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
           )}
         </section>
       </div>
+
+      {history.length ? <History sends={history} /> : null}
     </div>
+  );
+}
+
+function History({ sends }: { sends: Report["history"] }) {
+  return (
+    <section aria-labelledby="history" className="mt-8">
+      <h2 id="history" className="mb-2 text-section font-semibold">
+        Sent reports
+      </h2>
+      <DataTable
+        label="Sent reports"
+        rows={sends}
+        rowKey={(send) => send.id}
+        columns={[
+          {
+            key: "report",
+            header: "Report",
+            cell: (send) => reportName(send.number === 3 ? "top-up" : (send.number as 1 | 2)),
+          },
+          {
+            key: "period",
+            header: "Period from",
+            className: "compact:hidden",
+            cell: (send) => formatDay(send.period_starts_on),
+          },
+          { key: "leads", header: "Leads", cell: (send) => `${send.lead_count} ${send.lead_count === 1 ? "lead" : "leads"}` },
+          {
+            key: "when",
+            header: "Sent",
+            cell: (send) => (
+              <span className="whitespace-nowrap">
+                {send.sent_at ? formatDay(dayOf(new Date(send.sent_at))) : "Not sent"}
+              </span>
+            ),
+          },
+          {
+            key: "status",
+            header: "Delivery",
+            cell: (send) => (
+              <>
+                <StatusMark
+                  status={
+                    send.status === "failed"
+                      ? { label: "Failed", shape: "solid", tone: "error" }
+                      : DELIVERY[send.delivery]
+                  }
+                />
+                {send.last_error || send.resolution_note ? (
+                  <span className="block text-xs text-muted-foreground wrap-anywhere">
+                    {send.last_error ?? `By hand, ${send.resolved_by_email}: ${send.resolution_note}`}
+                  </span>
+                ) : null}
+              </>
+            ),
+          },
+        ]}
+      />
+    </section>
   );
 }
 
@@ -189,7 +306,8 @@ function Guarantee({ report, due }: { report: Report; due: NonNullable<Report["d
   return (
     <section aria-labelledby="guarantee" className="grid gap-3 rounded-lg border p-4">
       <h2 id="guarantee" className="text-section font-semibold">
-        This period&apos;s guarantee: {total} of {GUARANTEED_LEADS} with this report
+        This period&apos;s guarantee: {total} of {GUARANTEED_LEADS}{" "}
+        {report.ready.length ? "with this report" : "so far"}
       </h2>
       <GuaranteeMeter
         delivered={total}

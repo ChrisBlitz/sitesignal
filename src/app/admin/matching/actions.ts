@@ -51,6 +51,9 @@ export async function removeAssignment(input: unknown): Promise<MatchResult> {
   if (error) return FAILED;
   revalidatePath("/admin", "layout");
   if (data === "removed") return { done: "removed" };
+  if (data === "sending") {
+    return { error: "Not removed: it is in a report that is being sent." };
+  }
   if (data === "delivered") {
     return { error: "Not removed: it has been sent to this company." };
   }

@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { introSchema } from "@/lib/validation/reports";
+import { emailSettings } from "@/lib/resend/rules";
+import { deliver, sendReport, type SendResult } from "@/lib/reports/sending";
+import { introSchema, resolutionSchema } from "@/lib/validation/reports";
 
 export async function saveIntro(input: unknown, values: unknown) {
   await requireAdmin();
@@ -28,4 +30,56 @@ export async function saveIntro(input: unknown, values: unknown) {
   if (data !== "saved") return { error: "Nothing was saved. That company no longer exists." };
   revalidatePath(`/admin/reports/${target.data.companyId}`);
   return { saved: true };
+}
+
+const NOT_SET_UP = { error: "Nothing was sent. Email sending isn't set up on this server." };
+
+/** Sends what the admin was looking at, or nothing if it has changed since. */
+export async function send(input: unknown): Promise<SendResult> {
+  await requireAdmin();
+  const target = z
+    .object({ companyId: z.uuid(), fingerprint: z.string().regex(/^[0-9a-f]{32}$/) })
+    .safeParse(input);
+  if (!target.success) return { error: "Nothing was sent. Reload the page and try again." };
+  const settings = emailSettings(process.env);
+  if (!settings) return NOT_SET_UP;
+  const result = await sendReport(target.data.companyId, target.data.fingerprint, settings);
+  revalidatePath("/admin", "layout");
+  return result;
+}
+
+/** Another attempt at an unconfirmed send, with the same key, so it can't arrive twice. */
+export async function retry(input: unknown): Promise<SendResult> {
+  await requireAdmin();
+  const target = z.object({ sendId: z.uuid() }).safeParse(input);
+  if (!target.success) return { error: "Nothing was sent. Reload the page and try again." };
+  const settings = emailSettings(process.env);
+  if (!settings) return NOT_SET_UP;
+  const result = await deliver(target.data.sendId, settings);
+  revalidatePath("/admin", "layout");
+  return result;
+}
+
+export async function resolve(input: unknown, values: unknown) {
+  await requireAdmin();
+  const target = z.object({ sendId: z.uuid(), sent: z.boolean() }).safeParse(input);
+  if (!target.success) return { error: "Nothing was changed. Reload the page and try again." };
+  const parsed = resolutionSchema.safeParse(values);
+  if (!parsed.success) {
+    return {
+      error: "Check the fields marked below.",
+      fields: { note: parsed.error.issues[0].message },
+    };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("resolve_send", {
+    p_send_id: target.data.sendId,
+    p_sent: target.data.sent,
+    p_note: parsed.data.note,
+  });
+  if (error) return { error: "Nothing was changed. Try again in a minute." };
+  revalidatePath("/admin", "layout");
+  if (data === "busy") return { error: "Nothing was changed. It is being sent right now." };
+  if (data !== "saved") return { error: "Nothing was changed. It had already been settled." };
+  return undefined;
 }

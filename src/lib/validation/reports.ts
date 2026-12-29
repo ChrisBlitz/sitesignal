@@ -4,3 +4,11 @@ import { z } from "zod";
 export const introSchema = z.object({
   intro: z.string().trim().max(1000, "Use 1,000 characters or fewer."),
 });
+
+export const resolutionSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .min(1, "Say how you checked.")
+    .max(500, "Use 500 characters or fewer."),
+});

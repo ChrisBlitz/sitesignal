@@ -1,0 +1,109 @@
+import "server-only";
+import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
+import { mayEmail, type EmailSettings } from "@/lib/resend/rules";
+import { sendEmail } from "@/lib/resend/send";
+import { createClient } from "@/lib/supabase/server";
+import { renderReportEmail } from "./email";
+import { parseDraft } from "./queries";
+
+export type SendResult = { sent: true } | { error: string };
+
+const NOTHING = "Nothing was sent.";
+const UNCONFIRMED =
+  "We couldn't confirm that the email was accepted. Its leads are held until this is settled below.";
+
+export const notAllowed = (address: string) =>
+  `This system may not email ${address}. Outside production only allowed addresses receive mail.`;
+
+/** Takes one attempt at a send already written down, and records what happened. */
+export async function deliver(sendId: string, settings: EmailSettings): Promise<SendResult> {
+  const supabase = await createClient();
+  const claim = await supabase.rpc("claim_send", { p_send_id: sendId });
+  if (claim.error) return { error: `${NOTHING} Try again in a minute.` };
+  const taken = claim.data as {
+    result: string;
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+  };
+  if (taken.result === "busy") return { error: "It is being sent right now. Wait a minute." };
+  if (taken.result === "expired") {
+    return { error: "Too long has passed to send it again safely. Settle it by hand below." };
+  }
+  if (taken.result === "held") {
+    return {
+      error: "Not sent again: a lead or the company no longer qualifies. Settle it by hand below.",
+    };
+  }
+  if (taken.result !== "claimed") return { error: "It was already settled. Reload the page." };
+
+  const outcome = mayEmail(settings, taken.to)
+    ? await sendEmail(
+        settings,
+        { to: taken.to, subject: taken.subject, html: taken.html, text: taken.text },
+        sendId,
+      )
+    : ({ kind: "rejected", error: notAllowed(taken.to) } as const);
+
+  if (outcome.kind === "accepted") {
+    const recorded = await supabase.rpc("record_send_accepted", {
+      p_send_id: sendId,
+      p_message_id: outcome.id,
+    });
+    // The email left. Trying again is safe: the provider won't send it twice.
+    if (recorded.error || recorded.data !== "sent") return { error: UNCONFIRMED };
+    return { sent: true };
+  }
+  const recorded = await supabase.rpc("record_send_failure", {
+    p_send_id: sendId,
+    p_error: outcome.error,
+    p_rejected: outcome.kind === "rejected",
+  });
+  if (!recorded.error && recorded.data === "failed") {
+    return { error: `${NOTHING} The email service refused it: ${outcome.error}` };
+  }
+  return { error: UNCONFIRMED };
+}
+
+/** Writes down exactly what was previewed, then sends it. */
+export async function sendReport(
+  companyId: string,
+  fingerprint: string,
+  settings: EmailSettings,
+): Promise<SendResult> {
+  const supabase = await createClient();
+  const found = await supabase.rpc("report_draft", { p_company_id: companyId });
+  if (found.error || !found.data) return { error: `${NOTHING} Try again in a minute.` };
+  const draft = parseDraft(found.data);
+  const changed = `${NOTHING} The report changed since you reviewed it. Check it again.`;
+  if (draft.fingerprint !== fingerprint) return { error: changed };
+  if (!mayEmail(settings, draft.recipientEmail)) {
+    return { error: `${NOTHING} ${notAllowed(draft.recipientEmail)}` };
+  }
+  const leads = draft.items.filter((item) => !item.problem);
+  if (!leads.length) return { error: `${NOTHING} It has no lead that can be sent.` };
+  const email = renderReportEmail({
+    recipientName: draft.recipientName,
+    intro: draft.intro || null,
+    leads: leads.map((item) => sentLeadSchema.parse(item.lead)),
+  });
+  const begun = await supabase.rpc("begin_report_send", {
+    p_company_id: companyId,
+    p_fingerprint: fingerprint,
+    p_subject: email.subject,
+    p_html: email.html,
+    p_text: email.text,
+  });
+  if (begun.error) return { error: `${NOTHING} Try again in a minute.` };
+  const { result, id } = begun.data as { result: string; id?: string };
+  if (result === "started" && id) return deliver(id, settings);
+  const reasons: Record<string, string> = {
+    in_flight: `${NOTHING} A send for this company is already under way.`,
+    not_due: `${NOTHING} This company isn't owed a report right now.`,
+    nothing: `${NOTHING} It has no lead that can be sent.`,
+    no_recipient: `${NOTHING} The company has no email address.`,
+    changed,
+  };
+  return { error: reasons[result] ?? `${NOTHING} Reload the page and try again.` };
+}

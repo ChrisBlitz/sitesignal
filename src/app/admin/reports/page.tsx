@@ -41,18 +41,21 @@ export default async function ReportsPage() {
                 </Link>
               ),
             },
-            { key: "report", header: "Report", cell: (row) => reportName(row.due.number) },
+            { key: "report", header: "Report", cell: (row) => (row.due ? reportName(row.due.number) : "Earlier report") },
             {
               key: "due",
               header: "Due",
-              cell: (row) => (
-                <>
-                  <span className="block whitespace-nowrap">{formatDay(row.due.due)}</span>
-                  {row.due.overdue ? (
-                    <span className="block text-xs text-destructive">Overdue</span>
-                  ) : null}
-                </>
-              ),
+              cell: (row) =>
+                row.due ? (
+                  <>
+                    <span className="block whitespace-nowrap">{formatDay(row.due.due)}</span>
+                    {row.due.overdue ? (
+                      <span className="block text-xs text-destructive">Overdue</span>
+                    ) : null}
+                  </>
+                ) : (
+                  "-"
+                ),
             },
             {
               key: "leads",
@@ -91,7 +94,9 @@ export default async function ReportsPage() {
               cell: (row) => (
                 <StatusMark
                   status={
-                    row.ready_leads
+                    row.unsettled
+                      ? { label: "Send unconfirmed", shape: "solid", tone: "warning" }
+                      : row.ready_leads
                       ? { label: "Ready to review", shape: "half", tone: "navy" }
                       : { label: "No leads yet", shape: "dashed", tone: "neutral" }
                   }
