@@ -64,7 +64,11 @@ export default async function CustomerPage({
       ),
     ],
     ["Phone", company.phone],
-    ["Employees", company.employee_range ? EMPLOYEE_RANGES[company.employee_range as EmployeeRange] : null],
+    [
+      "Employees",
+      // Anything stored before there were ranges is shown as it is.
+      EMPLOYEE_RANGES[company.employee_range as EmployeeRange] ?? company.employee_range,
+    ],
     ["Service areas", areaText(company)],
     ["Specialties", specialtyText(company)],
     ["Signed up", formatDay(dayOf(new Date(company.created_at)))],

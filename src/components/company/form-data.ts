@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { getCompany } from "@/lib/companies/queries";
-import type { EmployeeRange, Specialty } from "@/lib/domain";
+import { EMPLOYEE_RANGES, type EmployeeRange, type Specialty } from "@/lib/domain";
 import { listCounties } from "@/lib/permits/queries";
 
 /** What the company form starts from. */
@@ -15,7 +15,10 @@ export async function companyFormData(companyId: string) {
       name: company.name,
       website: company.website ?? "",
       phone: company.phone ?? "",
-      employeeRange: (company.employee_range ?? "") as EmployeeRange | "",
+      // Text stored before there were ranges can't be chosen, so it starts empty.
+      employeeRange: Object.hasOwn(EMPLOYEE_RANGES, company.employee_range ?? "")
+        ? (company.employee_range as EmployeeRange)
+        : ("" as const),
       counties: company.areas.map((a) => a.county!.id).toSorted(),
       // A county that has since opened is chosen as a service area instead.
       waitlist: company.waitlist

@@ -307,6 +307,30 @@ describe("the manual block", () => {
   });
 });
 
+describe("a company with text from before M10", () => {
+  it("can still be blocked, unblocked and saved, and keeps the text until then", async () => {
+    const account = await customer();
+    // Only the database owner can write these now; the trigger is off for this one statement.
+    ownerSql(`
+      begin;
+      alter table public.companies disable trigger companies_check_text;
+      update public.companies set employee_range = 'about 10', phone = e'\\u200b'
+       where id = ${sqlText(account.companyId)};
+      alter table public.companies enable trigger companies_check_text;
+      commit;
+    `);
+
+    expect((await block(account.companyId, true)).data).toBe("saved");
+    expect((await block(account.companyId, false)).data).toBe("saved");
+    expect((await read(account.companyId)).employee_range).toBe("about 10");
+
+    const refused = await saveSettings(account.client, { p_employee_range: "about 20" });
+    expect(refused.error?.code).toBe("23514");
+    expect((await saveSettings(account.client, { p_employee_range: "6-15" })).data).toBe("saved");
+    expect((await read(account.companyId)).employee_range).toBe("6-15");
+  });
+});
+
 describe("the admin list", () => {
   it("finds a company by name or email, and filters by status", async () => {
     const account = await customer();
