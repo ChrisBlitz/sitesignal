@@ -32,12 +32,21 @@ function Slots({ kinds, size }: { kinds: SlotKind[]; size: Size }) {
 }
 
 /** Six guaranteed slots, a divider, then four toward the target. */
-export function GuaranteeMeter({ delivered, size = "lg" }: { delivered: number; size?: Size }) {
+export function GuaranteeMeter({
+  delivered,
+  size = "lg",
+  label,
+}: {
+  delivered: number;
+  size?: Size;
+  /** What the count is, when it isn't all delivered yet. */
+  label?: string;
+}) {
   const { guaranteed, extra } = guaranteeSlots(delivered);
   return (
     <span
       role="img"
-      aria-label={`${delivered} leads delivered. Guaranteed: ${GUARANTEED_LEADS}. Target: ${TARGET_LEADS}, not guaranteed.`}
+      aria-label={`${label ?? `${delivered} leads delivered`}. Guaranteed: ${GUARANTEED_LEADS}. Target: ${TARGET_LEADS}, not guaranteed.`}
       className="flex min-w-0 max-w-full items-center gap-1"
     >
       <Slots kinds={guaranteed} size={size} />
