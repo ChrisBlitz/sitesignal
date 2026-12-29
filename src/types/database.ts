@@ -251,6 +251,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lead_disputes": {
+                  Row: {
+                    "assignment_id": string,"company_id": string,"decided_at": string | null,"decided_by": string | null,"decided_by_email": string | null,"id": string,"lead_id": string,"message": string | null,"opened_at": string,"opened_by": string | null,"outcome": string | null,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment_id": string,"company_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_email"?: string | null,"id"?: string,"lead_id": string,"message"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"outcome"?: string | null,"reason": string
+                  }
+                  Update: {
+                    "assignment_id"?: string,"company_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_by_email"?: string | null,"id"?: string,"lead_id"?: string,"message"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"outcome"?: string | null,"reason"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"lead_events": {
                   Row: {
                     "actor_email": string,"actor_id": string | null,"at": string,"id": number,"kind": string,"lead_id": string | null,"permit_ids": (string)[],"reason": string,"snapshot": NonNullable<Json>
@@ -261,6 +275,20 @@ isOneToOne: false
                   }
                   Update: {
                     "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: never,"kind"?: string,"lead_id"?: string | null,"permit_ids"?: (string)[],"reason"?: string,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"lead_notes": {
+                  Row: {
+                    "assignment_id": string,"at": string,"author_id": string | null,"body": string,"company_id": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment_id": string,"at"?: string,"author_id"?: string | null,"body": string,"company_id": string,"id"?: never
+                  }
+                  Update: {
+                    "assignment_id"?: string,"at"?: string,"author_id"?: string | null,"body"?: string,"company_id"?: string,"id"?: never
                   }
                   Relationships: [
                     
@@ -290,6 +318,20 @@ isOneToOne: true
       referencedRelation: "permits"
       referencedColumns: ["id"]
     }
+                  ]
+                },"lead_status_events": {
+                  Row: {
+                    "actor_id": string | null,"assignment_id": string,"at": string,"company_id": string,"id": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"assignment_id": string,"at"?: string,"company_id": string,"id"?: never,"status": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"assignment_id"?: string,"at"?: string,"company_id"?: string,"id"?: never,"status"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"leads": {
                   Row: {
@@ -472,6 +514,9 @@ isOneToOne: true
             "account_status":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
                            },
+"add_lead_note":
+{ Args: { "p_body": string,"p_id": string }; Returns: string
+                           },
 "assign_lead":
 { Args: { "p_company_id": string,"p_lead_id": string,"p_version": string }; Returns: string
                            },
@@ -486,6 +531,9 @@ isOneToOne: true
                            },
 "create_my_company":
 { Args: { "p_company_name": string,"p_full_name": string }; Returns: string
+                           },
+"decide_dispute":
+{ Args: { "p_dispute_id": string,"p_message": string,"p_outcome": string }; Returns: string
                            },
 "detach_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
@@ -513,8 +561,11 @@ isOneToOne: true
                            },
 "my_leads":
 { Args: Record<PropertyKey, never>; Returns: {
-              "business_name": string,"business_type": string,"city": string,"county": string,"delivered_at": string,"has_email": boolean,"has_name": boolean,"has_phone": boolean,"id": string,"incorrect": boolean,"issue_date": string,"lead": Json,"permit_number": string,"project_type": string,"search_text": string
+              "business_name": string,"business_type": string,"can_dispute": boolean,"city": string,"county": string,"delivered_at": string,"dispute_message": string,"dispute_opened_at": string,"dispute_outcome": string,"dispute_reason": string,"dispute_until": string,"has_email": boolean,"has_name": boolean,"has_phone": boolean,"id": string,"incorrect": boolean,"issue_date": string,"lead": Json,"permit_number": string,"project_type": string,"search_text": string,"status": string
             }[]
+                           },
+"open_dispute":
+{ Args: { "p_id": string,"p_reason": string }; Returns: string
                            },
 "permits_nearby":
 { Args: { "p_permit_id": string }; Returns: {
@@ -541,6 +592,9 @@ isOneToOne: true
                            },
 "set_company_block":
 { Args: { "p_blocked": boolean,"p_company_id": string,"p_reason": string }; Returns: string
+                           },
+"set_lead_status":
+{ Args: { "p_from": string,"p_id": string,"p_to": string }; Returns: Json
                            },
 "set_main_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string

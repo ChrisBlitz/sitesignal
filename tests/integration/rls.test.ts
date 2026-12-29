@@ -133,6 +133,10 @@ beforeAll(async () => {
   for (const [table, row] of [
     ["lead_assignments", { lead_id: leadId, company_id: beta.companyId, assigned_by: adminId }],
     ["assignment_events", { lead_id: leadId, company_id: beta.companyId, kind: "assigned" }],
+    // Records about an assignment; no assignment is needed to protect them.
+    ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
+    ["lead_notes", { assignment_id: beta.companyId, company_id: beta.companyId, body: "Private" }],
+    ["lead_disputes", { assignment_id: beta.companyId, company_id: beta.companyId, lead_id: leadId, reason: "Wrong" }],
   ] as const) {
     const added = ownerInsert(table, row);
     if (added.error) throw new Error(added.error.message);
@@ -290,6 +294,24 @@ const TABLES: Record<
     owner: () => beta.companyId,
     insert: () => ({ lead_id: leadId, company_id: beta.companyId, kind: "assigned" }),
     update: { actor_email: "hijacked@test.example" },
+  },
+  lead_status_events: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }),
+    update: { status: "lost" },
+  },
+  lead_notes: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ assignment_id: beta.companyId, company_id: beta.companyId, body: "Planted" }),
+    update: { body: "Hijacked" },
+  },
+  lead_disputes: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ assignment_id: leadId, company_id: beta.companyId, lead_id: leadId, reason: "No" }),
+    update: { outcome: "confirmed" },
   },
   company_specialties: {
     ownerColumn: "company_id",
