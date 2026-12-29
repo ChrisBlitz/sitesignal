@@ -100,6 +100,7 @@ Separate route group, admin role only.
 | Screen | What it does |
 |---|---|
 | Overview | Permits imported, leads researched, qualified, Early Watch, active customers, reports awaiting delivery. Things that need attention. |
+| Work queue | What's ready to approve, what needs a second look, what's missing, and which companies to give each lead to. |
 | Permits | Search and filter. Add one by hand, import a CSV, or upload the county's Excel report. |
 | Lead research | Queue on the left, original permit and form in the middle, live nine-item checklist on the right. The Qualify button stays off until all nine pass. |
 | Qualified leads | List with how many of the three spots are used. |
@@ -354,7 +355,9 @@ Each notes when it is built.
   before larger-scale lead creation. See "Business identification (M21)".
 - **M22 (contact research) is complete.** The owner approved closing it on December 29, 2026; the code is commit
   `b452bb5`. It has not been tried on real businesses. Any future outreach must enforce do-not-contact before
-  sending. See "Contact research (M22)". M23 has not been started.
+  sending. See "Contact research (M22)".
+- **M23 (qualification and matching work queue) is built** (December 29, 2026) and waits for the owner's review. See
+  "Work queue: qualification and matching (M23)". M24 has not been started.
 
 ## Known limitations carried forward
 
@@ -913,6 +916,101 @@ Smaller limits:
 - Which contact fields the federal provider registry publishes, and any limits on its use by program, were not
   confirmed. The app only links to its search page.
 
+## Work queue: qualification and matching (M23)
+
+Built December 29, 2026. It reduces the clicking between research and delivery. It changes none of the nine
+requirements, who may receive a lead, billing, the guarantee or anything already delivered.
+
+**Qualification.** `/admin/queue` works out, each time it is opened, which of the nine each researched lead lacks
+(with the same database function that enforces them) and shows what backs each one, with who confirmed it and when.
+Nothing is stored, so there is no result to go stale. **Nothing qualifies by itself**: "Approve as qualified" is an
+admin's decision, recorded in the lead's history. An approval is refused if the lead or any of its permits changed
+since the page was drawn, or if a concern is waiting.
+
+Each lead is in one list:
+
+| List | Meaning |
+|---|---|
+| Needs review | A duplicate, or research contradicts the lead. |
+| Ready to approve | All nine met, not yet approved. |
+| Waiting for companies | Qualified with a spot open. |
+| Missing information | Not all nine met. |
+
+**Which facts still need a person.** The permit supplies project type, issue date and permit number (and the address
+text). A person must still supply or confirm: the business name and type, that it is at the address, the reason and
+its evidence, a phone verified by a call or an email verified by a reply, and a job title to ask for. An M20 score, an
+M21 confirmed identity and an M22 recorded contact count toward none of these.
+
+**Concerns.** Each is worked out from current research:
+
+- Identity research rejected this business at the permit, or confirmed a different occupant there.
+- Another lead at the location may be the same business under another of its recorded names.
+- A contact the lead relies on is flagged (including "do not contact") or was erased.
+- The county file has a newer row nobody has reviewed.
+
+"Mark checked" needs a note, is recorded with who and when, and lasts until the facts behind it change. A concern
+holds back the queue's Approve and Assign buttons only. It does not change the nine, remove an assignment or stop a
+report: the Qualify button on the research screen and Assign on the Matching screen work as before, with the concern
+shown beside them. "Do not contact" still doesn't prevent delivery.
+
+**Matching.** For each open lead the queue lists the eligible companies to suggest, the others with the reason each
+can't have it, and one button that assigns the suggested ones together or not at all. Each assignment goes through the
+same database check and lock as before (county served and live, specialty, subscription, three at most, the period's
+reports not all sent). Suggestions are ordered by fewest leads sent and waiting this period, then fewest days left, then
+name. That order is a suggestion chosen to help the six-lead guarantee, not a rule; the Matching screen allows any
+eligible company.
+
+**What happens when something changes.**
+
+| Change | Effect |
+|---|---|
+| Permit corrected | As before: an address or city change clears the address confirmation and contact checks; a description or project type change clears evidence that rested on the permit. A qualified lead that no longer passes returns to research. |
+| Permit removed | Only a New permit can be removed, so no qualified lead is affected. |
+| Business rejected or merged, contact flagged or erased, newer county row | Concern to review. Qualification, assignments and delivered reports unchanged. |
+| Service area, specialty or block | As before: unsent assignments that no longer fit are removed, with the reason. |
+| Subscription lapsed or past due | As before: nothing removed; the company isn't eligible and sending is held. |
+| Anything, for a lead already delivered | The delivered copy never changes. Corrections and disputes work as before. |
+
+Code: `src/lib/review/`, `src/app/admin/queue/`, migration `20261229200000_qualification_review.sql`.
+
+Manual work that remains: all research and verification above, approving each lead, checking concerns, assigning, and
+reviewing and sending reports.
+
+Limitations:
+
+1. **Not tried on real businesses**, and no real lead is researched or qualified.
+2. **The alternate-name duplicate gap is narrowed, not closed.** The new concern sees it only when both names are
+   recorded on one business (or merged businesses), and it doesn't stop the research screen qualifying the lead. It
+   must still be fixed before larger-scale lead creation.
+3. The queue is worked out in full on each visit. It suits one operator with hundreds of leads; it has not been
+   measured with thousands, and every qualified lead with an open spot is checked against every company.
+4. Old qualified leads with open spots stay in "Waiting for companies" for good. There is no way to retire one.
+5. Qualifying and assigning are done one lead at a time; there is no bulk action.
+6. A concern raised by erasing a contact stays until checked, even if the lead's contact is changed afterwards.
+7. Someone with the database owner's credentials can bypass these protections, as with all others.
+
+**Required before any outreach is sent: a persistent suppression system.** The "do not contact" flag sits on one
+contact record and is lost when that record is erased, so it is not enough. Suppression must:
+
+- Store normalized suppressed values independently of contact records.
+- Survive erasure and editing of contacts.
+- Refuse the same phone or email recorded through any other contact record or lead.
+- Be checked immediately before every send and every scheduled follow-up.
+- Have access controls, and keep no more personal data than it needs.
+
+Not designed or built.
+
+**Verification (December 29, 2026):** typecheck, lint and production build clean; 371 unit, 26 database (pgTAP),
+960 integration and 146 browser tests passed; secret scan found nothing. The accessibility sweep made 184 screen
+visits and 22 dialog checks with no findings. Two cosmetic fixes to the queue (a doubled full stop, the warning box
+on phones) came after the sweep; the other checks were rerun after them.
+
+**Test reliability, found during M23.** Database tests sometimes passed the 5-second default when 22 files ran together
+on a busy machine (alone they take under a second; the longest in parallel took 4.2). The database tests' limit is now
+20 seconds. The browser test `matching.spec.ts` "a sent lead can be fixed…" failed once in M22 and once here; here the
+cause was a slow lookup added by M23 (370 ms per lead), fixed before delivery. The M22 failure happened while the
+accessibility sweep was running alongside, and its cause was not established.
+
 ## Test data in the local database (checked December 29, 2026)
 
 - The local development database holds 1,709 test permits. All are marked removed, so the permit list, research
@@ -972,7 +1070,7 @@ Smaller limits:
 
 ## Still required before launch
 
-- Before any outreach is sent: enforce do-not-contact (see "Contact research (M22)").
+- Before any outreach is sent: a persistent suppression system (see "Work queue: qualification and matching (M23)").
 - Before larger-scale lead creation: close the alternate-name duplicate gap (see "Business identification (M21)").
 - The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
 - A verified email domain and Resend configuration.

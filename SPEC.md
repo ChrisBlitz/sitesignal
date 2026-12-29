@@ -306,6 +306,10 @@ A lead cannot be marked qualified without:
 
 Human approval is mandatory.
 
+The administrator has a work queue (added December 29, 2026; M23) that works out, for each researched lead, which of
+the nine are met and what backs each, and lists what is ready to approve, what is missing, what needs a second look and
+what is waiting for companies. It qualifies nothing by itself. See `handoff.md`.
+
 ## 4.6 Customer Matching
 
 Match qualified leads to eligible cleaning companies.
@@ -334,6 +338,21 @@ Additional rules:
 - Concurrent assignments must not exceed the limit.
 
 Lead distribution is limited, not exclusive.
+
+The system suggests companies for a qualified lead's open spots; an administrator approves each assignment.
+Eligibility is decided by the database, the same way whether one company or several are assigned (M23).
+
+### Before Any Outreach Is Sent
+
+Outreach is not part of version 1. No future feature may send or call until a suppression system exists that:
+
+- Stores normalized suppressed phone numbers and email addresses separately from contact records.
+- Keeps them when a contact is edited or erased, so neither action lifts a suppression.
+- Refuses the same number or address however it is recorded.
+- Is checked immediately before every send and every scheduled follow-up.
+- Has access controls and keeps no more personal data than suppression needs.
+
+The "do not contact" flag on a contact record does not meet this.
 
 Do not implement exclusive lead pricing in version 1.
 

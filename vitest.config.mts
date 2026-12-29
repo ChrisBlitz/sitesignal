@@ -10,5 +10,9 @@ export default defineConfig({
   },
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    // Database tests make dozens of round trips and share one local database
+    // across files. Alone they finish in under a second; on a busy machine the
+    // longest pass 4 seconds and went over the 5-second default now and then.
+    testTimeout: 20_000,
   },
 });

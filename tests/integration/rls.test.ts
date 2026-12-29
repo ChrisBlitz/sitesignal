@@ -230,6 +230,7 @@ beforeAll(async () => {
         status: "approved",
       },
     ],
+    ["lead_concern_events", { lead_id: leadId, kind: "county_changed", signature: RUN, action: "reviewed" }],
     ["report_send_items", { send_id: sendId, assignment_id: beta.companyId, lead_id: leadId, lead: {} }],
     ["email_events", { event_id: eventId, message_id: eventId, kind: "bounced", at: "2026-01-01T00:00:00Z" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
@@ -331,6 +332,12 @@ const TABLES: Record<
     owner: () => leadId,
     insert: () => ({ lead_id: leadId, permit_id: permitId }),
     update: { added_at: "2000-01-01T00:00:00Z" },
+  },
+  lead_concern_events: {
+    ownerColumn: "lead_id",
+    owner: () => leadId,
+    insert: () => ({ lead_id: leadId, kind: "county_changed", signature: "planted", action: "reviewed" }),
+    update: { note: "Hijacked" },
   },
   lead_contacts: {
     // A lead has a phone row and an email row, so pick one by its value.

@@ -2,6 +2,7 @@ import {
   Building2,
   Clock,
   Flag,
+  ListChecks,
   CreditCard,
   FileText,
   House,
@@ -33,6 +34,7 @@ export const NAV: Record<AppVariant, NavItem[]> = {
   ],
   admin: [
     { href: "/admin", label: "Overview", icon: House },
+    { href: "/admin/queue", label: "Work queue", short: "Queue", icon: ListChecks },
     { href: "/admin/permits", label: "Permits", icon: Stamp },
     { href: "/admin/research", label: "Lead research", icon: Search },
     { href: "/admin/leads", label: "Qualified leads", icon: Building2 },

@@ -511,6 +511,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lead_concern_events": {
+                  Row: {
+                    "action": string,"actor_email": string,"actor_id": string | null,"at": string,"id": number,"kind": string,"lead_id": string,"note": string,"signature": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: never,"kind": string,"lead_id": string,"note"?: string,"signature": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: never,"kind"?: string,"lead_id"?: string,"note"?: string,"signature"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"lead_contacts": {
                   Row: {
                     "checked_at": string | null,"checked_by": string | null,"lead_id": string,"method": string | null,"source_url": string,"state": string,"type": string,"value": string
@@ -877,8 +891,14 @@ isOneToOne: true
 "add_lead_note":
 { Args: { "p_body": string,"p_id": string }; Returns: string
                            },
+"approve_lead":
+{ Args: { "p_checked": string,"p_lead_id": string,"p_version": string }; Returns: Json
+                           },
 "approve_refund":
 { Args: { "p_period_id": string }; Returns: Json
+                           },
+"assign_companies":
+{ Args: { "p_companies": (string)[],"p_lead_id": string,"p_version": string }; Returns: string
                            },
 "assign_lead":
 { Args: { "p_company_id": string,"p_lead_id": string,"p_version": string }; Returns: string
@@ -956,6 +976,11 @@ isOneToOne: true
 "lead_conflicts":
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"blocks": boolean,"business_name": string,"city": string,"lead_id": string,"permit_id": string
+            }[]
+                           },
+"lead_review":
+{ Args: { "p_lead_id"?: string }; Returns: {
+              "checked": string,"companies": Json,"concerns": Json,"county_live": boolean,"duplicate": boolean,"facts": Json,"lead_id": string,"missing": (string)[],"permit_id": string,"qualified_at": string,"spots": number,"version": string
             }[]
                            },
 "mark_businesses_different":
@@ -1055,6 +1080,9 @@ isOneToOne: true
                            },
 "retry_refund":
 { Args: { "p_refund_id": string }; Returns: string
+                           },
+"review_concern":
+{ Args: { "p_kind": string,"p_lead_id": string,"p_note": string,"p_signature": string }; Returns: string
                            },
 "review_county_change":
 { Args: { "p_id": string }; Returns: boolean

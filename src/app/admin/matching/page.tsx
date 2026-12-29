@@ -20,8 +20,11 @@ import {
 } from "@/lib/matching/eligibility";
 import { getMatching, getMatchingLead } from "@/lib/matching/queries";
 import { requireAdmin } from "@/lib/permissions";
+import { loadReview } from "@/lib/review/load";
+import { createClient } from "@/lib/supabase/server";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/ui/statuses";
 import { parsePermitFilters } from "@/lib/validation/permit";
+import { Concerns } from "../queue/concerns";
 import { MatchAction } from "./match-action";
 
 export const metadata: Metadata = { title: "Matching" };
@@ -166,7 +169,10 @@ export default async function MatchingPage({ searchParams }: PageProps<"/admin/m
 }
 
 async function Matching({ lead }: { lead: NonNullable<Awaited<ReturnType<typeof getMatchingLead>>> }) {
-  const { companies, removed, statuses } = await getMatching(lead.id);
+  const [{ companies, removed, statuses }, [review]] = await Promise.all([
+    getMatching(lead.id),
+    loadReview(await createClient(), lead.id),
+  ]);
   const businessType = lead.business_type as BusinessType;
   const needed: Specialty = specialtyFor(businessType);
   const holders = companies
@@ -198,6 +204,8 @@ async function Matching({ lead }: { lead: NonNullable<Awaited<ReturnType<typeof 
           }}
         />
       </div>
+
+      {review ? <Concerns lead={review} /> : null}
 
       {leadProblem ? (
         <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">

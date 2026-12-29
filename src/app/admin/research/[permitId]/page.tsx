@@ -20,6 +20,7 @@ import {
   listQueue,
 } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
+import { loadReview } from "@/lib/review/load";
 import { opportunityFor } from "@/lib/permits/opportunity";
 import { getPermit, listCountyRecords } from "@/lib/permits/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +28,7 @@ import { PERMIT_STATUSES, type PermitStatus, type ResearchStatus } from "@/lib/u
 import { BLANK_DRAFT } from "@/lib/validation/lead";
 import { ConflictWarning } from "../../conflict-warning";
 import { OpportunityPanel } from "../../opportunity-panel";
+import { Concerns } from "../../queue/concerns";
 import { Decided } from "../decided";
 import { ResearchHistory } from "../history";
 import { IdentityPanel } from "../identity-panel";
@@ -94,8 +96,12 @@ export default async function ResearchPermitPage({
       ])
     : [new Map(), []];
 
+  // What research says against this permit's lead, if it has one.
+  const [review] = research ? await loadReview(supabase, research.id) : [];
+
   const record = (
     <>
+        {review ? <Concerns lead={review} /> : null}
         <ConflictWarning conflicts={conflicts} status={shown} />
         {main.county && !main.county.is_live ? (
           <p className="rounded-md border border-warning/40 px-3 py-2 text-warning-foreground">
