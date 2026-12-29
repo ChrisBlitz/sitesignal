@@ -330,8 +330,8 @@ Each notes when it is built.
   (`20261229070000_companies_existing_records.sql`).
 - **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
   (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
-- M12 (customer leads) is **not started**. Blocked companies keep access to delivered leads; see "Company
-  blocking".
+- **M12 (customer leads and lead details) is built and awaits the owner's approval to close.** The owner asked for
+  it to be built on December 28, 2026. M13 is not started.
 
 ## Known limitations carried forward
 
@@ -345,7 +345,7 @@ Each notes when it is built.
   development, use `pnpm subscription:set`.
 - The admin Customers list still says "No subscription" for a company given one that way. M17 adds those states.
 - The Matching screen lists every company on one page. It will need paging or search well before 1,000 companies.
-- Leads, Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
+- Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
 - Onboarding and the admin Customers screens have no design to follow.
 - Blocking is enforced at assignment, not yet at sending; see "Company blocking".
 
@@ -360,7 +360,7 @@ Each notes when it is built.
 | Sign-in and Company settings | Allowed, as approved | Stays allowed |
 | Assigning a lead | Refused; unsent assignments are removed | Built (M11), in the database |
 | Preparing and sending reports | Do not exist. Sent copies are kept when a company is blocked | **M14, M15** |
-| Viewing leads already delivered | Does not exist. Stays allowed while blocked | **M12** must not check the block |
+| Viewing leads already delivered | Allowed while blocked | Built (M12) |
 | Charging | Does not exist | **Ask the owner before M17** |
 
 The database already refuses lifting a block or editing its history by anyone but an admin or the database owner.
@@ -460,6 +460,18 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
 - An unsent assignment is removed automatically, with the reason recorded, when the lead is reopened, returned by a
   correction or marked incorrect, or the company is blocked or drops that county or specialty.
 - Admins can't create or change subscriptions. The server key and the database owner can.
+
+## Customer leads (M12)
+
+- A customer sees only leads **sent** to their own company, as they were when sent. Assigned but unsent leads are
+  invisible. Customers have no access to the lead or assignment tables; one function returns their own copies.
+- The copy holds verified contacts only. It never names who assigned it, other companies, or why a lead was marked
+  incorrect.
+- A sent lead later marked incorrect stays visible, says it doesn't count toward the guarantee, and loses its Call
+  and Email buttons. **This was chosen during the build; change it if the owner prefers otherwise.**
+- "Ask for" is labelled Reviewed, not Verified as in the design: no separate verification of the title is recorded.
+- Outreach status, its column and filter, notes and disputes are M13. The Overview screen is M16; for now it links to
+  the leads.
 
 ## Required in M14 and M15 (reports and sending)
 
