@@ -201,6 +201,23 @@ describe("trying and getting no answer", () => {
   });
 });
 
+describe("adding a business to a permit", () => {
+  it("doesn't list the same name twice, however it's written", async () => {
+    const id = await permit("same-name");
+    const add = async (name: string) =>
+      (
+        await admin.client.rpc("add_business_candidate", {
+          p_permit_id: id,
+          p_business_id: null as never,
+          p_values: { name, role: "unknown" },
+        })
+      ).data;
+    expect(await add(`${RUN} Wellness & Recovery`)).toMatchObject({ status: "saved" });
+    expect(await add(`${RUN}  wellness and recovery, LLC`)).toEqual({ status: "exists" });
+    expect(await add(`${RUN} Other Clinic`)).toMatchObject({ status: "saved" });
+  });
+});
+
 describe("a value assessment", () => {
   it("is kept beside qualification, and only with known judgements", async () => {
     const id = await permit("value");

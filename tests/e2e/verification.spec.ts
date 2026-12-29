@@ -74,5 +74,6 @@ test("an admin queues a permit, records what a person said and judges its value"
   await page.goto("/admin/verification");
   await expect(card).toContainText("Business confirmed");
   await expect(card).toContainText("Not qualified");
+  await expect(card).not.toContainText("Name from research");
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

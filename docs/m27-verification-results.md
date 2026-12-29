@@ -30,6 +30,21 @@ It is not a random sample. It leans towards candidates most likely to check out,
 permits in general would give. Of all M26 research (45 permits), 15 were identified, 6 ambiguous and 24 not found.
 Of those, the relevant-use ones give 11 and 4, so there were not 20 identified candidates to choose from.
 
+## Online research on five candidates (December 29, 2026)
+
+Entered by Claude at the owner's request, from public web pages. **This is research, not verification.** Nobody has
+contacted these businesses, and no item is confirmed.
+
+| Permit | Listed online at the street address | Suite or unit | Published phone found | Judgement |
+| --- | --- | --- | --- | --- |
+| BLDC-2026-024667 | Yes (press release) | Matches | Yes | Best of the five |
+| BLDC-2026-043366 | Yes (company site) | Conflicts | Yes | Possible, uncertain |
+| BLDC-2026-050163 | Yes (booking page) | Conflicts | Yes | Possible, uncertain |
+| BLDC-2026-041677 | Yes (company site) | Matches | Yes | Weak |
+| BLDC-2026-032365 | Yes (company site) | Matches | Yes | Weak |
+
+The phone numbers are not stored in the application. The results below count human verification only.
+
 ## Results
 
 | Measure | Result |

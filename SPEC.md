@@ -453,6 +453,9 @@ address, suite or unit, occupancy, business contact and cleaning opportunity.
   addresses and titled names ("Mr. X"). Not every name can be detected.
 - Each thing shows as confirmed by a person, found in research, conflicting, rejected or unknown. A published
   contact shows as not verified unless a person's answer verified it on the lead.
+- A card shows what was found online and what conflicts, marks a name that no person has confirmed, and never says
+  no contact was found when research noted a published one.
+- A business typed again under the same name ("and" or "&") on one permit is not added twice.
 - Records hold no phone numbers or email addresses, and should hold no personal names.
 - One status is worked out from the newest record of each thing: Not started, Researching, Business confirmed,
   Location confirmed, Contact confirmed, Opportunity confirmed, Partially confirmed, Conflicting information,

@@ -100,7 +100,7 @@ export async function loadVerification(
     )
   ).flat();
 
-  return permits.map((permit) => {
+  const cases = permits.map((permit) => {
     const address = `${permit.address}, ${permit.city}`;
     const own = records.filter((r) => r.permit_id === permit.id);
     const mine = candidates.filter((c) => c.permit_id === permit.id && c.status !== "rejected" && c.business);
@@ -146,7 +146,7 @@ export async function loadVerification(
       { url: permit.source_url, label: "Permit record" },
       ...mine.map((c) => ({ url: c.business!.website, label: "Website" })),
       ...evidence.map((e) => ({ url: e.url, label: "Research source" })),
-      ...own.map((r) => ({ url: r.source_url, label: "Verification source" })),
+      ...own.map((r) => ({ url: r.source_url, label: r.method === "public_source" ? "Web source" : "Verification source" })),
     ].filter((l, i, all) => l.url && all.findIndex((o) => o.url === l.url) === i);
 
     return {
@@ -172,4 +172,11 @@ export async function loadVerification(
       assignable: Boolean(lead?.qualifiedAt && lead.spots < 3 && lead.companies.some((c) => !c.problem)),
     };
   });
+  // Those with something recorded first, then by permit number.
+  return cases.toSorted(
+    (a, b) =>
+      Number(a.status === "not_started") - Number(b.status === "not_started") ||
+      Number(!a.businessName) - Number(!b.businessName) ||
+      a.permitNumber.localeCompare(b.permitNumber),
+  );
 }

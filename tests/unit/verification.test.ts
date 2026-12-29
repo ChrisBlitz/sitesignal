@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { assessmentSchema, holdsContact, holdsTitledName, numbersSchema, recordSchema } from "@/lib/validation/verification";
 import {
   isRelevant,
+  contactNote,
+  researchOf,
   knowledgeOf,
   latestOf,
   measures,
@@ -108,6 +110,28 @@ describe("research beside a person's answer", () => {
   });
 });
 
+describe("what a card says about research", () => {
+  const web = (dimension: Dimension, outcome: Outcome, note = "") => ({
+    ...record(dimension, outcome),
+    method: "public_source",
+    note,
+  });
+
+  it("lists what was found online and what disagrees, confirming nothing", () => {
+    const rows = [web("business", "supported"), web("suite", "conflicting", "Site says 145.")];
+    expect(researchOf(rows, PLAIN)).toEqual({
+      found: ["Business identity"],
+      conflicts: ["Suite or unit: Site says 145."],
+    });
+  });
+
+  it("doesn't say nothing was found when a published contact was", () => {
+    expect(contactNote(undefined, 0)).toBe("None recorded");
+    expect(contactNote("supported", 0)).toContain("not verified");
+    expect(contactNote("supported", 1)).toBe("");
+  });
+});
+
 describe("sample results", () => {
   it("counts only what is recorded", () => {
     const rows = [
@@ -128,7 +152,7 @@ describe("sample results", () => {
       Selected: 2,
       "Location confirmed": 1,
       "Contact verified by a person": 1,
-      "Commercially relevant": 1,
+      "Judged relevant": 1,
       "Suite confirmed": 0,
       Qualified: 0,
       Assignable: 0,

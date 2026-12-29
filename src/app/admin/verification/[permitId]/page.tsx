@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadVerification, type VerificationRecord } from "@/lib/verification/load";
 import {
   ATTEMPTS,
+  contactNote,
   DIMENSIONS,
   hasUnit,
   isRelevant,
@@ -209,7 +210,10 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground">None recorded. Add one in lead research.</p>
+              <p className="text-muted-foreground">
+                {contactNote(c.latest.contact?.outcome, c.contacts.length)}
+                {c.latest.contact ? "" : ". Add one in lead research."}
+              </p>
             )}
           </section>
 

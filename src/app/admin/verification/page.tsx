@@ -10,9 +10,11 @@ import { createClient } from "@/lib/supabase/server";
 import { loadVerification, type VerificationCase } from "@/lib/verification/load";
 import {
   attempts,
+  contactNote,
   measures,
   missing,
   nextAction,
+  researchOf,
   VALUE_TAGS,
   VERIFICATION_STATUSES,
   type ValueTag,
@@ -91,6 +93,7 @@ export default async function VerificationPage({ searchParams }: PageProps<"/adm
 function Card({ candidate: c }: { candidate: VerificationCase }) {
   const name = c.businessName || "No business name yet";
   const gaps = missing(c.records, c.address);
+  const research = researchOf(c.records, c.address);
   return (
     <article aria-label={`${name}, permit ${c.permitNumber}`} className="grid gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -106,6 +109,9 @@ function Card({ candidate: c }: { candidate: VerificationCase }) {
           <p className="text-xs text-muted-foreground wrap-anywhere">
             {c.address} · Permit {c.permitNumber}
           </p>
+          {c.businessName && c.latest.business?.outcome !== "confirmed" ? (
+            <p className="text-xs text-muted-on-tint">Name from research, not confirmed by a person</p>
+          ) : null}
         </div>
         <StatusMark status={VERIFICATION_STATUSES[c.status]} />
       </div>
@@ -113,8 +119,18 @@ function Card({ candidate: c }: { candidate: VerificationCase }) {
         <Row label="Contacts">
           {c.contacts.length ? c.contacts
                 .map((contact) => `${contact.value} (${contact.verified ? "verified on the lead" : "not verified"})`)
-                .join(", ") : "None recorded"}
+                .join(", ") : contactNote(c.latest.contact?.outcome, c.contacts.length)}
         </Row>
+        {research.found.length ? <Row label="Found online">{research.found.join(", ")}. Not confirmed.</Row> : null}
+        {research.conflicts.length ? (
+          <Row label="Conflicts">
+            {research.conflicts.map((conflict) => (
+              <span key={conflict} className="block">
+                {conflict}
+              </span>
+            ))}
+          </Row>
+        ) : null}
         <Row label="Evidence">
           <span className="flex flex-wrap gap-x-3">
             {c.links.map((link) => (
@@ -133,7 +149,7 @@ function Card({ candidate: c }: { candidate: VerificationCase }) {
           </span>
         </Row>
         <Row label="Not confirmed">{gaps.length ? gaps.join(", ") : "Nothing"}</Row>
-        {c.tags.length ? <Row label="Value">{c.tags.map((t) => VALUE_TAGS[t as ValueTag]).join(", ")}</Row> : null}
+        {c.tags.length ? <Row label="Value (a judgement)">{c.tags.map((t) => VALUE_TAGS[t as ValueTag]).join(", ")}</Row> : null}
         {attempts(c.records) ? (
           <Row label="No answer">
             {attempts(c.records)} {attempts(c.records) === 1 ? "attempt" : "attempts"}

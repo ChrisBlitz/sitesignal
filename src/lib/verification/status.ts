@@ -147,6 +147,30 @@ export function knowledgeOf(record: Checked | undefined, found: boolean): Knowle
   return record?.outcome === "supported" || found ? "research" : "unknown";
 }
 
+/** What a source supports and no person has confirmed, and where things disagree. */
+export function researchOf<T extends Checked & { note?: string }>(records: T[], address: string) {
+  const entries = Object.entries(latestOf(records, address)) as [Dimension, T][];
+  return {
+    found: entries.filter(([, r]) => r.outcome === "supported").map(([d]) => DIMENSIONS[d]),
+    conflicts: entries
+      .filter(([, r]) => r.outcome === "conflicting")
+      .map(([d, r]) => `${DIMENSIONS[d]}: ${r.note ?? ""}`),
+  };
+}
+
+/**
+ * What to say about contacts. A record can note that one is published without
+ * holding it, so an empty list doesn't mean nothing was found.
+ */
+export function contactNote(outcome: string | undefined, listed: number): string {
+  if (listed) return "";
+  if (outcome === "confirmed") return "A person verified one. The number or address itself isn't stored here.";
+  if (outcome === "supported") {
+    return "A published one was found online, not verified. It isn't stored here: open the web source.";
+  }
+  return "None recorded";
+}
+
 /** What no person has confirmed yet. */
 export function missing<T extends Checked>(records: T[], address: string): string[] {
   const latest = latestOf(records, address);
@@ -220,11 +244,11 @@ export function measures(rows: Measured[]): { label: string; value: number }[] {
     { label: "Business confirmed", value: count((r) => confirmed(r, "business")) },
     { label: "Location confirmed", value: count((r) => locationConfirmed(r.latest, r.address)) },
     { label: "Suite confirmed", value: count((r) => confirmed(r, "suite")) },
-    { label: "Contact recorded", value: count((r) => r.hasContact) },
+    { label: "Contact found", value: count((r) => r.hasContact) },
     { label: "Contact verified by a person", value: count((r) => confirmed(r, "contact")) },
     { label: "Conflicting", value: count((r) => r.status === "conflicting") },
     { label: "Unable to verify", value: count((r) => r.status === "unable") },
-    { label: "Commercially relevant", value: count((r) => isRelevant(r.tags)) },
+    { label: "Judged relevant", value: count((r) => isRelevant(r.tags)) },
     { label: "Qualified", value: count((r) => r.qualified) },
     { label: "Assignable", value: count((r) => r.assignable) },
   ];

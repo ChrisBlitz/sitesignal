@@ -1104,6 +1104,10 @@ recommendation.
   titled names refused in notes, and public sources no longer clearing a warning.
 - Rehearsed in a throwaway database: the 11 county files import 755 permits and all 20 numbers queue once.
 - Unchanged: guarantee, price, Stripe, billing, the nine requirements. Automatic delivery stays off. No outreach.
+- Five candidates were researched online and entered as public-source records. None is verified.
+- Cards now show research and conflicts, and a typed duplicate name is refused (migration
+  `20261229260000_candidate_same_name.sql`). Permit BLDC-2026-016701 still has two entries for one business, left for
+  the owner to join with "Same business".
 
 ## Test data in the local database (checked December 29, 2026)
 
