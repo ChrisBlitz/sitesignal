@@ -10,7 +10,7 @@ M1 to M16 are complete. M17 is built and awaiting approval. Details: "Milestone 
 
 ## Billing
 
-Test mode only: a live key is refused until guarantee refunds are built (M18).
+Test mode only: a live key is refused. Going live needs its own approval.
 
 1. Put a Stripe **test** secret key in `.env.local` as `STRIPE_SECRET_KEY`, and any random text of 32 characters or
    more as `BILLING_SECRET`.
@@ -19,7 +19,8 @@ Test mode only: a live key is refused until guarantee refunds are built (M18).
 4. Point a webhook at `/api/webhooks/stripe` (locally: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`)
    and put its signing secret in `STRIPE_WEBHOOK_SECRET`. Events: `checkout.session.completed`,
    `customer.subscription.created`, `.updated`, `.deleted`, `invoice.created`, `.paid`, `.payment_failed`,
-   `.payment_action_required`, `.voided`, `charge.refunded`, `charge.dispute.created`.
+   `.payment_action_required`, `.voided`, `charge.refunded`, `charge.dispute.created`, `.closed`,
+   `refund.created`, `.updated`, `.failed`.
 5. In the Stripe dashboard:
    - Billing, Revenue recovery: **leave a subscription past due** when retries run out. A new Stripe account may
      cancel it instead, which can leave the unpaid invoice open and payable after its period has ended.
@@ -28,6 +29,13 @@ Test mode only: a live key is refused until guarantee refunds are built (M18).
 
 Without all of these, the Billing screen says subscribing isn't open. `pnpm subscription:set` still gives a local
 company a subscription with no Stripe.
+
+### Guarantee refunds
+
+Admin, Billing lists every paid period that ended with fewer than six counting leads. An admin approves each refund;
+the app sends it to the card that paid and records what Stripe says. A disputed, partly refunded or undercharged
+period is held, and is closed by hand with a reason and a reference. Refund emails need report email to be set up
+(below). Refunding needs enough balance in Stripe: without it a refund stays pending, and fails after 45 days.
 
 ## Report email
 

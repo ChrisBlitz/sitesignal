@@ -340,7 +340,8 @@ Each notes when it is built.
 - **M16 (customer overview, reports and account settings) is complete.** The owner approved closing it on December
   28, 2026.
 - **M17 (billing and subscriptions) is complete.** The owner approved closing it on December 28, 2026. It passed
-  verification in Stripe test mode; it is **not approved for live payments**. M18 is not started.
+  verification in Stripe test mode; it is **not approved for live payments**.
+- **M18 (guarantee refunds) is built and awaiting the owner's approval** (December 28, 2026). Test mode only.
 
 ## Known limitations carried forward
 
@@ -656,8 +657,44 @@ A live account needs the same four, and its own price, coupon, portal configurat
   two are covered by automated tests.
 - No scheduled check: a notification that never arrives is picked up only by an admin's refresh, or when the customer
   returns from Stripe.
-- No alert about a new flag, and an admin must open a company to see it. The admin Billing menu item leads nowhere
-  until M18.
+- No alert about a new flag. (M18 lists flags on the admin Billing screen.)
+
+## Guarantee refunds (M18)
+
+Approved by the owner on December 28, 2026 (`docs/m18-plan.md`):
+
+1. A blocked company's paid period that ends short is refunded.
+2. So is one where the customer narrowed areas or specialties mid-period.
+3. A lead can be marked incorrect at any time. More than 90 days after a period ends, it no longer changes that
+   period's refund.
+4. An admin can't refuse a refund that is due. Only a held one is closed by hand, with a reason and a reference.
+5. A failed refund isn't retried on its own. An admin retries it, or records how it was paid another way.
+6. The customer gets one email when a refund succeeds.
+7. Finishing M18 does not allow live payments.
+
+As built:
+
+- What is owed is worked out when the screen is opened; nothing is scheduled.
+- Held: a disputed, partly refunded or undercharged payment, or a company whose account no longer exists (added
+  during the build, so such a refund can't be stuck).
+- A period already refunded in full by hand in Stripe is listed as such and not refunded again.
+- Refunds are recorded from what Stripe holds, on the same signed path as other billing records.
+
+Run against Stripe test mode on December 28, 2026: a $99 refund succeeded; a pending one succeeded on Stripe's
+notification; one failed after succeeding, and Stripe then refused the retry, which was recorded; a partial refund and
+a disputed payment were each held. A lost answer and a double approval are covered by automated tests only.
+
+Limitations:
+
+- Nothing tells an admin that a refund is due, held or failed; they have to open Billing.
+- No refund email has been sent for real: Resend isn't set up. An email is tried again only when that company's
+  billing is next read, and no longer than 23 hours after the first try.
+- Stripe doesn't return its fees, and a refund needs enough Stripe balance.
+- A failed card refund often can't be retried; pay it another way and close it by hand.
+- The refund log shows the latest 100 records, unfinished ones first.
+- A billing period older than a company's latest 24 invoices is no longer read from Stripe.
+- Each billing read now asks Stripe about every paid invoice, so it gets slower as a company's history grows (at most
+  24 invoices).
 
 ## Delivered leads
 

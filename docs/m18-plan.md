@@ -1,6 +1,7 @@
 # M18 plan: guarantee refunds
 
-Status: **awaiting approval. Nothing is built.**
+Status: **approved on December 28, 2026, with all seven recommendations, and built.** Awaiting approval to close. One
+addition: a refund owed to a company that no longer exists is held.
 
 ## Goal
 
