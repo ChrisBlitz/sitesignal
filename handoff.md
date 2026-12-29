@@ -349,8 +349,9 @@ Each notes when it is built.
   plan also put in its last milestone have not been done.
 - **M20 (permit classification and scoring) is complete.** The owner approved closing it on December 29, 2026. Its
   rules are provisional. See "Permit classification (M20)".
-- **M21 (business identification) is built and tested, and awaits the owner's closure.** Approved December 29, 2026.
-  It has not been tried on real county permits. See "Business identification (M21)". M22 has not been started.
+- **M21 (business identification) is complete.** The owner approved closing it on December 29, 2026; the code is
+  commit `21ce600`. It has not been tried on real county permits, and the alternate-name duplicate gap must be fixed
+  before larger-scale lead creation. See "Business identification (M21)". M22 has not been started.
 
 ## Known limitations carried forward
 
@@ -377,6 +378,8 @@ Each notes when it is built.
 - The Disputes screen shows every open dispute and the latest 20 decided; older ones are kept but not shown.
 - Onboarding, the admin Customers and Disputes screens and the list of due reports have no design to follow.
 - Blocking is enforced at assignment, not yet at sending; see "Company blocking".
+- A business entered under another name gets past the lead duplicate check. To be fixed before larger-scale lead
+  creation; see "Business identification (M21)".
 
 ## Company blocking
 
@@ -826,17 +829,27 @@ As built:
 - Identification changes no lead, qualification requirement, guarantee count, billing record or delivered report.
 - Code: `src/lib/identity/`, migration `20261229180000_business_identity.sql`.
 
-Limitations:
+Limitations recorded at closure (December 29, 2026):
 
-- **Not tried on real permits.** How often a name is suggested, and how long research takes, are unmeasured. Most
-  county permits name no occupant, so someone still has to look.
-- Confirming records an admin's judgement. The app doesn't open or check the source link.
-- The lead duplicate rule still compares names. If one business has two names, two leads can exist at one location.
-  The identity review warns once the two records are merged, and "Use this name" is hidden where a lead already
-  exists. Typing the other name by hand is not blocked.
+1. **Not tried on real permits.** How often a name is suggested, and how long research takes, are unmeasured. Most
+   county permits name no occupant, so someone still has to look.
+2. **Another name for a business gets past the lead duplicate check.** The check compares names, so one business
+   entered under two names can have two leads at one location. The identity review warns only after the two records
+   are merged, and "Use this name" is hidden where a lead already exists, but typing the other name by hand is not
+   blocked.
+3. **Evidence links are recorded, not verified.** The app doesn't open or check them. Confirming records an admin's
+   judgement.
+4. **Business names and evidence can't be edited or withdrawn.** A business's legal name, trade names and website can
+   be changed; its name can't, and it can't be deleted. For wrong evidence, add newer evidence or reject the candidate.
+
+**Required before larger-scale lead creation: fix limitation 2.** Until then, don't rely on the system to prevent
+duplicate leads under different names. The fix is not designed or approved, and closing M21 changed no lead or
+qualification behaviour.
+
+Smaller limits:
+
 - Suggestions match words and will miss or misread names. Similar but not identical names are not offered as
   duplicates.
-- A business can't be renamed or deleted, and evidence can't be withdrawn; add newer evidence or reject the candidate.
 - The identity review shows the oldest 200 candidates awaiting a decision, and the app reads up to 1,000 businesses.
 - The panel is about the permit being viewed, not every permit of a lead.
 
@@ -899,5 +912,6 @@ Limitations:
 
 ## Still required before launch
 
+- Before larger-scale lead creation: close the alternate-name duplicate gap (see "Business identification (M21)").
 - The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
 - A verified email domain and Resend configuration.
