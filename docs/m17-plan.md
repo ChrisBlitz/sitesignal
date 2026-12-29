@@ -1,6 +1,8 @@
 # M17 plan: billing and subscriptions
 
-Status: **awaiting the owner's approval. Nothing is built.**
+Status: **approved on December 28, 2026, with all ten recommendations, and built.** Awaiting approval to close. The
+test-mode run against Stripe has not happened. One change from the plan: the open Checkout is not recorded in the
+database; Stripe holds it, and the app reuses it.
 
 ## Goal
 

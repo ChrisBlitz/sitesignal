@@ -12,6 +12,7 @@ import { requireAdmin } from "@/lib/permissions";
 import { ACCOUNT_STATUSES, type AccountStatus } from "@/lib/ui/statuses";
 import { isWebLink } from "@/lib/validation/company";
 import { BlockButton } from "../block-button";
+import { Billing } from "./billing";
 import { areaText, specialtyText } from "../text";
 
 export const metadata: Metadata = { title: "Customer" };
@@ -40,7 +41,9 @@ export default async function CustomerPage({
   const notice =
     done === "blocked" && blocked
       ? "Company blocked."
-      : done === "unblocked" && !blocked
+      : done === "blocked-billing" && blocked
+        ? "Company blocked. Its billing could not be stopped: use Refresh from Stripe."
+        : done === "unblocked" && !blocked
         ? "Company unblocked."
         : null;
 
@@ -108,6 +111,8 @@ export default async function CustomerPage({
           ))}
         </dl>
       </section>
+
+      <Billing companyId={company.id} />
 
       <section aria-labelledby="history" className="mt-6">
         <h2 id="history" className="mb-2 text-section font-semibold">

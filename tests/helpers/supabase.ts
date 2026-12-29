@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { billingPeriod, periodContaining } from "../../src/lib/billing/periods";
 import type { Database } from "../../src/types/database";
 import { ownerSql, sqlText } from "./database";
 
@@ -177,15 +178,55 @@ export async function qualifyPermit(
   return lead.id;
 }
 
-/** Gives a company a subscription, as payment will from M17. */
+/**
+ * Puts a company in a subscription state by writing what would have been billed:
+ * access is worked out from the billed periods.
+ */
 export async function subscribe(
   companyId: string,
   over: Partial<Database["public"]["Tables"]["company_subscriptions"]["Insert"]> = {},
 ) {
-  const { error } = await serviceClient()
-    .from("company_subscriptions")
-    .upsert({ company_id: companyId, status: "active", anchor_date: "2026-01-15", ...over });
-  if (error) throw error;
+  const row = { company_id: companyId, status: "active", anchor_date: "2026-01-15", ...over };
+  const service = serviceClient();
+  const saved = await service.from("company_subscriptions").upsert(row);
+  if (saved.error) throw saved.error;
+  const cleared = await service.from("billing_periods").delete().eq("company_id", companyId);
+  if (cleared.error) throw cleared.error;
+
+  const now = new Date();
+  const { startsAt, endsAt } =
+    periodContaining(row.anchor_date, now) ?? billingPeriod(row.anchor_date, 0);
+  const shift = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
+  const billed = (from: Date, to: Date, status: "paid" | "open") => ({
+    company_id: companyId,
+    stripe_subscription_id: "test",
+    starts_at: from.toISOString(),
+    ends_at: to.toISOString(),
+    plan_cents: 15000,
+    charged_cents: status === "paid" ? 15000 : 0,
+    status,
+  });
+  let periods = [billed(startsAt, endsAt, "paid")];
+  if (row.status === "canceled" && row.paid_through) {
+    const end = new Date(row.paid_through);
+    periods = [billed(end > now ? startsAt : shift(end, -30), end, "paid")];
+  }
+  if (row.status === "past_due") {
+    const failed = new Date(row.past_due_since ?? now);
+    const end = new Date(Math.max(shift(failed, 30).getTime(), shift(now, 1).getTime()));
+    periods = [billed(shift(failed, -30), failed, "paid"), billed(failed, end, "open")];
+  }
+  const inserted = await service.from("billing_periods").insert(periods);
+  if (inserted.error) throw inserted.error;
+}
+
+/** Takes away everything a company was billed. */
+export async function unsubscribe(companyId: string) {
+  const service = serviceClient();
+  for (const table of ["billing_periods", "company_subscriptions"] as const) {
+    const { error } = await service.from(table).delete().eq("company_id", companyId);
+    if (error) throw error;
+  }
 }
 
 /*

@@ -536,6 +536,10 @@ Use Stripe for:
 
 The first subscription period costs $99.
 
+Approved by the owner on December 28, 2026 (M17): billing periods follow Stripe's exact times; seven days' grace after
+a failed renewal; an invoice unpaid at its period's end is voided and the subscription cancelled; $99 is for a company
+that has never paid; no sales tax is collected yet; no real charges before guarantee refunds (M18) exist.
+
 Subsequent monthly periods cost $150.
 
 Implement the introductory pricing using an appropriate Stripe subscription schedule or equivalent supported billing mechanism.

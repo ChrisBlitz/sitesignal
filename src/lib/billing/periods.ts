@@ -41,10 +41,13 @@ export function periodContaining(anchor: Day, instant: Date): BillingPeriod | nu
   return billingPeriod(anchor, index);
 }
 
+/** The days of a billed period that its report dates come from. */
+export type ReportPeriod = Pick<BillingPeriod, "startsOn" | "lastDay" | "nextStartsOn">;
+
 /**
  * The two report due dates: day 14, and two days before the period ends, where
  * the first day of the period is day 1. Both always fall inside the period.
  */
-export function reportDueDays(period: BillingPeriod): [Day, Day] {
+export function reportDueDays(period: ReportPeriod): [Day, Day] {
   return [addDays(period.startsOn, 13), addDays(period.nextStartsOn, -3)];
 }

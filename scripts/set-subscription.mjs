@@ -36,19 +36,38 @@ const membership = await supabase
 if (membership.error || !membership.data) fail("That account has no company.");
 const companyId = membership.data.company_id;
 
+// Access is worked out from billed periods, so those are what get written.
+const cleared = await supabase.from("billing_periods").delete().eq("company_id", companyId);
+if (cleared.error) fail(cleared.error.message);
 if (status === "none") {
   const removed = await supabase.from("company_subscriptions").delete().eq("company_id", companyId);
   if (removed.error) fail(removed.error.message);
 } else {
-  const now = new Date();
-  const inAMonth = new Date(now.getTime() + 30 * 86_400_000);
+  const day = 86_400_000;
+  const now = Date.now();
+  const at = (ms) => new Date(ms).toISOString();
+  // The period holding now started on the anchor, or a day ago.
+  let starts = anchorArg ? Date.parse(`${anchorArg}T17:00:00Z`) : now - day;
+  while (starts + 30 * day <= now) starts += 30 * day;
+  const row = (from, state) => ({
+    company_id: companyId,
+    stripe_subscription_id: "local-test",
+    starts_at: at(from),
+    ends_at: at(from + 30 * day),
+    plan_cents: 15000,
+    charged_cents: state === "paid" ? 15000 : 0,
+    status: state,
+  });
+  const periods =
+    status === "past_due" ? [row(starts - 30 * day, "paid"), row(starts, "open")] : [row(starts, "paid")];
+  const billed = await supabase.from("billing_periods").insert(periods);
+  if (billed.error) fail(billed.error.message);
   const saved = await supabase.from("company_subscriptions").upsert({
     company_id: companyId,
     status,
-    anchor_date:
-      anchorArg ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now),
-    paid_through: inAMonth.toISOString(),
-    past_due_since: status === "past_due" ? now.toISOString() : null,
+    anchor_date: at(starts).slice(0, 10),
+    paid_through: at(starts + 30 * day),
+    cancel_at: status === "canceled" ? at(starts + 30 * day) : null,
   });
   if (saved.error) fail(saved.error.message);
 }

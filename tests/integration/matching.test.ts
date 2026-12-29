@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { subscriptionAccess, type SubscriptionState } from "../../src/lib/billing/subscription";
-import { periodContaining } from "../../src/lib/billing/periods";
-import { ownerSql, ownerUpdate, ownerWrite, sqlText } from "../helpers/database";
+import { ownerUpdate, ownerWrite, sqlText } from "../helpers/database";
 import {
   anonClient,
   cleanUp,
@@ -601,58 +599,5 @@ describe("the development subscription script", () => {
         stdio: ["ignore", "pipe", "pipe"],
       }),
     ).toThrow(/only runs against a local database/);
-  });
-});
-
-describe("the database agrees with the billing rules", () => {
-  it("on access", async () => {
-    const c = await company();
-    const at = (iso: string) => new Date(iso);
-    const cases: [SubscriptionState, string][] = [
-      [{ status: "active", paidThrough: null, pastDueSince: null }, "2026-05-01T12:00:00Z"],
-      [{ status: "canceled", paidThrough: at("2026-05-01T12:00:00Z"), pastDueSince: null }, "2026-05-01T11:59:59Z"],
-      [{ status: "canceled", paidThrough: at("2026-05-01T12:00:00Z"), pastDueSince: null }, "2026-05-01T12:00:00Z"],
-      [{ status: "past_due", paidThrough: null, pastDueSince: null }, "2026-05-01T12:00:00Z"],
-      // The last grace day and the day after, across the clocks changing.
-      [{ status: "past_due", paidThrough: null, pastDueSince: at("2026-03-05T04:30:00Z") }, "2026-03-12T03:59:00Z"],
-      [{ status: "past_due", paidThrough: null, pastDueSince: at("2026-03-05T04:30:00Z") }, "2026-03-12T04:00:00Z"],
-    ];
-    for (const [state, now] of cases) {
-      await subscribe(c.id, {
-        status: state.status as "active",
-        paid_through: state.paidThrough?.toISOString() ?? null,
-        past_due_since: state.pastDueSince?.toISOString() ?? null,
-      });
-      const inDatabase = ownerSql(
-        `select private.subscription_access(${sqlText(c.id)}, ${sqlText(now)})`,
-      );
-      expect([state.status, now, inDatabase]).toEqual([
-        state.status,
-        now,
-        subscriptionAccess(state, at(now)),
-      ]);
-    }
-  });
-
-  it("on billing periods", () => {
-    const cases = ["2026-01-31", "2028-01-29", "2026-03-15", "2026-12-31"].flatMap((anchor) =>
-      Array.from({ length: 80 }, (_, i) => [
-        anchor,
-        new Date(Date.parse(`${anchor}T03:00:00Z`) + i * 11.3 * 86_400_000).toISOString(),
-      ]),
-    );
-    const rows = ownerSql(
-      `select coalesce(p.starts_on::text || ' ' || p.next_starts_on::text, 'none')
-         from (values ${cases.map(([a, n], i) => `(${i}, ${sqlText(a)}::date, ${sqlText(n)}::timestamptz)`).join(", ")})
-              as c(i, anchor, now)
-         left join lateral private.billing_period(c.anchor, c.now) p on true
-        order by c.i`,
-    ).split("\n");
-    expect(rows).toEqual(
-      cases.map(([anchor, now]) => {
-        const period = periodContaining(anchor, new Date(now));
-        return period ? `${period.startsOn} ${period.nextStartsOn}` : "none";
-      }),
-    );
   });
 });

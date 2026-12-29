@@ -44,6 +44,9 @@ export const ACCOUNT_STATUSES = {
   setup_incomplete: { label: "Setup incomplete", shape: "dashed", tone: "neutral" },
   waitlist: { label: "Waitlist", shape: "solid", tone: "warning" },
   no_subscription: { label: "No subscription", shape: "hollow", tone: "neutral" },
+  active: { label: "Active", shape: "solid", tone: "success" },
+  payment_overdue: { label: "Payment overdue", shape: "half", tone: "warning" },
+  paused: { label: "Paused", shape: "hollow", tone: "error" },
 } as const satisfies Record<string, MarkStyle>;
 
 export type AccountStatus = keyof typeof ACCOUNT_STATUSES;
@@ -60,4 +63,11 @@ export const SUBSCRIPTION_STATUSES = {
   paused: { label: "Subscription paused", shape: "hollow", tone: "error" },
   none: { label: "No subscription", shape: "hollow", tone: "neutral" },
   on_hold: { label: "On hold", shape: "dashed", tone: "error" },
+} as const satisfies Record<string, MarkStyle>;
+
+export const PAYMENT_STATUSES = {
+  paid: { label: "Paid", shape: "solid", tone: "success" },
+  open: { label: "Unpaid", shape: "half", tone: "warning" },
+  void: { label: "Cancelled", shape: "dashed", tone: "neutral" },
+  refunded: { label: "Refunded", shape: "solid", tone: "navy" },
 } as const satisfies Record<string, MarkStyle>;

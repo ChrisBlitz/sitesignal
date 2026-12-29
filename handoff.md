@@ -338,7 +338,9 @@ Each notes when it is built.
 - **M15 (sending and delivery) is complete.** The owner approved closing it and its five decisions on December 28,
   2026, with one added rule: nothing is marked sent without evidence that Resend accepted it.
 - **M16 (customer overview, reports and account settings) is complete.** The owner approved closing it on December
-  28, 2026. M17 is to be planned and approved before any code.
+  28, 2026.
+- **M17 (billing and subscriptions) is built and awaiting the owner's approval** (December 28, 2026). It has been
+  tested against a stand-in only, never against Stripe. M18 is not started.
 
 ## Known limitations carried forward
 
@@ -595,6 +597,29 @@ Decided by the owner on December 28, 2026 (overrides section 4 where they differ
 - Customers can't change their email address until there is a secure confirmation workflow.
 
 The Billing link in the menu leads nowhere until M17.
+
+## Billing and subscriptions (M17)
+
+Approved by the owner on December 28, 2026 (`docs/m17-plan.md`):
+
+1. Billing periods start and end at Stripe's exact times. This replaces the New York calendar-day rule.
+2. Seven days' grace after a failed renewal.
+3. An invoice unpaid when its period ends is voided and the subscription cancelled.
+4. $99 is for any company that has never paid a period.
+5. Blocking a company stops its renewal. Refunds for that period are decided with M18.
+6. The database takes billing records only with the app's proof. The app holds no server key.
+7. A waitlisted or unfinished company can't subscribe.
+8. No sales tax is collected. Ask an accountant before going live.
+9. A card dispute is flagged to an admin. Nothing is automatic.
+10. No real charges before M18.
+
+As built:
+
+- Access, the current period and the guarantee count come from `billing_periods`, one row per invoice.
+- Any Stripe notification makes the app read that customer's subscriptions and invoices and record them.
+- A live Stripe key is refused.
+- Limitations: **never run against Stripe**; no alert about a new flag; the admin Billing menu item leads nowhere
+  until M18; an admin must open a company to see its flags.
 
 ## Delivered leads
 

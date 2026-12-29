@@ -1,5 +1,5 @@
 import { receivesService, type Access } from "@/lib/billing/subscription";
-import { periodContaining } from "@/lib/billing/periods";
+import { periodDays } from "@/lib/billing/summary";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { dayOf, formatDay, addDays, type Day } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -15,21 +15,37 @@ export async function getMySubscription(blocked: boolean, now = new Date()) {
   const { data, error } = await supabase.rpc("my_overview").maybeSingle();
   if (error) throw new Error("Could not load your account", { cause: error });
   const access = (data?.access ?? "none") as Access;
-  const anchorDate = data?.anchor_date ?? null;
   const serving = receivesService(access);
-  const period = serving && anchorDate ? periodContaining(anchorDate, now) : null;
+  const period =
+    data?.period_starts_at && data.period_ends_at
+      ? periodDays(data.period_starts_at, data.period_ends_at)
+      : null;
+  const cancelAt = data?.cancel_at ? new Date(data.cancel_at) : null;
+  // Running, or stopped only for want of payment.
+  const live = data?.status === "active" || data?.status === "past_due";
   return {
     access,
-    period,
+    live,
+    period: access === "none" ? null : period,
     delivered: data?.delivered_leads ?? 0,
+    cancelDay: live && cancelAt ? dayOf(cancelAt) : null,
+    renews: live && !cancelAt && period ? period.nextStartsOn : null,
+    card: data?.card_last4
+      ? {
+          brand: data.card_brand ?? "card",
+          last4: data.card_last4,
+          expMonth: data.card_exp_month,
+          expYear: data.card_exp_year,
+        }
+      : null,
     next:
-      serving && !blocked && anchorDate
+      serving && !blocked && period
         ? nextReport(
             {
-              anchorDate,
+              period,
               reportsSent: data?.reports_sent ?? 0,
               deliveredLeads: data?.delivered_leads ?? 0,
-              endsAt: data?.canceled && data.paid_through ? new Date(data.paid_through) : null,
+              endsAt: cancelAt,
             },
             now,
           )

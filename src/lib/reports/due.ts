@@ -1,4 +1,4 @@
-import { periodContaining, reportDueDays, type BillingPeriod } from "@/lib/billing/periods";
+import { reportDueDays, type ReportPeriod } from "@/lib/billing/periods";
 import { GUARANTEED_LEADS, REPORTS_PER_PERIOD } from "@/lib/billing/plan";
 import { dayOf, type Day } from "@/lib/dates";
 
@@ -6,19 +6,19 @@ export interface DueReport {
   number: 1 | 2 | "top-up";
   due: Day;
   overdue: boolean;
-  period: BillingPeriod;
+  period: ReportPeriod;
 }
 
 /**
- * The next report a company is due in its current period, or null when its
- * period hasn't started or nothing more is due. The top-up exists only while
- * the company is short of six after both reports, and is due by the last day.
+ * The next report a company is due in its current period, or null when it has no
+ * period or nothing more is due. The top-up exists only while the company is
+ * short of six after both reports, and is due by the last day.
  */
 export function dueReport(
-  company: { anchorDate: Day; reportsSent: number; deliveredLeads: number },
+  company: { period: ReportPeriod | null; reportsSent: number; deliveredLeads: number },
   now: Date,
 ): DueReport | null {
-  const period = periodContaining(company.anchorDate, now);
+  const { period } = company;
   if (!period) return null;
   const { reportsSent, deliveredLeads } = company;
   let number: DueReport["number"];

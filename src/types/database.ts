@@ -19,6 +19,34 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"billing_flags": {
+                  Row: {
+                    "at": string,"company_id": string,"detail": string,"id": number,"kind": string,"ref": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"company_id": string,"detail"?: string,"id"?: never,"kind": string,"ref": string
+                  }
+                  Update: {
+                    "at"?: string,"company_id"?: string,"detail"?: string,"id"?: never,"kind"?: string,"ref"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"billing_periods": {
+                  Row: {
+                    "as_of": string,"charged_cents": number,"company_id": string,"created_at": string,"ends_at": string,"id": string,"paid_at": string | null,"payment_intent_id": string | null,"plan_cents": number,"refunded_cents": number,"starts_at": string,"status": string,"stripe_invoice_id": string | null,"stripe_subscription_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "as_of"?: string,"charged_cents"?: number,"company_id": string,"created_at"?: string,"ends_at": string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents": number,"refunded_cents"?: number,"starts_at": string,"status": string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
+                  }
+                  Update: {
+                    "as_of"?: string,"charged_cents"?: number,"company_id"?: string,"created_at"?: string,"ends_at"?: string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents"?: number,"refunded_cents"?: number,"starts_at"?: string,"status"?: string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"companies": {
                   Row: {
                     "blocked_at": string | null,"created_at": string,"employee_range": string | null,"id": string,"name": string,"onboarded_at": string | null,"phone": string | null,"stripe_customer_id": string | null,"updated_at": string,"website": string | null,"account_status": string | null,"company_search": string | null
@@ -127,14 +155,14 @@ isOneToOne: false
                   ]
                 },"company_subscriptions": {
                   Row: {
-                    "anchor_date": string,"company_id": string,"paid_through": string | null,"past_due_since": string | null,"status": string,"updated_at": string
+                    "anchor_date": string,"as_of": string | null,"cancel_at": string | null,"card_brand": string | null,"card_exp_month": number | null,"card_exp_year": number | null,"card_last4": string | null,"company_id": string,"paid_through": string | null,"past_due_since": string | null,"status": string,"stripe_subscription_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anchor_date": string,"company_id": string,"paid_through"?: string | null,"past_due_since"?: string | null,"status": string,"updated_at"?: string
+                    "anchor_date": string,"as_of"?: string | null,"cancel_at"?: string | null,"card_brand"?: string | null,"card_exp_month"?: number | null,"card_exp_year"?: number | null,"card_last4"?: string | null,"company_id": string,"paid_through"?: string | null,"past_due_since"?: string | null,"status": string,"stripe_subscription_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "anchor_date"?: string,"company_id"?: string,"paid_through"?: string | null,"past_due_since"?: string | null,"status"?: string,"updated_at"?: string
+                    "anchor_date"?: string,"as_of"?: string | null,"cancel_at"?: string | null,"card_brand"?: string | null,"card_exp_month"?: number | null,"card_exp_year"?: number | null,"card_last4"?: string | null,"company_id"?: string,"paid_through"?: string | null,"past_due_since"?: string | null,"status"?: string,"stripe_subscription_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -559,6 +587,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"stripe_events": {
+                  Row: {
+                    "event_id": string,"received_at": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"received_at"?: string,"type": string
+                  }
+                  Update: {
+                    "event_id"?: string,"received_at"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"users": {
                   Row: {
                     "created_at": string,"email": string,"id": string,"name": string,"report_emails": boolean,"updated_at": string
@@ -640,7 +682,7 @@ isOneToOne: true
                            },
 "my_overview":
 { Args: Record<PropertyKey, never>; Returns: {
-              "access": string,"anchor_date": string,"canceled": boolean,"delivered_leads": number,"paid_through": string,"reports_sent": number
+              "access": string,"cancel_at": string,"card_brand": string,"card_exp_month": number,"card_exp_year": number,"card_last4": string,"delivered_leads": number,"period_ends_at": string,"period_starts_at": string,"reports_sent": number,"status": string
             }[]
                            },
 "my_reports":
@@ -662,6 +704,9 @@ isOneToOne: true
 "receive_email_event":
 { Args: { "p_event_id": string,"p_payload": string,"p_signature": string,"p_timestamp": string }; Returns: string
                            },
+"record_billing":
+{ Args: { "p_payload": string,"p_proof": string }; Returns: Json
+                           },
 "record_send_accepted":
 { Args: { "p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string
                            },
@@ -679,7 +724,7 @@ isOneToOne: true
                            },
 "report_companies":
 { Args: { "p_company_id"?: string }; Returns: {
-              "access": string,"anchor_date": string,"blocked": boolean,"company_id": string,"delivered_leads": number,"held_leads": number,"name": string,"onboarded": boolean,"ready_leads": number,"recipient_email": string,"recipient_name": string,"reports_sent": number
+              "access": string,"blocked": boolean,"company_id": string,"delivered_leads": number,"held_leads": number,"name": string,"onboarded": boolean,"period_ends_at": string,"period_starts_at": string,"ready_leads": number,"recipient_email": string,"recipient_name": string,"reports_sent": number
             }[]
                            },
 "report_draft":
@@ -704,6 +749,9 @@ isOneToOne: true
                            },
 "sending_ready":
 { Args: { "p_proof": string }; Returns: boolean
+                           },
+"set_billing_secret":
+{ Args: { "p_secret": string }; Returns: undefined
                            },
 "set_company_block":
 { Args: { "p_blocked": boolean,"p_company_id": string,"p_reason": string }; Returns: string

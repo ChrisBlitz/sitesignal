@@ -21,7 +21,7 @@ export function BlockButton({
       description={
         blocked
           ? "Service is no longer held back by hand. Subscription and matching rules still apply."
-          : "It gets no new leads or reports while blocked. Its user can still sign in, and sees that the account is on hold, not your reason."
+          : "It gets no new leads or reports while blocked. Its user can still sign in, and sees that the account is on hold, not your reason. Its subscription won't renew, even if you unblock it later."
       }
       confirmLabel={label}
       fields={[{ name: "reason", label: `Why you're ${label.toLowerCase()}ing it`, type: "textarea" }]}

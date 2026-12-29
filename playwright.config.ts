@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import {
+  BILLING_SECRET,
+  COUPON_ID,
+  FAKE_STRIPE_URL,
+  PORTAL_ID,
+  PRICE_ID,
+  STRIPE_WEBHOOK_SECRET,
+} from "./tests/helpers/fake-stripe";
 import { FAKE_RESEND_URL, SENDING_SECRET } from "./tests/helpers/fake-resend";
 
 const PORT = 3100;
@@ -32,10 +40,19 @@ export default defineConfig({
     // The reference pages are off in normal production builds.
     env: {
       ENABLE_DESIGN_REFERENCE: "1",
+      // Where Stripe sends the browser back to.
+      NEXT_PUBLIC_APP_URL: baseURL,
       // Report email goes to a stand-in on this machine, whatever .env.local says.
       RESEND_BASE_URL: FAKE_RESEND_URL,
       RESEND_API_KEY: "re_test_stand_in",
       REPORT_SENDING_SECRET: SENDING_SECRET,
+      STRIPE_SECRET_KEY: "sk_test_stand_in",
+      STRIPE_WEBHOOK_SECRET,
+      STRIPE_PRICE_ID: PRICE_ID,
+      STRIPE_COUPON_ID: COUPON_ID,
+      STRIPE_PORTAL_ID: PORTAL_ID,
+      STRIPE_API_BASE: FAKE_STRIPE_URL,
+      BILLING_SECRET,
       EMAIL_FROM: "SiteSignal <reports@test.example>",
     },
     timeout: 180_000,

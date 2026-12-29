@@ -10,6 +10,7 @@ import {
   serviceClient,
   signUpConfirmed,
   subscribe,
+  unsubscribe,
 } from "../helpers/supabase";
 
 const service = serviceClient();
@@ -111,7 +112,7 @@ test("each company that can't take the lead says why", async ({ page }) => {
   const paused = await company("Paused");
   await subscribe(paused.id, { status: "past_due", past_due_since: "2026-01-01T00:00:00Z" });
   const unpaid = await company("Unpaid");
-  await service.from("company_subscriptions").delete().eq("company_id", unpaid.id);
+  await unsubscribe(unpaid.id);
 
   await signIn(page, ui.email);
   await page.goto(`/admin/matching?lead=${one.id}`);

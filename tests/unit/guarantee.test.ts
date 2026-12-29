@@ -3,7 +3,7 @@ import { canDispute } from "@/lib/billing/disputes";
 import { evaluateGuarantee, type Delivery } from "@/lib/billing/guarantee";
 import { billingPeriod } from "@/lib/billing/periods";
 import { isIntroductoryPeriod } from "@/lib/billing/plan";
-import { subscriptionAccess, type SubscriptionState } from "@/lib/billing/subscription";
+import { receivesService } from "@/lib/billing/subscription";
 
 const ANCHOR = "2026-10-01";
 const october = billingPeriod(ANCHOR, 0);
@@ -191,26 +191,13 @@ describe("dispute window", () => {
   });
 });
 
-describe("subscription access", () => {
-  const base: SubscriptionState = { status: "active", paidThrough: november.endsAt, pastDueSince: null };
-
-  it("keeps a cancelled subscription until the paid period ends", () => {
-    const cancelled = { ...base, status: "canceled" as const };
-    expect(subscriptionAccess(cancelled, new Date("2026-11-20T12:00:00Z"))).toBe("active");
-    expect(subscriptionAccess(cancelled, november.endsAt)).toBe("none");
-  });
-
-  it("allows a seven-day grace period after a failed payment, then pauses", () => {
-    const pastDue: SubscriptionState = {
-      ...base,
-      status: "past_due",
-      pastDueSince: new Date("2026-11-01T12:00:00Z"),
-    };
-    expect(subscriptionAccess(pastDue, new Date("2026-11-08T23:00:00Z"))).toBe("grace");
-    expect(subscriptionAccess(pastDue, new Date("2026-11-09T12:00:00Z"))).toBe("paused");
-  });
-
-  it("gives nothing without a subscription", () => {
-    expect(subscriptionAccess({ ...base, status: "none" }, later)).toBe("none");
+describe("service", () => {
+  it("continues while active or in grace", () => {
+    expect((["active", "grace", "paused", "none"] as const).map(receivesService)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

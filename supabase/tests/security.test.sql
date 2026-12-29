@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(23);
+select plan(24);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -169,7 +169,7 @@ select ok(
 select set_eq(
   $$ select p.proname::text from pg_proc p
      where p.pronamespace = 'private'::regnamespace and has_function_privilege('anon', p.oid, 'execute') $$,
-  array['receive_email_event'],
+  array['receive_email_event', 'record_billing'],
   'a visitor can run one private function: the one that checks the webhook signature'
 );
 
@@ -188,6 +188,15 @@ select ok(
     and not has_function_privilege('authenticated', 'public.set_sending_secret(text)', 'execute')
     and not has_function_privilege('authenticated', 'private.proves(text, text)', 'execute'),
   'signed-in users cannot read, set or test the sending secret'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'private.billing_secret', 'select, insert, update, delete')
+    and not has_table_privilege('service_role', 'private.billing_secret', 'select, insert, update, delete')
+    and not has_function_privilege('authenticated', 'public.set_billing_secret(text)', 'execute')
+    and not has_table_privilege('authenticated', 'public.billing_periods', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.billing_flags', 'insert, update, delete'),
+  'signed-in users cannot write billing records or reach the billing secret'
 );
 
 select * from finish();

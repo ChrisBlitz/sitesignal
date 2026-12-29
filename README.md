@@ -6,7 +6,24 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M16 are complete. Details: "Milestone status" in `handoff.md`.
+M1 to M16 are complete. M17 is built and awaiting approval. Details: "Milestone status" in `handoff.md`.
+
+## Billing
+
+Test mode only: a live key is refused until guarantee refunds are built (M18).
+
+1. Put a Stripe **test** secret key in `.env.local` as `STRIPE_SECRET_KEY`, and any random text of 32 characters or
+   more as `BILLING_SECRET`.
+2. `pnpm stripe:setup` once, and copy the three ids it prints into `.env.local`.
+3. `pnpm email:secrets` to store `BILLING_SECRET` in the database.
+4. Point a webhook at `/api/webhooks/stripe` (locally: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`)
+   and put its signing secret in `STRIPE_WEBHOOK_SECRET`. Events: `checkout.session.completed`,
+   `customer.subscription.created`, `.updated`, `.deleted`, `invoice.created`, `.paid`, `.payment_failed`,
+   `.payment_action_required`, `.voided`, `charge.refunded`, `charge.dispute.created`.
+5. In the Stripe dashboard, under Billing, Revenue recovery, leave a subscription past due when retries run out.
+
+Without all of these, the Billing screen says subscribing isn't open. `pnpm subscription:set` still gives a local
+company a subscription with no Stripe.
 
 ## Report email
 

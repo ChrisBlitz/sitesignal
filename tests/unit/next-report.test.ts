@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { billingPeriod } from "@/lib/billing/periods";
 import { nextReport } from "@/lib/reports/next";
 
 const on = (day: string) => new Date(`${day}T17:00:00Z`);
-const company = { anchorDate: "2026-12-01", reportsSent: 0, deliveredLeads: 0, endsAt: null };
+const company = {
+  period: billingPeriod("2026-12-01", 0),
+  reportsSent: 0,
+  deliveredLeads: 0,
+  endsAt: null,
+};
 
 describe("when the next report is due", () => {
   it("gives the next due day in this period", () => {
@@ -17,10 +23,6 @@ describe("when the next report is due", () => {
   it("looks to the next period once this one is complete", () => {
     const done = { ...company, reportsSent: 2, deliveredLeads: 8 };
     expect(nextReport(done, on("2026-12-30"))).toBe("2027-01-14");
-  });
-
-  it("starts with the first period when it hasn't begun", () => {
-    expect(nextReport(company, on("2026-11-20"))).toBe("2026-12-14");
   });
 
   it("expects nothing after a cancelled subscription ends", () => {

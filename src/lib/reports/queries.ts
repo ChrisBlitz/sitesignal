@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { periodDays } from "@/lib/billing/summary";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { isIneligibility, type Ineligibility } from "@/lib/matching/eligibility";
 import { createClient } from "@/lib/supabase/server";
@@ -21,16 +22,17 @@ const receiving = (company: Company) =>
   !company.blocked && (company.access === "active" || company.access === "grace");
 
 const dueFor = (company: Company, now: Date) =>
-  company.anchor_date
-    ? dueReport(
-        {
-          anchorDate: company.anchor_date,
-          reportsSent: company.reports_sent,
-          deliveredLeads: company.delivered_leads,
-        },
-        now,
-      )
-    : null;
+  dueReport(
+    {
+      period:
+        company.period_starts_at && company.period_ends_at
+          ? periodDays(company.period_starts_at, company.period_ends_at)
+          : null,
+      reportsSent: company.reports_sent,
+      deliveredLeads: company.delivered_leads,
+    },
+    now,
+  );
 
 /**
  * Companies receiving service that are due a report this period, soonest first,

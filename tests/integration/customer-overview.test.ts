@@ -81,7 +81,8 @@ describe("a customer's overview", () => {
     expect(own).toHaveLength(1);
     expect(own[0]).toMatchObject({
       access: "active",
-      canceled: false,
+      status: "active",
+      cancel_at: null,
       reports_sent: 2,
       delivered_leads: 3,
     });

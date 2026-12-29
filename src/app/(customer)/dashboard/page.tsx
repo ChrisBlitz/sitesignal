@@ -72,6 +72,18 @@ export default async function DashboardPage() {
       </PageHeader>
 
       <div className="grid gap-6">
+        {!viewer.company.blocked && subscription.access !== "active" ? (
+          <p className="flex flex-wrap items-center gap-x-3 rounded-md border px-3 py-2">
+            <span>
+              {subscription.access === "none"
+                ? "You don't have a subscription, so no new leads are on the way."
+                : "Your last payment didn't go through."}
+            </span>
+            <Link href="/billing" className={allLink}>
+              Go to billing
+            </Link>
+          </p>
+        ) : null}
         <StatStrip
           stats={[
             {

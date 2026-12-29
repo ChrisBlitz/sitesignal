@@ -1,9 +1,10 @@
-import { billingPeriod, periodContaining, reportDueDays } from "@/lib/billing/periods";
-import { dayOf, startOfDay, type Day } from "@/lib/dates";
+import { type ReportPeriod } from "@/lib/billing/periods";
+import { addDays, dayOf, startOfDay, type Day } from "@/lib/dates";
 import { dueReport } from "./due";
 
 export interface ReportSchedule {
-  anchorDate: Day;
+  /** The billed period that holds now. */
+  period: ReportPeriod;
   reportsSent: number;
   deliveredLeads: number;
   /** Set when the subscription is cancelled: nothing is sent from this instant. */
@@ -17,12 +18,8 @@ export interface ReportSchedule {
 export function nextReport(company: ReportSchedule, now: Date): Day | "preparing" | null {
   const current = dueReport(company, now);
   if (current?.overdue) return "preparing";
-  let due = current?.due;
-  if (!due) {
-    // Before the first period, or with this period's reports all sent.
-    const period = periodContaining(company.anchorDate, now);
-    due = reportDueDays(billingPeriod(company.anchorDate, period ? period.index + 1 : 0))[0];
-  }
+  // With this period's reports all sent, day 14 of the next one.
+  const due = current?.due ?? addDays(company.period.nextStartsOn, 13);
   if (due < dayOf(now)) return "preparing";
   return company.endsAt && startOfDay(due) >= company.endsAt ? null : due;
 }

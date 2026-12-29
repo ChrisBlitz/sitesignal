@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { sentLeadSchema } from "../../src/lib/customer-leads/sent-lead";
+import { periodContaining } from "../../src/lib/billing/periods";
 import { dueReport } from "../../src/lib/reports/due";
 import { DISCLAIMER, renderReportEmail } from "../../src/lib/reports/email";
 
 const at = (day: string) => new Date(`${day}T17:00:00Z`);
 const due = (reportsSent: number, today: string, deliveredLeads = 0, anchorDate = "2026-03-10") =>
-  dueReport({ anchorDate, reportsSent, deliveredLeads }, at(today));
+  dueReport({ period: periodContaining(anchorDate, at(today)), reportsSent, deliveredLeads }, at(today));
 
 describe("which report is due", () => {
   it("is report 1 on day 14, then report 2 two days before the end", () => {
