@@ -348,7 +348,9 @@ Each notes when it is built.
   import (M19)" and "Responsive and accessibility QA (M19)". The security review and deploy checklist that the first
   plan also put in its last milestone have not been done.
 - **M20 (permit classification and scoring) is complete.** The owner approved closing it on December 29, 2026. Its
-  rules are provisional. See "Permit classification (M20)". M21 has not been started.
+  rules are provisional. See "Permit classification (M20)".
+- **M21 (business identification) is built and tested, and awaits the owner's closure.** Approved December 29, 2026.
+  It has not been tried on real county permits. See "Business identification (M21)". M22 has not been started.
 
 ## Known limitations carried forward
 
@@ -794,6 +796,49 @@ Limitations:
 - No history of past scores, and no way to override a class.
 - Every view classifies all the permits it covers. That is fine for thousands; far more would call for storing
   results.
+
+## Business identification (M21)
+
+Approved by the owner on December 29, 2026:
+
+1. An occupant identity can't be confirmed without at least one outside source naming the business at the physical
+   address.
+2. The County New Business List is left out. Revisit it after checking reuse permission.
+3. Four tables: `businesses`, `business_candidates`, `candidate_evidence`, `identity_events`.
+4. Merging must never merge separate physical locations or leads. Each location stays its own opportunity. Merges can
+   be undone and keep the whole history.
+
+As built:
+
+- A "Business identity" panel on the research screen: possible names with why each is suggested, candidates with role,
+  evidence and support level, and confirm, needs research, reject and add. "Use this name" fills the business name
+  only; the address is still confirmed as before.
+- Suggestions come from the permit description, the county's company column, and businesses and leads already at that
+  location. They are worked out when viewed. Personal names are not used, and no applicant is called the occupant.
+- For an occupant the database requires an outside source naming the current address, and the unit if there is one, or
+  two kinds of source naming the address. Correcting a permit's address sends confirmed identities back to "needs
+  research".
+- "Identity review" (`/admin/research/identities`) lists candidates awaiting a decision, possible duplicates and merges
+  that can be undone. Nothing merges by itself. A merge sets one pointer on a business; permits, candidates and leads
+  don't move.
+- Evidence and history can't be edited or deleted. Only admins can read any of it. The app fetches nothing from other
+  sites and uses no AI or paid service.
+- Identification changes no lead, qualification requirement, guarantee count, billing record or delivered report.
+- Code: `src/lib/identity/`, migration `20261229180000_business_identity.sql`.
+
+Limitations:
+
+- **Not tried on real permits.** How often a name is suggested, and how long research takes, are unmeasured. Most
+  county permits name no occupant, so someone still has to look.
+- Confirming records an admin's judgement. The app doesn't open or check the source link.
+- The lead duplicate rule still compares names. If one business has two names, two leads can exist at one location.
+  The identity review warns once the two records are merged, and "Use this name" is hidden where a lead already
+  exists. Typing the other name by hand is not blocked.
+- Suggestions match words and will miss or misread names. Similar but not identical names are not offered as
+  duplicates.
+- A business can't be renamed or deleted, and evidence can't be withdrawn; add newer evidence or reject the candidate.
+- The identity review shows the oldest 200 candidates awaiting a decision, and the app reads up to 1,000 businesses.
+- The panel is about the permit being viewed, not every permit of a lead.
 
 ## Test data in the local database (checked December 29, 2026)
 

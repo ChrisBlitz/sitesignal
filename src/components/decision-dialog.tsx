@@ -15,12 +15,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 
 export interface DecisionField {
   name: string;
   label: string;
-  type: "text" | "textarea" | "date";
+  type: "text" | "textarea" | "date" | "select" | "checkbox";
+  /** The choices of a select. */
+  options?: { value: string; label: string }[];
   hint?: string;
   defaultValue?: string;
   min?: string;
@@ -65,7 +68,7 @@ export function DecisionDialog({
         onOpenAutoFocus={(event) => {
           if (!fields.length) return;
           event.preventDefault();
-          (event.currentTarget as HTMLElement).querySelector<HTMLElement>("input, textarea")?.focus();
+          (event.currentTarget as HTMLElement).querySelector<HTMLElement>("input, textarea, select")?.focus();
         }}
       >
         <form
@@ -84,6 +87,7 @@ export function DecisionDialog({
             startTransition(async () => {
               const result = await action(values);
               if (result) setProblem(result);
+              else setOpen(false);
             });
           }}
         >
@@ -95,6 +99,25 @@ export function DecisionDialog({
             const fieldId = `${id}-${field.name}`;
             const error = problem?.fields?.[field.name];
             const Control = field.type === "textarea" ? Textarea : Input;
+            const described = {
+              "aria-invalid": error ? true : undefined,
+              "aria-describedby": error || field.hint ? `${fieldId}-message` : undefined,
+            };
+            if (field.type === "checkbox") {
+              return (
+                <div key={field.name}>
+                  <label htmlFor={fieldId} className="flex min-h-11 items-center gap-2">
+                    <input id={fieldId} name={field.name} type="checkbox" className="size-4" {...described} />
+                    {field.label}
+                  </label>
+                  {error ? (
+                    <p id={`${fieldId}-message`} className="text-xs text-destructive">
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }
             return (
               <FormField
                 key={field.name}
@@ -103,6 +126,21 @@ export function DecisionDialog({
                 hint={field.hint}
                 error={error}
               >
+                {field.type === "select" ? (
+                  <NativeSelect
+                    id={fieldId}
+                    name={field.name}
+                    className="w-full"
+                    defaultValue={field.defaultValue}
+                    {...described}
+                  >
+                    {field.options?.map((option) => (
+                      <NativeSelectOption key={option.value} value={option.value}>
+                        {option.label}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                ) : (
                 <Control
                   id={fieldId}
                   name={field.name}
@@ -113,6 +151,7 @@ export function DecisionDialog({
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error || field.hint ? `${fieldId}-message` : undefined}
                 />
+                )}
               </FormField>
             );
           })}

@@ -93,3 +93,13 @@ export const CUSTOMER_REFUND_STATUSES: Record<RefundStatus, MarkStyle> = {
   settled: { label: "Settled", shape: "solid", tone: "neutral" },
   by_hand: { label: "Refunded", shape: "solid", tone: "success" },
 };
+
+/** Where a business identity stands. Separate from a verified contact and a qualified lead. */
+export const IDENTITY_STATUSES = {
+  proposed: { label: "Proposed", shape: "hollow", tone: "neutral" },
+  needs_research: { label: "Needs research", shape: "half", tone: "warning" },
+  confirmed: { label: "Identity confirmed", shape: "solid", tone: "success" },
+  rejected: { label: "Rejected", shape: "dashed", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+
+export type IdentityStatus = keyof typeof IDENTITY_STATUSES;

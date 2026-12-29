@@ -36,6 +36,9 @@ let waitingId: string;
 const leadPhone = `703-555-0143 ext. ${Date.now() % 100000}`;
 let importId: string;
 let countyRecordId: string;
+let businessId: string;
+let candidateId: string;
+let identityEventId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
@@ -127,6 +130,24 @@ beforeAll(async () => {
   });
   if (research.error) throw research.error;
   leadId = (research.data as { leadId: string }).leadId;
+
+  // One business, candidate, evidence item and event to protect.
+  const added = await client.rpc("add_business_candidate", {
+    p_permit_id: permitId,
+    p_business_id: null as never,
+    p_values: { name: `${RUN} Identity`, role: "unknown" },
+  });
+  if (added.error) throw added.error;
+  candidateId = (added.data as { candidateId: string }).candidateId;
+  const evidence = await client.rpc("add_identity_evidence", {
+    p_candidate_id: candidateId,
+    p_values: { kind: "phone_call", statement: "Automated test.", observedOn: "2026-01-05" },
+  });
+  if (evidence.data !== "saved") throw new Error("Could not add the test evidence");
+  const candidate = await service.from("business_candidates").select("business_id").eq("id", candidateId).single();
+  businessId = candidate.data!.business_id;
+  const event = await service.from("identity_events").select("id").eq("candidate_id", candidateId).eq("kind", "evidence_added").single();
+  identityEventId = String(event.data!.id);
 
   // One Early Watch permit, so that table and the history each hold a row.
   const waiting = await service.from("permits").insert(permitRow(`${RUN}-waiting`)).select("id").single();
@@ -439,6 +460,30 @@ const TABLES: Record<
     owner: () => eventId,
     insert: () => ({ event_id: "planted-stripe", type: "invoice.paid" }),
     update: { type: "invoice.voided" },
+  },
+  businesses: {
+    ownerColumn: "id",
+    owner: () => businessId,
+    insert: () => ({ name: "Planted" }),
+    update: { name: "Hijacked" },
+  },
+  business_candidates: {
+    ownerColumn: "id",
+    owner: () => candidateId,
+    insert: () => ({ permit_id: waitingId, business_id: businessId }),
+    update: { status: "confirmed" },
+  },
+  candidate_evidence: {
+    ownerColumn: "candidate_id",
+    owner: () => candidateId,
+    insert: () => ({ candidate_id: candidateId, kind: "phone_call", statement: "Planted", checked_address: "x", observed_on: "2026-01-05" }),
+    update: { statement: "Hijacked" },
+  },
+  identity_events: {
+    ownerColumn: "id",
+    owner: () => identityEventId,
+    insert: () => ({ kind: "confirmed" }),
+    update: { note: "Hijacked" },
   },
   company_specialties: {
     ownerColumn: "company_id",

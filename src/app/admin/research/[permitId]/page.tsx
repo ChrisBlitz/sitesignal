@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { dayOf, formatDay } from "@/lib/dates";
+import { loadPermitIdentity } from "@/lib/identity/load";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import {
   getConflicts,
@@ -20,12 +21,14 @@ import {
 import { requireAdmin } from "@/lib/permissions";
 import { opportunityFor } from "@/lib/permits/opportunity";
 import { getPermit, listCountyRecords } from "@/lib/permits/queries";
+import { createClient } from "@/lib/supabase/server";
 import { PERMIT_STATUSES, type PermitStatus, type ResearchStatus } from "@/lib/ui/statuses";
 import { BLANK_DRAFT } from "@/lib/validation/lead";
 import { ConflictWarning } from "../../conflict-warning";
 import { OpportunityPanel } from "../../opportunity-panel";
 import { Decided } from "../decided";
 import { ResearchHistory } from "../history";
+import { IdentityPanel } from "../identity-panel";
 import { ResearchQueue } from "../queue";
 import { ResearchForm } from "../research-form";
 
@@ -80,6 +83,10 @@ export default async function ResearchPermitPage({
   const open = status === "new" || status === "in_research";
   const projectType = main.project_type as ProjectType;
   const opportunity = opportunityFor(main, await listCountyRecords(main.id));
+  // Of the permit being viewed: a lead's permits each keep their own record.
+  const identity = permit.removed_at
+    ? null
+    : await loadPermitIdentity(await createClient(), permit, research?.id ?? null);
 
   const record = (
     <>
@@ -91,6 +98,7 @@ export default async function ResearchPermitPage({
           </p>
         ) : null}
         <OpportunityPanel opportunity={opportunity} />
+        {identity ? <IdentityPanel permit={permit} identity={identity} /> : null}
         <section aria-labelledby="record">
           <h2 id="record" className="mb-2 text-section font-semibold">
             Original permit

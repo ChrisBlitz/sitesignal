@@ -163,6 +163,7 @@ describe("the research queue and summary", () => {
     issue_date: issued,
     research_status: status,
     businessName: "",
+    identity: null,
     opportunity: opportunityFor(
       { project_type: "tenant_improvement", address: "1 Invented Way", description },
       [],

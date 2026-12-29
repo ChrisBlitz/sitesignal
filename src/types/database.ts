@@ -47,6 +47,72 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"business_candidates": {
+                  Row: {
+                    "business_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"id": string,"note": string,"permit_id": string,"role": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"note"?: string,"permit_id": string,"role"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"note"?: string,"permit_id"?: string,"role"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_candidates_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_candidates_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"businesses": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"domain": string | null,"id": string,"legal_name": string,"merged_into_id": string | null,"name": string,"other_names": (string)[],"updated_at": string,"website": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"domain"?: never,"id"?: string,"legal_name"?: string,"merged_into_id"?: string | null,"name": string,"other_names"?: (string)[],"updated_at"?: string,"website"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"domain"?: never,"id"?: string,"legal_name"?: string,"merged_into_id"?: string | null,"name"?: string,"other_names"?: (string)[],"updated_at"?: string,"website"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "businesses_merged_into_id_fkey"
+      columns: ["merged_into_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"candidate_evidence": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"candidate_id": string,"checked_address": string,"id": string,"kind": string,"names_address": boolean,"names_unit": boolean,"observed_on": string,"source_url": string,"statement": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"candidate_id": string,"checked_address": string,"id"?: string,"kind": string,"names_address"?: boolean,"names_unit"?: boolean,"observed_on": string,"source_url"?: string,"statement": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"candidate_id"?: string,"checked_address"?: string,"id"?: string,"kind"?: string,"names_address"?: boolean,"names_unit"?: boolean,"observed_on"?: string,"source_url"?: string,"statement"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "candidate_evidence_candidate_id_fkey"
+      columns: ["candidate_id"]
+isOneToOne: false
+      referencedRelation: "business_candidates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"companies": {
                   Row: {
                     "blocked_at": string | null,"created_at": string,"employee_range": string | null,"id": string,"name": string,"onboarded_at": string | null,"phone": string | null,"stripe_customer_id": string | null,"updated_at": string,"website": string | null,"account_status": string | null,"company_search": string | null
@@ -312,6 +378,20 @@ isOneToOne: true
       referencedRelation: "billing_periods"
       referencedColumns: ["id"]
     }
+                  ]
+                },"identity_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"business_id": string | null,"candidate_id": string | null,"id": number,"kind": string,"note": string,"permit_id": string | null,"snapshot": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"business_id"?: string | null,"candidate_id"?: string | null,"id"?: never,"kind": string,"note"?: string,"permit_id"?: string | null,"snapshot"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"business_id"?: string | null,"candidate_id"?: string | null,"id"?: never,"kind"?: string,"note"?: string,"permit_id"?: string | null,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
                   ]
                 },"lead_assignments": {
                   Row: {
@@ -690,6 +770,12 @@ isOneToOne: true
             "account_status":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
                            },
+"add_business_candidate":
+{ Args: { "p_business_id": string,"p_permit_id": string,"p_values": Json }; Returns: Json
+                           },
+"add_identity_evidence":
+{ Args: { "p_candidate_id": string,"p_values": Json }; Returns: string
+                           },
 "add_lead_note":
 { Args: { "p_body": string,"p_id": string }; Returns: string
                            },
@@ -722,14 +808,33 @@ isOneToOne: true
 "create_my_company":
 { Args: { "p_company_name": string,"p_full_name": string }; Returns: string
                            },
+"decide_business_candidate":
+{ Args: { "p_candidate_id": string,"p_note": string,"p_role": string,"p_status": string,"p_version": string }; Returns: string
+                           },
 "decide_dispute":
 { Args: { "p_dispute_id": string,"p_message": string,"p_outcome": string }; Returns: string
+                           },
+"describe_business":
+{ Args: { "p_id": string,"p_values": Json,"p_version": string }; Returns: string
                            },
 "detach_permit":
 { Args: { "p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
                            },
 "display_status":
 { Args: { "permit": Omit<Database["public"]['Tables']["permits"]['Row'], Database["public"]['Tables']["permits"]['ComputedFields']> }; Returns: string
+                           },
+"identity_context":
+{ Args: { "p_permit_id": string }; Returns: Json
+                           },
+"identity_lead_overlaps":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "business_id": string,"first_name": string,"first_permit": string,"second_name": string,"second_permit": string
+            }[]
+                           },
+"identity_shared_locations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "first_id": string,"second_id": string
+            }[]
                            },
 "import_county_permits":
 { Args: { "p_authority_id": string,"p_commit": boolean,"p_file_name": string,"p_file_sha256": string,"p_rows": Json,"p_source_url": string }; Returns: {
@@ -746,6 +851,9 @@ isOneToOne: true
               "address": string,"blocks": boolean,"business_name": string,"city": string,"lead_id": string,"permit_id": string
             }[]
                            },
+"mark_businesses_different":
+{ Args: { "p_a": string,"p_b": string }; Returns: string
+                           },
 "mark_lead_incorrect":
 { Args: { "p_lead_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
@@ -753,6 +861,9 @@ isOneToOne: true
 { Args: { "p_lead_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"company_id": string,"counties": (string)[],"days_left": number,"delivered_at": string,"delivered_leads": number,"name": string,"problem": string,"specialties": (string)[],"waiting_leads": number
             }[]
+                           },
+"merge_businesses":
+{ Args: { "p_from": string,"p_into": string }; Returns: string
                            },
 "my_leads":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -878,6 +989,9 @@ isOneToOne: true
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"business_name": string,"city": string,"lead_id": string,"same_location": boolean,"status": string
             }[]
+                           },
+"unmerge_business":
+{ Args: { "p_id": string }; Returns: string
                            }
           }
           Enums: {

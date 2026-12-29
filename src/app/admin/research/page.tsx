@@ -32,9 +32,14 @@ export default async function ResearchPage({ searchParams }: PageProps<"/admin/r
       <PageHeader
         title="Lead research"
         action={
-          <Button asChild variant="outline">
-            <Link href="/admin/research/summary">Permit summary</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/admin/research/identities">Identity review</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/research/summary">Permit summary</Link>
+            </Button>
+          </div>
         }
       >
         <span role="status">

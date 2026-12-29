@@ -39,13 +39,18 @@ export function opportunityFor(
 
 export type Opportunity = ReturnType<typeof opportunityFor>;
 
+/** The furthest any candidate has got. A rejected one alone says nothing. */
+export function identityOf(statuses: string[]) {
+  return (["confirmed", "needs_research", "proposed"] as const).find((s) => statuses.includes(s)) ?? null;
+}
+
 /** Every permit held, or only those in these research statuses. */
 export async function loadOpportunities(supabase: SupabaseClient<Database>, statuses?: string[]) {
   const load = async (from: number) => {
     let query = supabase
       .from("permits")
       .select(
-        "id, permit_number, address, city, project_type, issue_date, description, research_status, records:county_permit_records(seq, needs_review, reviewed_at, record), link:lead_permits(lead:leads!lead_permits_lead_id_fkey(business_name))",
+        "id, permit_number, address, city, project_type, issue_date, description, research_status, records:county_permit_records(seq, needs_review, reviewed_at, record), link:lead_permits(lead:leads!lead_permits_lead_id_fkey(business_name)), identities:business_candidates(status)",
       )
       .is("removed_at", null)
       .order("id")
@@ -61,8 +66,9 @@ export async function loadOpportunities(supabase: SupabaseClient<Database>, stat
     all.push(...batch);
     if (batch.length < BATCH) break;
   }
-  return all.map(({ records, link, description, ...permit }) => ({
+  return all.map(({ records, link, description, identities, ...permit }) => ({
     ...permit,
+    identity: identityOf(identities.map((i) => i.status)),
     businessName: link?.lead?.business_name ?? "",
     opportunity: opportunityFor({ ...permit, description }, records),
   }));

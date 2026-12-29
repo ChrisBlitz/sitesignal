@@ -196,6 +196,11 @@ Permits are classified and scored by fixed rules to order research (added Decemb
 rules are provisional and not yet validated against independently reviewed outcomes. It is not
 qualification: nothing is stored, and no score counts toward the guarantee. See `handoff.md`.
 
+Administrators can record which business occupies a permit's address, with evidence (added December 29, 2026; M21).
+An occupant cannot be confirmed without a source other than the permit naming the business at that address. One
+business may have several locations; each stays a separate lead opportunity. This is admin only and is not
+qualification: it verifies no contact and counts toward nothing. See `handoff.md`.
+
 Do not assume automated access to county permit databases is available or permitted.
 
 Each permit must contain:
