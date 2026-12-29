@@ -375,6 +375,9 @@ do-not-contact survives erasure; a shared phone or email at one location is flag
 `HEARTBEAT_URL`; `scripts/supply-report.mjs`. Migration `20261229230000_supply_and_erasure.sql`, applied locally
 only. Apply it with the other two before any deployment.
 
+- **M28 (automated business research) is a proposal only**, in `docs/m28-lead-enrichment-proposal.md`. Nothing is
+  built or approved.
+
 ## Known limitations carried forward
 
 - While a lead is still in research, permits at different locations can be grouped under it (as approved in M8).
@@ -778,6 +781,15 @@ Tested with the county's October and November 1–15, 2026 files on a throwaway 
   return.
 - A real permit meets three of the nine requirements as imported (project type, issue date, permit number). The
   researcher still has to confirm that the business is at the county's address.
+
+Uploading (changed December 29, 2026, after the owner tried it):
+
+- County report is the first choice on the import screen; CSV is at `/admin/permits/import?type=csv`.
+- Several county files can be chosen at once. They are checked and imported one at a time, in file name order, so
+  name them so that earlier months sort first. A file that can't be read is named and the others carry on.
+- The preview counts a permit that is in two chosen files once, and foresees a differing second row as a change.
+  A permit that a later file would leave out (for example a new status) is only found when importing.
+- With all eleven 2026 files at once, on a disposable database, the preview said 755 and 755 were imported.
 
 ## Responsive and accessibility QA (M19)
 
