@@ -94,7 +94,9 @@ function unpackedSize(file: Buffer): number | null {
 const text = (cell: unknown): string => {
   if (cell === null || cell === undefined) return "";
   if (cell instanceof Date) return Number.isNaN(cell.getTime()) ? "" : cell.toISOString().slice(0, 10);
-  return String(cell);
+  // The county writes a line break as an escaped return and a literal one. The reader
+  // keeps both returns, where Excel shows one break.
+  return String(cell).replace(/\r+\n/g, "\n");
 };
 
 /** A date cell, or the day number Excel stores when the cell isn't styled as a date. */

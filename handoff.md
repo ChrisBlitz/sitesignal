@@ -343,9 +343,10 @@ Each notes when it is built.
   verification in Stripe test mode; it is **not approved for live payments**.
 - **M18 (guarantee refunds) is complete.** The owner approved closing it on December 28, 2026. Test mode only;
   live payments are still not approved.
-- **M19 (county report import) is built, awaiting the owner's approval to close.** See "County report import (M19)".
-  M20 has not been started. The responsive, accessibility and final QA pass that the first plan called M19 is still
-  outstanding.
+- **M19 (county report import, responsive and accessibility QA) is complete.** The owner approved the implementation
+  and asked for the QA and a real-file test before closing; both passed on December 29, 2026. See "County report
+  import (M19)" and "Responsive and accessibility QA (M19)". M20 has not been started. The security review and deploy
+  checklist that the first plan also put in its last milestone have not been done.
 
 ## Known limitations carried forward
 
@@ -733,6 +734,33 @@ Limitations:
   reports altogether can't be seen.
 - The county gives no phone, email, contact role or business type. The applicant is often a contractor.
 - The county publishes no format guarantee. A renamed or missing column refuses the whole file.
+
+Tested with the county's October and November 1–15, 2026 files on a throwaway database (December 29, 2026):
+
+- Preview, then import: 39 and 30 rows, the expected numbers, with permit numbers matching a separate reading of the
+  files. No failed rows.
+- Uploading both files again imported nothing and added no records.
+- Imported permits were visible to admins only. A made-up county row reached a customer only after it was qualified,
+  matched and sent. No real business was qualified, since that needs a contact someone has verified.
+- The county has published no revision to test against, so change detection was tested with an edited copy of the
+  October file. The changes were flagged, the permits were left alone, the first county row was kept, and a removed
+  permit was not recreated.
+- Found and fixed: the county file encodes some line breaks twice, so the stored original row kept a stray carriage
+  return.
+- A real permit meets three of the nine requirements as imported (project type, issue date, permit number). The
+  researcher still has to confirm that the business is at the county's address.
+
+## Responsive and accessibility QA (M19)
+
+- Every screen at 320, 390, 768 and 1440 pixels: automated accessibility rules (axe, WCAG 2.2 A and AA), sideways
+  scrolling, 44px targets on phones, clipped text and keyboard focus. No findings after the fixes.
+- Dialogs: focus stays inside, Escape closes, focus returns, and they fit at 390 and 1440. Checked: block, not
+  relevant, Early Watch, log out, report a problem, confirm and reject a dispute, send report, approve refund, close
+  by hand.
+- Fixed: sideways scrolling on admin screens at 320px, a clipped section picker and authority name, a date field with
+  no focus ring, invalid description lists, a skipped heading level, checkbox and button labels, and small targets.
+- The sweep was run by hand in Chromium and is not part of the test suite. Empty and error states were not audited
+  separately. Safari, Firefox, real phones and screen readers are untested.
 
 ## Delivered leads
 

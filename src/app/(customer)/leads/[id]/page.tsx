@@ -25,13 +25,25 @@ const day = (instant: string) => formatDay(dayOf(new Date(instant)));
 const dated = (instant: string | null | undefined, label: "Verified" | "Reviewed"): Evidence =>
   instant ? { kind: "verified", on: day(instant), label } : { kind: "not_found" };
 
-function Facts({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Facts({
+  title,
+  note,
+  intro,
+  children,
+}: {
+  title: string;
+  note?: string;
+  /** A sentence above the facts. A definition list may only hold the facts themselves. */
+  intro?: string;
+  children: ReactNode;
+}) {
   return (
     <section aria-label={title}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-section font-semibold">{title}</h2>
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       </div>
+      {intro ? <p className="mt-1 mb-2 text-section wrap-anywhere">{intro}</p> : null}
       <dl className="mt-1">{children}</dl>
     </section>
   );
@@ -106,8 +118,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="grid min-w-0 gap-6">
-        <Facts title="Opportunity overview">
-          <p className="mb-2 text-section wrap-anywhere">{lead.reason}</p>
+        <Facts title="Opportunity overview" intro={lead.reason}>
           <FactRow
             label="What this is based on"
             value={[

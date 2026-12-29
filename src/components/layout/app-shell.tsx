@@ -135,8 +135,10 @@ export function AppShell({
               {user.initials}
             </span>
             <span className="min-w-0 compact:sr-only">
-              <span className="block truncate">{user.name}</span>
-              <span className="block truncate text-xs text-navy-muted">{user.detail}</span>
+              <span className="block truncate" title={user.name}>{user.name}</span>
+              <span className="block truncate text-xs text-navy-muted" title={user.detail}>
+                {user.detail}
+              </span>
             </span>
           </div>
           {admin ? null : (
@@ -159,16 +161,16 @@ export function AppShell({
         <div className="flex min-h-11 items-center gap-2 px-1">
           <Logo />
           {admin ? <AdminBadge /> : null}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex min-w-0 items-center gap-1">
             {admin ? (
-              <div className="relative">
+              <div className="relative min-w-0">
                 <select
                   aria-label="Go to section"
                   value={current?.href ?? ""}
                   onChange={(event) => {
                     if (mayLeave()) router.push(event.target.value);
                   }}
-                  className="h-11 max-w-40 appearance-none rounded-lg border border-white/25 bg-navy-dark pr-8 pl-3 text-base text-white"
+                  className="h-11 w-40 max-w-full appearance-none rounded-lg border border-white/25 bg-navy-dark pr-7 pl-2 text-base text-white"
                 >
                   {items.map((item) => (
                     <option key={item.href} value={item.href}>
@@ -192,7 +194,7 @@ export function AppShell({
             )}
             <LogoutButton
               onLogout={onLogout}
-              className="grid size-11 cursor-pointer place-items-center rounded-md text-navy-foreground [&>span]:sr-only [&>svg]:size-5"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-navy-foreground [&>span]:sr-only [&>svg]:size-5"
             />
           </div>
         </div>

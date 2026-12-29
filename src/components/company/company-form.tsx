@@ -63,19 +63,21 @@ function Choice({
         className="mt-0.5"
         checked={checked}
         aria-invalid={invalid || undefined}
+        aria-labelledby={`${id}-label`}
         aria-describedby={[hint ? `${id}-hint` : "", describedBy ?? ""].join(" ").trim() || undefined}
         onCheckedChange={(value) => onChange(value === true)}
       />
-      <div>
-        <label htmlFor={id} className="cursor-pointer">
+      {/* One label over both lines, so the whole block ticks the box and is tall enough to tap. */}
+      <label htmlFor={id} className="block flex-1 cursor-pointer phone:min-h-11">
+        <span id={`${id}-label`} className="block">
           {label}
-        </label>
+        </span>
         {hint ? (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          <span id={`${id}-hint`} className="block text-xs text-muted-foreground">
             {hint}
-          </p>
+          </span>
         ) : null}
-      </div>
+      </label>
     </div>
   );
 }

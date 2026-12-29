@@ -93,7 +93,9 @@
   html {
     @apply font-sans;
   }
-  :focus-visible {
+  /* Chrome doesn't count the day, month and year parts of a date field as keyboard focus on the field. */
+  :focus-visible,
+  input[type="date"]:focus-within {
     outline: 2px solid var(--progress);
     outline-offset: 2px;
   }

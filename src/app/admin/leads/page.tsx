@@ -142,7 +142,7 @@ export default async function QualifiedLeadsPage({ searchParams }: PageProps<"/a
                   where={{ permitId: lead.main.id, leadId: lead.id, seen: lead.updated_at }}
                   business={lead.business_name}
                   trigger={
-                    <Button variant="outline" aria-label={`Mark ${lead.business_name} incorrect`}>
+                    <Button variant="outline" aria-label={`Mark incorrect: ${lead.business_name}`}>
                       Mark incorrect
                     </Button>
                   }

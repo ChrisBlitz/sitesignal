@@ -189,8 +189,8 @@ Initial methods:
 
 - Manual permit entry.
 - CSV import.
-- Upload of the county's monthly Excel permit report (added December 28, 2026). A person downloads the file; the app
-  does not fetch it. A county row that differs from what is held is flagged for review and never overwrites a permit.
+- Upload of the county's monthly Excel permit report (added December 28, 2026; M19, complete). A person downloads the
+  file; the app does not fetch it. A county row that differs from what is held is flagged for review and never overwrites a permit.
 
 Do not assume automated access to county permit databases is available or permitted.
 

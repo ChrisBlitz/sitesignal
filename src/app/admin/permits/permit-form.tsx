@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type FieldPath } from "react-hook-form";
+import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +57,9 @@ export function PermitForm({
     defaultValues: initial,
   });
   const { errors, isSubmitting } = form.formState;
+  // The official name is too long for the closed dropdown, so it is also written out below it.
+  const chosen = useWatch({ control: form.control, name: "issuingAuthorityId" });
+  const authorityName = authorities.find((authority) => authority.id === chosen)?.name;
 
   const field = (name: FieldPath<PermitInput>, hasHint = false) => ({
     id: name,
@@ -88,8 +91,13 @@ export function PermitForm({
         <FormField id="permitNumber" label="Permit number" error={error("permitNumber")}>
           <Input {...field("permitNumber")} className="font-mono" autoComplete="off" />
         </FormField>
-        <FormField id="issuingAuthorityId" label="Issuing authority" error={error("issuingAuthorityId")}>
-          <NativeSelect {...field("issuingAuthorityId")} className="w-full">
+        <FormField
+          id="issuingAuthorityId"
+          label="Issuing authority"
+          hint={authorityName}
+          error={error("issuingAuthorityId")}
+        >
+          <NativeSelect {...field("issuingAuthorityId", Boolean(authorityName))} className="w-full">
             <NativeSelectOption value="">Choose an authority</NativeSelectOption>
             {authorities.map((authority) => (
               <NativeSelectOption key={authority.id} value={authority.id}>

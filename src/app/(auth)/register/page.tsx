@@ -14,7 +14,7 @@ export default function RegisterPage() {
       <RegisterForm />
       <p className="mt-4">
         Already have an account?{" "}
-        <Link href="/login" className="inline-flex items-center text-primary hover:underline phone:min-h-11">
+        <Link href="/login" className="inline-flex items-center text-primary hover:underline phone:min-h-11 phone:min-w-11">
           Sign in
         </Link>
       </p>

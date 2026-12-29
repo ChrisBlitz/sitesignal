@@ -19,7 +19,7 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
           <Link href="/forgot-password" className="inline-flex items-center text-primary hover:underline phone:min-h-11">
             Get a new link
           </Link>
-          <Link href="/login" className="inline-flex items-center text-primary hover:underline phone:min-h-11">
+          <Link href="/login" className="inline-flex items-center text-primary hover:underline phone:min-h-11 phone:min-w-11">
             Sign in
           </Link>
         </p>

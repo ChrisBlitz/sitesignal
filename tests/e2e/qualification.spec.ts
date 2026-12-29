@@ -82,7 +82,7 @@ test("a researched lead is qualified, listed, marked incorrect and reopened", as
   await page.goto("/admin/leads");
   const row = page.getByRole("row").filter({ hasText: number });
   await expect(row).toContainText(name);
-  await row.getByRole("button", { name: `Mark ${name} incorrect` }).click();
+  await row.getByRole("button", { name: `Mark incorrect: ${name}` }).click();
   await confirm(page, "Mark incorrect");
   await expect(dialog(page).getByText("Give a reason.")).toBeVisible();
   await dialog(page).getByLabel("What is wrong").fill("The business never moved in.");
@@ -91,7 +91,7 @@ test("a researched lead is qualified, listed, marked incorrect and reopened", as
   await expect(page.getByRole("table", { name: "Marked incorrect" })).toContainText(
     "The business never moved in.",
   );
-  await expect(page.getByRole("button", { name: `Mark ${name} incorrect` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Mark incorrect: ${name}` })).toHaveCount(0);
 
   await research(page, id);
   await expect(page.getByText("It no longer counts.")).toBeVisible();

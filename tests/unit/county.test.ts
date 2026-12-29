@@ -28,7 +28,13 @@ describe("reading a county row", () => {
     expect(Object.keys(row.record)).toEqual([...COUNTY_COLUMNS]);
     expect(row.record["Parcel Number"]).toBe("000000000001");
     expect(row.record["Permit Issue Date"]).toBe("46028");
-    expect(row.record.Address).toBe("18 BELFRY COMMONS Unit: 101\r\nASHBURN, VA 20147");
+    expect(row.record.Address).toBe("18 BELFRY COMMONS Unit: 101\nASHBURN, VA 20147");
+  });
+
+  it("keeps one line break where the county's file encodes it twice over", async () => {
+    const [row] = await rows(countyRow("BLDC-1", { Address: "1 TEST WAY\r\r\nLEESBURG, VA 20175" }));
+    expect(row.record.Address).toBe("1 TEST WAY\nLEESBURG, VA 20175");
+    expect(row.compare).toMatchObject({ address: "1 TEST WAY", city: "Leesburg" });
   });
 
   it.each([

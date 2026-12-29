@@ -91,7 +91,8 @@ export default async function ResearchPermitPage({
           <h2 id="record" className="mb-2 text-section font-semibold">
             Original permit
           </h2>
-          <dl className="grid grid-cols-3 gap-4 rounded-lg border bg-surface p-4 phone:grid-cols-1">
+          <div className="rounded-lg border bg-surface p-4">
+          <dl className="grid grid-cols-3 gap-4 phone:grid-cols-1">
             {[
               ["Property address", `${main.address}, ${main.city}`],
               ["County", main.county?.name ?? ""],
@@ -109,7 +110,8 @@ export default async function ResearchPermitPage({
               <dt className="text-xs text-muted-on-tint">Description</dt>
               <dd className="whitespace-pre-line wrap-break-word">{main.description}</dd>
             </div>
-            <div className="col-span-full flex flex-wrap gap-x-4">
+          </dl>
+            <div className="mt-4 flex flex-wrap gap-x-4">
               <a
                 href={main.source_url}
                 target="_blank"
@@ -127,7 +129,7 @@ export default async function ResearchPermitPage({
                 Permit page
               </Link>
             </div>
-          </dl>
+          </div>
         </section>
     </>
   );

@@ -74,11 +74,14 @@ export default async function DisputesPage() {
         </span>
       </PageHeader>
       {open.length ? (
+        <>
+        <h2 className="sr-only">Open disputes</h2>
         <ul aria-label="Open disputes" className="divide-y rounded-lg border">
           {open.map((dispute) => (
             <Dispute key={dispute.id} dispute={dispute} />
           ))}
         </ul>
+        </>
       ) : (
         <EmptyState title="Nothing to review">
           A dispute appears here when a company reports a lead.
