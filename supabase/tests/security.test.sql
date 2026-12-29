@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(16);
+select plan(17);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -139,6 +139,12 @@ select ok(
     and not has_column_privilege('service_role', 'public.companies', 'onboarded_at', 'update')
     and not has_column_privilege('service_role', 'public.companies', 'onboarded_at', 'insert'),
   'the server key cannot block a company or finish its onboarding'
+);
+
+select ok(
+  not has_table_privilege('service_role', 'public.lead_assignments', 'insert, update, delete, truncate')
+    and not has_table_privilege('service_role', 'public.assignment_events', 'insert, update, delete, truncate'),
+  'the server key cannot write assignments, delivered copies or their history'
 );
 
 select * from finish();

@@ -11,8 +11,10 @@ import {
   serviceClient,
   saveSettings,
   signUpConfirmed,
+  subscribe,
   uniqueEmail,
 } from "../helpers/supabase";
+import { ownerInsert } from "../helpers/database";
 
 type Table = keyof Database["public"]["Tables"];
 type Client = ReturnType<typeof anonClient>;
@@ -125,6 +127,16 @@ beforeAll(async () => {
     p_reason: "Test block",
   });
   if (blocked.data !== "saved") throw new Error("Could not block the test company");
+
+  // One subscription, assignment and history row of Beta's, past the rules.
+  await subscribe(beta.companyId);
+  for (const [table, row] of [
+    ["lead_assignments", { lead_id: leadId, company_id: beta.companyId, assigned_by: adminId }],
+    ["assignment_events", { lead_id: leadId, company_id: beta.companyId, kind: "assigned" }],
+  ] as const) {
+    const added = ownerInsert(table, row);
+    if (added.error) throw new Error(added.error.message);
+  }
 });
 
 afterAll(async () => {
@@ -260,6 +272,24 @@ const TABLES: Record<
       actor_email: "x@test.example",
     }),
     update: { reason: "Hijacked" },
+  },
+  company_subscriptions: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ company_id: alpha.companyId, status: "active", anchor_date: "2026-01-01" }),
+    update: { status: "canceled", paid_through: "2099-01-01T00:00:00Z" },
+  },
+  lead_assignments: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ lead_id: leadId, company_id: alpha.companyId, assigned_by: admin.userId }),
+    update: { assigned_by_email: "hijacked@test.example" },
+  },
+  assignment_events: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ lead_id: leadId, company_id: beta.companyId, kind: "assigned" }),
+    update: { actor_email: "hijacked@test.example" },
   },
   company_specialties: {
     ownerColumn: "company_id",

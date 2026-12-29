@@ -177,12 +177,34 @@ export async function qualifyPermit(
   return lead.id;
 }
 
+/** Gives a company a subscription, as payment will from M17. */
+export async function subscribe(
+  companyId: string,
+  over: Partial<Database["public"]["Tables"]["company_subscriptions"]["Insert"]> = {},
+) {
+  const { error } = await serviceClient()
+    .from("company_subscriptions")
+    .upsert({ company_id: companyId, status: "active", anchor_date: "2026-01-15", ...over });
+  if (error) throw error;
+}
+
+/*
+ * A sent lead can't be taken back by anyone, so removing test records means
+ * lifting that guard, as the owner, inside the one transaction.
+ */
+const dropAssignments = (where: string) => `
+  alter table public.lead_assignments disable trigger lead_assignments_delivery;
+  delete from public.lead_assignments where ${where};
+  alter table public.lead_assignments enable trigger lead_assignments_delivery;
+`;
+
 /** Permits are never deleted. Test records are removed the way imports are: hidden, and kept. */
 export async function retirePermits(prefix: string) {
   const own = `(select id from public.permits where permit_number like ${sqlText(`${prefix}%`)})`;
   // No API key may write the lead tables, and both steps must land together.
   ownerSql(`
     begin;
+    ${dropAssignments(`lead_id in (select lead_id from public.lead_permits where permit_id in ${own})`)}
     delete from public.early_watch where permit_id in ${own};
     delete from public.leads where id in
       (select lead_id from public.lead_permits where permit_id in ${own});
@@ -211,6 +233,11 @@ export async function cleanUp(userIds: string[]) {
         `delete from public.company_status_events where company_id in (${companyIds.map(sqlText).join(", ")})`,
       );
     }
+    ownerSql(`
+      begin;
+      ${dropAssignments(`company_id in (${companyIds.map(sqlText).join(", ")})`)}
+      commit;
+    `);
     await service.from("companies").delete().in("id", companyIds);
   }
   for (const id of userIds) await service.auth.admin.deleteUser(id);

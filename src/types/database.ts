@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "companies": {
+            "assignment_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"company_id": string,"id": number,"kind": string,"lead_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"company_id": string,"id"?: never,"kind": string,"lead_id": string,"reason"?: string
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"company_id"?: string,"id"?: never,"kind"?: string,"lead_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"companies": {
                   Row: {
                     "blocked_at": string | null,"created_at": string,"employee_range": string | null,"id": string,"name": string,"onboarded_at": string | null,"phone": string | null,"stripe_customer_id": string | null,"updated_at": string,"website": string | null,"account_status": string | null,"company_search": string | null
                   }
@@ -111,6 +125,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"company_subscriptions": {
+                  Row: {
+                    "anchor_date": string,"company_id": string,"paid_through": string | null,"past_due_since": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anchor_date": string,"company_id": string,"paid_through"?: string | null,"past_due_since"?: string | null,"status": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "anchor_date"?: string,"company_id"?: string,"paid_through"?: string | null,"past_due_since"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_subscriptions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"company_waitlist": {
                   Row: {
                     "company_id": string,"county_id": string,"created_at": string
@@ -168,6 +202,32 @@ isOneToOne: false
       columns: ["permit_id"]
 isOneToOne: true
       referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lead_assignments": {
+                  Row: {
+                    "assigned_at": string,"assigned_by": string,"assigned_by_email": string,"company_id": string,"delivered": Json | null,"delivered_at": string | null,"id": string,"lead_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_at"?: string,"assigned_by": string,"assigned_by_email"?: string,"company_id": string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id": string
+                  }
+                  Update: {
+                    "assigned_at"?: string,"assigned_by"?: string,"assigned_by_email"?: string,"company_id"?: string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lead_assignments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lead_assignments_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
       referencedColumns: ["id"]
     }
                   ]
@@ -412,6 +472,9 @@ isOneToOne: true
             "account_status":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
                            },
+"assign_lead":
+{ Args: { "p_company_id": string,"p_lead_id": string,"p_version": string }; Returns: string
+                           },
 "attach_permit":
 { Args: { "p_confirmed_status"?: string,"p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
                            },
@@ -443,6 +506,11 @@ isOneToOne: true
 "mark_lead_incorrect":
 { Args: { "p_lead_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
+"matching_companies":
+{ Args: { "p_lead_id": string }; Returns: {
+              "assigned_at": string,"assignment_id": string,"company_id": string,"counties": (string)[],"days_left": number,"delivered_at": string,"delivered_leads": number,"name": string,"problem": string,"specialties": (string)[],"waiting_leads": number
+            }[]
+                           },
 "permits_nearby":
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"city": string,"permit_id": string,"permit_number": string
@@ -450,6 +518,9 @@ isOneToOne: true
                            },
 "qualify_lead":
 { Args: { "p_lead_id": string,"p_version": string }; Returns: Json
+                           },
+"remove_assignment":
+{ Args: { "p_assignment_id": string }; Returns: string
                            },
 "remove_imported_permits":
 { Args: { "p_import_id"?: string,"p_permit_id"?: string,"p_reason": string }; Returns: number
