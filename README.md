@@ -6,7 +6,7 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M10 are complete. M11 is planned and not started. Details: "Milestone status" in `handoff.md`.
+M1 to M10 are complete. M11 (matching) is built and awaits the owner's approval. Details: "Milestone status" in `handoff.md`.
 
 ## Run it
 
@@ -63,6 +63,13 @@ Create an internal admin (prints a one-time link to choose a password):
 
 ```sh
 pnpm admin:create you@example.com "Your Name"
+```
+
+To try matching locally, give a company a subscription (payments don't exist yet; this refuses any database that
+isn't local):
+
+```sh
+pnpm subscription:set owner@example.com active    # or past_due, canceled, none
 ```
 
 ## Before the first production deploy

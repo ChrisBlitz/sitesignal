@@ -328,7 +328,8 @@ Each notes when it is built.
 - **M10 (companies, onboarding, settings) is complete.** The owner approved it on December 28, 2026, subject to a
   migration-safety and blocking check. That check led to a follow-up migration
   (`20261229070000_companies_existing_records.sql`).
-- M11 (matching) is planned in `docs/m11-plan.md` and **not started**. It needs the owner's approval.
+- **M11 (matching) is built and awaits the owner's approval to close.** The plan and its three decisions were
+  approved on December 28, 2026 (`docs/m11-plan.md`). M12 is not started.
 
 ## Known limitations carried forward
 
@@ -337,22 +338,26 @@ Each notes when it is built.
 - Safari, Firefox, real phones and screen readers are untested.
 - Migration filenames are numbered by hand. A new one must sort after the last one in `supabase/migrations/`.
 - The protections have the limits in "Where the database's protections stop" below.
-- Two delivery policies are undecided; see "Required in M11".
+- Nothing delivers a lead yet, so the rules for delivered leads are proven by tests only.
+- No company can be assigned a lead without a subscription record, which only payment (M17) will create. For
+  development, use `pnpm subscription:set`.
+- The admin Customers list still says "No subscription" for a company given one that way. M17 adds those states.
+- The Matching screen lists every company on one page. It will need paging or search well before 1,000 companies.
 - Leads, Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
 - Onboarding and the admin Customers screens have no design to follow.
-- Blocking is recorded but not yet enforced; see "Company blocking".
+- Blocking is enforced at assignment, not yet at sending; see "Company blocking".
 
 ## Company blocking
 
-**As of M10, blocking stops nothing.** There is no lead, report or charge for it to stop yet.
+**As of M11, blocking stops assignment** and removes the company's unsent assignments.
 
 | Where | Today | Must be enforced by |
 |---|---|---|
 | Admin Customers | Block, unblock, history, status | Built |
 | Customer screens | "Your account is on hold" notice, without the reason | Built |
 | Sign-in and Company settings | Allowed, as approved | Stays allowed |
-| Assigning a lead | No assignment exists. `ineligibility()` does not look at the block | **M11**, in the database |
-| Preparing and sending reports | Do not exist | **M14, M15** |
+| Assigning a lead | Refused; unsent assignments are removed | Built (M11), in the database |
+| Preparing and sending reports | Do not exist. Sent copies are kept when a company is blocked | **M14, M15** |
 | Viewing leads already delivered | Does not exist | **Ask the owner before M12** |
 | Charging | Does not exist | **Ask the owner before M17** |
 
@@ -410,8 +415,7 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
 - Early Watch, Not relevant and incorrect leads still block a second lead for the same business and location.
   Reopen the old one instead. (Built.)
 - An admin can undo "incorrect" with a reason while the lead has never been delivered to a company. Once delivered
-  it is final. (Marking and undoing built in M9; **M11 must refuse the undo for a delivered lead**, and must never
-  assign a lead marked incorrect.)
+  it is final. (Built: M9, and M11 refuses the undo for a delivered lead.)
 - Early Watch needs a waiting reason and a date to check again. The estimated opening is optional and labelled an
   estimate. No business name is needed. Not relevant needs a reason. (Built.)
 - A later permit for the same business and location can be added to a qualified, Early Watch, Not relevant or
@@ -440,21 +444,31 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
 - **The database owner** (hosting dashboard, direct database password): can switch off or bypass any protection
   and rewrite history. Nothing in the app can prevent this.
 
-## Required in M11 (matching and delivery)
+## Matching and delivered leads (approved and built December 28, 2026)
 
-- In the database, at assignment time: the lead is qualified and not marked incorrect, its county is live, no
-  duplicate lead conflicts with it, at most three companies hold it, and no company gets it twice.
-- Never assign to a blocked company, or one that hasn't finished onboarding.
-- Refuse undoing "incorrect" once a lead has been delivered.
-- Keep a snapshot of each lead exactly as delivered to each company.
-- Count leads, not permits, and leave incorrect leads out of the guarantee.
-- Refuse deleting a delivered lead, and change the test cleanup to match.
-- Add the "spots used out of three" column.
+- The database checks, under a lock on the lead: qualified and not incorrect, county live, no duplicate conflict,
+  fewer than three companies, not already this company, company onboarded and not blocked, serves the county, does
+  the specialty, subscription active or in grace, and reports left this period (two, plus a top-up while short of
+  six).
+- A delivered lead **may be reopened** to fix it. Companies that received it keep their copy as sent. No new company
+  can get it until it is qualified again. It can't be moved to Early Watch or Not relevant.
+- A permit correction that returns a delivered lead to research is treated the same way. It stops counting only if
+  an admin marks it incorrect, which can be done while it is back in research.
+- A delivered lead marked incorrect stays incorrect. It can't be deleted or taken back from a company.
+- An unsent assignment is removed automatically, with the reason recorded, when the lead is reopened, returned by a
+  correction or marked incorrect, or the company is blocked or drops that county or specialty.
+- Admins can't create or change subscriptions. The server key and the database owner can.
 
-**Not decided. Ask the owner before M11; do not invent an answer:**
+## Required in M14 and M15 (reports and sending)
 
-- May a delivered lead be reopened for research?
-- What happens when a permit correction would return a delivered lead to research?
+- Check again at send time. A subscription can lapse, a county stop being live or a correction create a duplicate
+  without removing an assignment.
+- Set one `delivered_at` instant for everything in one report: reports sent this period are counted by it. Replace
+  that count if reports get their own table.
+- Setting `delivered_at` writes the copy as sent. Give it through a database function; no API key can write
+  assignments today.
+- Count the guarantee from delivered assignments, leaving incorrect leads out.
+- **Ask the owner before M12:** may a blocked company see leads already delivered?
 
 ## Permits
 

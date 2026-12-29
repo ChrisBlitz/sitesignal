@@ -1,6 +1,13 @@
 # M11 plan: matching
 
-Status: **awaiting approval. Nothing here is built.**
+Status: **approved with the three recommendations below, and built on December 28, 2026. Awaiting approval to close.**
+
+Where the build differs from this plan:
+
+- The assignment rules live only in the database. The screen asks it why each company can't be given a lead, so
+  `ineligibility()` in `src/lib/matching` was removed and its cases are now database tests.
+- A subscription lapsing does not remove an unsent assignment. It was not one of the approved causes; sending has
+  to check it (M15).
 
 ## Goal
 
