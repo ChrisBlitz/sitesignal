@@ -73,6 +73,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"business_contacts": {
+                  Row: {
+                    "business_id": string,"created_at": string,"created_by": string | null,"erased_at": string | null,"flag": string,"flag_reason": string,"id": string,"job_title": string,"kind": string,"permit_id": string | null,"person_id": string | null,"role": string,"updated_at": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"created_by"?: string | null,"erased_at"?: string | null,"flag"?: string,"flag_reason"?: string,"id"?: string,"job_title"?: string,"kind": string,"permit_id"?: string | null,"person_id"?: string | null,"role"?: string,"updated_at"?: string,"value": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"created_by"?: string | null,"erased_at"?: string | null,"flag"?: string,"flag_reason"?: string,"id"?: string,"job_title"?: string,"kind"?: string,"permit_id"?: string | null,"person_id"?: string | null,"role"?: string,"updated_at"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_contacts_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_contacts_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_contacts_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "business_contacts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"businesses": {
                   Row: {
                     "created_at": string,"created_by": string | null,"domain": string | null,"id": string,"legal_name": string,"merged_into_id": string | null,"name": string,"other_names": (string)[],"updated_at": string,"website": string
@@ -262,6 +294,66 @@ isOneToOne: false
       columns: ["county_id"]
 isOneToOne: false
       referencedRelation: "counties"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"contact_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"business_id": string,"contact_id": string | null,"detail": string,"id": number,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"business_id": string,"contact_id"?: string | null,"detail"?: string,"id"?: never,"kind": string
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"business_id"?: string,"contact_id"?: string | null,"detail"?: string,"id"?: never,"kind"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"contact_research": {
+                  Row: {
+                    "business_id": string,"last_searched_on": string | null,"note": string,"recheck_on": string | null,"status": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"last_searched_on"?: string | null,"note"?: string,"recheck_on"?: string | null,"status": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "business_id"?: string,"last_searched_on"?: string | null,"note"?: string,"recheck_on"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_research_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: true
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"contact_sources": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"checked_address": string,"contact_id": string,"id": string,"kind": string,"names_location": boolean,"observed_on": string,"permit_id": string,"source_url": string,"states_title": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"checked_address": string,"contact_id": string,"id"?: string,"kind": string,"names_location"?: boolean,"observed_on": string,"permit_id": string,"source_url"?: string,"states_title"?: boolean
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"checked_address"?: string,"contact_id"?: string,"id"?: string,"kind"?: string,"names_location"?: boolean,"observed_on"?: string,"permit_id"?: string,"source_url"?: string,"states_title"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_sources_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "business_contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_sources_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
       referencedColumns: ["id"]
     }
                   ]
@@ -773,6 +865,12 @@ isOneToOne: true
 "add_business_candidate":
 { Args: { "p_business_id": string,"p_permit_id": string,"p_values": Json }; Returns: Json
                            },
+"add_business_contact":
+{ Args: { "p_business_id": string,"p_permit_id": string,"p_values": Json }; Returns: Json
+                           },
+"add_contact_source":
+{ Args: { "p_contact_id": string,"p_permit_id": string,"p_values": Json }; Returns: string
+                           },
 "add_identity_evidence":
 { Args: { "p_candidate_id": string,"p_values": Json }; Returns: string
                            },
@@ -802,6 +900,9 @@ isOneToOne: true
 "company_search":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
                            },
+"contact_context":
+{ Args: { "p_permit_id": string }; Returns: Json
+                           },
 "correct_permit":
 { Args: { "p_id": string,"p_reason": string,"p_values": Json,"p_version": string }; Returns: string
                            },
@@ -822,6 +923,12 @@ isOneToOne: true
                            },
 "display_status":
 { Args: { "permit": Omit<Database["public"]['Tables']["permits"]['Row'], Database["public"]['Tables']["permits"]['ComputedFields']> }; Returns: string
+                           },
+"erase_contact":
+{ Args: { "p_contact_id": string,"p_version": string }; Returns: string
+                           },
+"flag_contact":
+{ Args: { "p_contact_id": string,"p_flag": string,"p_reason": string,"p_version": string }; Returns: string
                            },
 "identity_context":
 { Args: { "p_permit_id": string }; Returns: Json
@@ -901,6 +1008,9 @@ isOneToOne: true
                            },
 "record_billing":
 { Args: { "p_payload": string,"p_proof": string }; Returns: Json
+                           },
+"record_contact_search":
+{ Args: { "p_business_id": string,"p_note": string,"p_recheck_on": string,"p_status": string }; Returns: string
                            },
 "record_send_accepted":
 { Args: { "p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string

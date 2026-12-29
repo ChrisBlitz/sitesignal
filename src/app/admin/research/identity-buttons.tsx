@@ -26,7 +26,7 @@ const roleField = (defaultValue: Role): DecisionField => ({
 });
 
 /** A button that acts at once, showing why if it couldn't. */
-function ActButton({
+export function ActButton({
   label,
   name,
   action,

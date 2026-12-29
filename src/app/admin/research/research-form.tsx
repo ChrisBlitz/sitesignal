@@ -20,6 +20,7 @@ import {
   DETAIL_SOURCES,
   DETAILS,
   editContactValue,
+  fillContact,
   editEvidence,
   effectiveDraft,
   EVIDENCE_SOURCES,
@@ -38,7 +39,7 @@ import { Checklist } from "./checklist";
 import { EarlyWatchButton, IncorrectButton, NotRelevantButton } from "./decision-buttons";
 import { qualifyLead, type DecisionProblem } from "./decisions";
 import { PermitGrouping, type Grouping } from "./grouping";
-import { UseBusinessName } from "./use-name";
+import { LeadForm } from "./use-name";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 const subscribe = () => () => {};
@@ -214,9 +215,14 @@ export function ResearchForm({
           </p>
         ) : null}
         {/* Filling the name goes through the same rule as typing it. */}
-        <UseBusinessName value={(name) => setDraft((now) => renameBusiness(now, name))}>
+        <LeadForm
+          value={{
+            useName: (name) => setDraft((now) => renameBusiness(now, name)),
+            useContact: (type, value, sourceUrl) => setDraft((now) => fillContact(now, type, value, sourceUrl)),
+          }}
+        >
           {children}
-        </UseBusinessName>
+        </LeadForm>
         <PermitGrouping group={group} dirty={dirty} />
         <fieldset disabled={!ready || saving} className="grid min-w-0 gap-6">
           <Section title="Business">

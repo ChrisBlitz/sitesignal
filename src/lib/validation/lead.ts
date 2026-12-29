@@ -139,6 +139,12 @@ export function editContactValue(draft: LeadDraft, type: ContactType, value: str
   return { ...draft, contacts: { ...draft.contacts, [type]: { ...next, value } } };
 }
 
+/** Puts a researched value and where it was found into the form. It stays unchecked until verified. */
+export function fillContact(draft: LeadDraft, type: ContactType, value: string, sourceUrl: string): LeadDraft {
+  const next = editContactValue(draft, type, value);
+  return { ...next, contacts: { ...next.contacts, [type]: { ...next.contacts[type], sourceUrl } } };
+}
+
 /**
  * The draft as it will be saved: a saved confirmation does not apply once what
  * it was about has changed. `saved` is what the database holds.

@@ -1,20 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { candidateSchema, decisionSchema, describeSchema, evidenceSchema } from "@/lib/validation/identity";
+import { BAD, fieldProblems, FUTURE, outcome, version, type Problem as IdentityProblem } from "./action-results";
 
-/** Returned only when nothing was done. */
-export interface IdentityProblem {
-  error: string;
-  fields?: Record<string, string>;
-}
-
-const version = z.iso.datetime({ offset: true });
-const BAD = { error: "Nothing was changed. Reload the page and try again." };
-const FAILED = { error: "Nothing was changed. Try again in a minute." };
 const REASONS: Record<string, string> = {
   stale: "Nothing was changed. This has changed since you opened it. Reload the page.",
   removed: "Nothing was changed. The permit was removed.",
@@ -24,19 +15,7 @@ const REASONS: Record<string, string> = {
   has_members: "Nothing was changed. Other records are merged into that one. Keep it, or undo those merges first.",
 };
 
-function fieldProblems(error: z.ZodError): IdentityProblem {
-  return {
-    error: "Check the fields marked below.",
-    fields: Object.fromEntries(error.issues.toReversed().map((i) => [String(i.path[0]), i.message])),
-  };
-}
-
-function finish(failed: unknown, status: string | null): IdentityProblem | undefined {
-  if (failed) return FAILED;
-  if (status !== "saved") return { error: REASONS[status ?? ""] ?? FAILED.error };
-  // Identity shows on the research screens, the queue and the review page.
-  revalidatePath("/admin", "layout");
-}
+const finish = (failed: unknown, status: string | null) => outcome(failed, status, REASONS);
 
 export async function addCandidate(permitId: unknown, values: unknown): Promise<IdentityProblem | undefined> {
   await requireAdmin();
@@ -64,7 +43,7 @@ export async function addEvidence(candidateId: unknown, values: unknown): Promis
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("add_identity_evidence", { p_candidate_id: id.data, p_values: parsed.data });
   if (error?.code === "23514") {
-    return { error: "Check the fields marked below.", fields: { observedOn: "The date can't be in the future." } };
+    return FUTURE;
   }
   return finish(error, data);
 }

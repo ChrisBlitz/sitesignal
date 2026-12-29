@@ -37,6 +37,9 @@ export default async function ResearchPage({ searchParams }: PageProps<"/admin/r
               <Link href="/admin/research/identities">Identity review</Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href="/admin/research/contacts">Contact queue</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/admin/research/summary">Permit summary</Link>
             </Button>
           </div>

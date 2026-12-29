@@ -2,9 +2,11 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { StatusMark } from "@/components/status-mark";
 import { dayOf, formatDay } from "@/lib/dates";
+import type { BusinessContacts } from "@/lib/contacts/load";
 import type { PermitIdentity } from "@/lib/identity/load";
 import { EVIDENCE_KINDS, ROLES, SUPPORT, type EvidenceKind, type Role } from "@/lib/identity/support";
 import { IDENTITY_STATUSES, type IdentityStatus } from "@/lib/ui/statuses";
+import { ContactsSection } from "./contacts-section";
 import { AddBusiness, AddSuggestion, CandidateButtons, DescribeBusiness } from "./identity-buttons";
 import { UseNameButton } from "./use-name";
 
@@ -25,12 +27,28 @@ const EVENTS: Record<string, string> = {
 export function IdentityPanel({
   permit,
   identity,
+  contacts,
+  queue,
 }: {
   permit: { id: string; address: string; city: string };
   identity: PermitIdentity;
+  /** By business group. */
+  contacts: Map<string, BusinessContacts>;
+  queue: { rootId: string; name: string; place: { permit: { id: string } } }[];
 }) {
   const today = dayOf(new Date());
   const { candidates, suggestions, businesses, events, hasUnit } = identity;
+  const isConfirmed = (c: PermitIdentity["candidates"][number]) =>
+    c.status === "confirmed" && (c.role === "occupant" || c.role === "owner");
+  // Shown once per business, and still shown if a confirmation was withdrawn, so details can be erased.
+  const showsContacts = (c: PermitIdentity["candidates"][number]) =>
+    candidates.find((o) => o.group.rootId === c.group.rootId && isConfirmed(o))?.id === c.id ||
+    (!candidates.some((o) => o.group.rootId === c.group.rootId && isConfirmed(o)) &&
+      contacts.get(c.group.rootId)!.contacts.length > 0);
+  const nextAfter = (rootId: string) => {
+    const found = queue.find((q) => q.rootId !== rootId && q.place.permit.id !== permit.id);
+    return found ? { permitId: found.place.permit.id, name: found.name } : null;
+  };
   return (
     <section aria-labelledby="identity" className="grid gap-3">
       <div>
@@ -99,6 +117,16 @@ export function IdentityPanel({
                 />
                 <DescribeBusiness business={candidate.business} />
               </div>
+              {showsContacts(candidate) ? (
+                <ContactsSection
+                  permit={permit}
+                  business={candidate.business}
+                  confirmed={isConfirmed(candidate)}
+                  data={contacts.get(candidate.group.rootId)!}
+                  today={today}
+                  next={nextAfter(candidate.group.rootId)}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

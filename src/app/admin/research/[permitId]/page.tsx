@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
+import { loadContactQueue, loadContacts } from "@/lib/contacts/load";
 import { dayOf, formatDay } from "@/lib/dates";
 import { loadPermitIdentity } from "@/lib/identity/load";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
@@ -84,9 +85,14 @@ export default async function ResearchPermitPage({
   const projectType = main.project_type as ProjectType;
   const opportunity = opportunityFor(main, await listCountyRecords(main.id));
   // Of the permit being viewed: a lead's permits each keep their own record.
-  const identity = permit.removed_at
-    ? null
-    : await loadPermitIdentity(await createClient(), permit, research?.id ?? null);
+  const supabase = await createClient();
+  const identity = permit.removed_at ? null : await loadPermitIdentity(supabase, permit, research?.id ?? null);
+  const [contacts, contactQueue] = identity
+    ? await Promise.all([
+        loadContacts(supabase, permit.id, identity.candidates.map((c) => c.group)),
+        loadContactQueue(supabase),
+      ])
+    : [new Map(), []];
 
   const record = (
     <>
@@ -98,7 +104,7 @@ export default async function ResearchPermitPage({
           </p>
         ) : null}
         <OpportunityPanel opportunity={opportunity} />
-        {identity ? <IdentityPanel permit={permit} identity={identity} /> : null}
+        {identity ? <IdentityPanel permit={permit} identity={identity} contacts={contacts} queue={contactQueue} /> : null}
         <section aria-labelledby="record">
           <h2 id="record" className="mb-2 text-section font-semibold">
             Original permit

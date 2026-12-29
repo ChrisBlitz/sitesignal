@@ -103,3 +103,14 @@ export const IDENTITY_STATUSES = {
 } as const satisfies Record<string, MarkStyle>;
 
 export type IdentityStatus = keyof typeof IDENTITY_STATUSES;
+
+/** A recorded contact. Only "Human verified" means a person confirmed it. */
+export const CONTACT_STATUSES = {
+  discovered: { label: "Discovered", shape: "hollow", tone: "neutral" },
+  supported: { label: "Source-supported", shape: "half", tone: "teal" },
+  needs_review: { label: "Needs review", shape: "half", tone: "warning" },
+  verified: { label: "Human verified", shape: "solid", tone: "success" },
+  outdated: { label: "Out of date", shape: "dashed", tone: "neutral" },
+  rejected: { label: "Rejected", shape: "dashed", tone: "neutral" },
+  do_not_contact: { label: "Do not contact", shape: "solid", tone: "error" },
+} as const satisfies Record<string, MarkStyle>;

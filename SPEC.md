@@ -201,6 +201,10 @@ An occupant cannot be confirmed without a source other than the permit naming th
 business may have several locations; each stays a separate lead opportunity. This is admin only and is not
 qualification: it verifies no contact and counts toward nothing. See `handoff.md`.
 
+For a confirmed business, administrators can record phones, emails and contact people with the source of each (added
+December 29, 2026; M22). A found detail is not verified. Verification remains the lead's: a real human response
+confirming the business identity and location. No outreach is sent. See `handoff.md`.
+
 Do not assume automated access to county permit databases is available or permitted.
 
 Each permit must contain:

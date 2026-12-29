@@ -39,6 +39,8 @@ let countyRecordId: string;
 let businessId: string;
 let candidateId: string;
 let identityEventId: string;
+let contactId: string;
+let contactEventId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
@@ -148,6 +150,26 @@ beforeAll(async () => {
   businessId = candidate.data!.business_id;
   const event = await service.from("identity_events").select("id").eq("candidate_id", candidateId).eq("kind", "evidence_added").single();
   identityEventId = String(event.data!.id);
+
+  // One contact with its source, research note and event to protect.
+  const confirmed = await client.rpc("decide_business_candidate", {
+    p_candidate_id: candidateId,
+    p_version: (await service.from("business_candidates").select("updated_at").eq("id", candidateId).single()).data!
+      .updated_at,
+    p_status: "confirmed",
+    p_role: "owner",
+    p_note: "",
+  });
+  if (confirmed.data !== "saved") throw new Error("Could not confirm the test business");
+  const contact = await client.rpc("add_business_contact", {
+    p_permit_id: permitId,
+    p_business_id: businessId,
+    p_values: { kind: "phone", value: "703-555-0188", sourceKind: "phone_call", observedOn: "2026-01-05" },
+  });
+  if (contact.error) throw contact.error;
+  contactId = (contact.data as { contactId: string }).contactId;
+  const contactEvent = await service.from("contact_events").select("id").eq("contact_id", contactId).single();
+  contactEventId = String(contactEvent.data!.id);
 
   // One Early Watch permit, so that table and the history each hold a row.
   const waiting = await service.from("permits").insert(permitRow(`${RUN}-waiting`)).select("id").single();
@@ -484,6 +506,30 @@ const TABLES: Record<
     owner: () => identityEventId,
     insert: () => ({ kind: "confirmed" }),
     update: { note: "Hijacked" },
+  },
+  business_contacts: {
+    ownerColumn: "id",
+    owner: () => contactId,
+    insert: () => ({ business_id: businessId, kind: "phone", value: "703-555-0100" }),
+    update: { value: "703-555-0199" },
+  },
+  contact_sources: {
+    ownerColumn: "contact_id",
+    owner: () => contactId,
+    insert: () => ({ contact_id: contactId, kind: "phone_call", permit_id: permitId, checked_address: "x", observed_on: "2026-01-05" }),
+    update: { names_location: true },
+  },
+  contact_research: {
+    ownerColumn: "business_id",
+    owner: () => businessId,
+    insert: () => ({ business_id: businessId, status: "to_research" }),
+    update: { status: "nothing_found" },
+  },
+  contact_events: {
+    ownerColumn: "id",
+    owner: () => contactEventId,
+    insert: () => ({ business_id: businessId, kind: "added" }),
+    update: { detail: "Hijacked" },
   },
   company_specialties: {
     ownerColumn: "company_id",

@@ -351,7 +351,9 @@ Each notes when it is built.
   rules are provisional. See "Permit classification (M20)".
 - **M21 (business identification) is complete.** The owner approved closing it on December 29, 2026; the code is
   commit `21ce600`. It has not been tried on real county permits, and the alternate-name duplicate gap must be fixed
-  before larger-scale lead creation. See "Business identification (M21)". M22 has not been started.
+  before larger-scale lead creation. See "Business identification (M21)".
+- **M22 (contact research) is built and tested, and awaits the owner's closure.** Approved December 29, 2026. It has not
+  been tried on real businesses. See "Contact research (M22)". M23 has not been started.
 
 ## Known limitations carried forward
 
@@ -852,6 +854,48 @@ Smaller limits:
   duplicates.
 - The identity review shows the oldest 200 candidates awaiting a decision, and the app reads up to 1,000 businesses.
 - The panel is about the permit being viewed, not every permit of a lead.
+
+## Contact research (M22)
+
+Approved by the owner on December 29, 2026. The plan recommended a trial on real permits first; the owner chose to
+build now.
+
+1. Human verification stays on the lead. M22 adds no second way to verify.
+2. "Asked not to be contacted" is recorded and warned about. It does not block distribution.
+3. Names and job titles of people are stored, from business-published sources.
+4. The alternate-name duplicate gap is fixed after M22, as its own milestone, before larger-scale lead creation.
+
+As built:
+
+- A "Contacts" section under a business confirmed as occupant or owner: phones, emails and people, each with its
+  sources (kind, link, date seen), and lookup links the admin opens. The app fetches nothing and uses no paid service.
+- Statuses: Discovered, Source-supported, Needs review, Human verified, Out of date, Rejected, Do not contact.
+  "Human verified" appears only when a lead at the same location holds that value as verified. It never carries to
+  another site, and a person is never "verified".
+- A detail needs review when an admin flags it, it didn't work on a lead, the permit's address was corrected, or nobody
+  has seen it for 180 days. A flag stays until an admin changes it, with a reason.
+- "Use on lead" fills the lead form's phone or email and source link as not checked. The admin verifies as before.
+- "Contact queue" (`/admin/research/contacts`) lists confirmed businesses not yet searched or due again. "Nothing
+  found" brings a business back after 90 days.
+- "Erase" removes a detail, or a person with their direct phone and email, including the sources. The history keeps
+  who did it and when, and holds no names or numbers.
+- Admin only. No lead, qualification requirement, guarantee count, billing record or delivered report is changed.
+- Code: `src/lib/contacts/`, migration `20261229190000_contact_research.sql`.
+
+Limitations:
+
+- **Not tried on real businesses.** How often a website, phone, email or person can be found, and how long it takes,
+  are unmeasured.
+- Source links are recorded, not opened or checked. "Source-supported" reflects what the admin said the source shows.
+- **Erase does not reach leads.** A name or number already saved on a lead, or in a delivered report, stays there.
+- "Do not contact" only warns. A lead holding that number can still be matched and delivered.
+- The warning for the same number under another name looks at leads at that location, not at every recorded contact.
+  It does not close the alternate-name duplicate gap.
+- Verification is read from the lead as it is now. The app records no separate date or history for it here.
+- A contact's value can't be edited: reject it and add the right one. To bring back an erased detail, add it again.
+- The contact queue reads up to 1,000 confirmed places and 5,000 contacts.
+- Which contact fields the federal provider registry publishes, and any limits on its use by program, were not
+  confirmed. The app only links to its search page.
 
 ## Test data in the local database (checked December 29, 2026)
 

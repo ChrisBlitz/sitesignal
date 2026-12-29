@@ -73,6 +73,11 @@ export async function loadPermitIdentity(
       ...candidate,
       business,
       mergedInto: business.merged_into_id ? byId.get(business.merged_into_id)! : null,
+      group: {
+        rootId: rootOf(business.id),
+        ids: group(business.id).map((b) => b.id),
+        names: group(business.id).flatMap(namesOf),
+      },
       evidence: candidate.evidence
         .toSorted((a, b) => a.added_at.localeCompare(b.added_at))
         .map((e) => ({ ...e, stale: e.checked_address !== known.address })),
