@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select plan(22);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -157,6 +157,29 @@ select ok(
 select ok(
   not has_table_privilege('service_role', 'public.reports', 'insert, update, delete, truncate'),
   'the server key cannot write reports'
+);
+
+select ok(
+  not has_table_privilege('service_role', 'public.report_sends', 'insert, update, delete, truncate')
+    and not has_table_privilege('service_role', 'public.report_send_items', 'insert, update, delete, truncate')
+    and not has_table_privilege('service_role', 'public.email_events', 'insert, update, delete, truncate'),
+  'the server key cannot write sends or their events directly'
+);
+
+select set_eq(
+  $$ select p.proname::text from pg_proc p
+     where p.pronamespace = 'private'::regnamespace and has_function_privilege('anon', p.oid, 'execute') $$,
+  array['receive_email_event'],
+  'a visitor can run one private function: the one that checks the webhook signature'
+);
+
+select ok(
+  not has_table_privilege('anon', 'private.email_webhook', 'select, insert, update, delete')
+    and not has_table_privilege('authenticated', 'private.email_webhook', 'select, insert, update, delete')
+    and not has_table_privilege('service_role', 'private.email_webhook', 'select, insert, update, delete')
+    and not has_function_privilege('anon', 'public.set_email_webhook_secret(text)', 'execute')
+    and not has_function_privilege('authenticated', 'public.set_email_webhook_secret(text)', 'execute'),
+  'no one can read the webhook secret, and only the server key can set it'
 );
 
 select * from finish();

@@ -60,6 +60,9 @@ async function company(name: string): Promise<Account> {
   return { client: account.client, userId: account.userId, companyId };
 }
 
+const sendId = crypto.randomUUID();
+const eventId = `event-${sendId}`;
+
 beforeAll(async () => {
   const counties = await service.from("counties").select("id, name");
   loudounId = counties.data!.find((c) => c.name === "Loudoun")!.id;
@@ -135,6 +138,16 @@ beforeAll(async () => {
     ["assignment_events", { lead_id: leadId, company_id: beta.companyId, kind: "assigned" }],
     // Records about an assignment; no assignment is needed to protect them.
     ["reports", { company_id: beta.companyId, intro: "Beta's" }],
+    [
+      "report_sends",
+      {
+        id: sendId, company_id: beta.companyId, period_starts_on: "2026-01-01",
+        period_next_starts_on: "2026-02-01", number: 1, lead_count: 1, status: "failed",
+        recipient_email: "beta@test.example", subject: "Beta's", html: "x", body_text: "x",
+      },
+    ],
+    ["report_send_items", { send_id: sendId, assignment_id: beta.companyId, lead_id: leadId, lead: {} }],
+    ["email_events", { event_id: eventId, message_id: eventId, kind: "bounced", at: "2026-01-01T00:00:00Z" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
     ["lead_notes", { assignment_id: beta.companyId, company_id: beta.companyId, body: "Private" }],
     ["lead_disputes", { assignment_id: beta.companyId, company_id: beta.companyId, lead_id: leadId, reason: "Wrong" }],
@@ -319,6 +332,24 @@ const TABLES: Record<
     owner: () => beta.companyId,
     insert: () => ({ company_id: alpha.companyId, intro: "Planted" }),
     update: { intro: "Hijacked" },
+  },
+  report_sends: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ company_id: alpha.companyId }),
+    update: { status: "sent" },
+  },
+  report_send_items: {
+    ownerColumn: "send_id",
+    owner: () => sendId,
+    insert: () => ({ send_id: sendId, assignment_id: leadId, lead_id: leadId, lead: {} }),
+    update: { lead: { businessName: "Hijacked" } },
+  },
+  email_events: {
+    ownerColumn: "event_id",
+    owner: () => eventId,
+    insert: () => ({ event_id: "planted", message_id: "m", kind: "delivered", at: "2026-01-01T00:00:00Z" }),
+    update: { kind: "delivered" },
   },
   company_specialties: {
     ownerColumn: "company_id",

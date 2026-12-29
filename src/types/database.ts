@@ -205,6 +205,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"email_events": {
+                  Row: {
+                    "at": string,"detail": string | null,"event_id": string,"kind": string,"message_id": string,"received_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"detail"?: string | null,"event_id": string,"kind": string,"message_id": string,"received_at"?: string
+                  }
+                  Update: {
+                    "at"?: string,"detail"?: string | null,"event_id"?: string,"kind"?: string,"message_id"?: string,"received_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"lead_assignments": {
                   Row: {
                     "assigned_at": string,"assigned_by": string,"assigned_by_email": string,"company_id": string,"delivered": Json | null,"delivered_at": string | null,"id": string,"lead_id": string
@@ -491,6 +505,40 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"report_send_items": {
+                  Row: {
+                    "assignment_id": string,"lead": NonNullable<Json>,"lead_id": string,"send_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignment_id": string,"lead": NonNullable<Json>,"lead_id": string,"send_id": string
+                  }
+                  Update: {
+                    "assignment_id"?: string,"lead"?: NonNullable<Json>,"lead_id"?: string,"send_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "report_send_items_send_id_fkey"
+      columns: ["send_id"]
+isOneToOne: false
+      referencedRelation: "report_sends"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"report_sends": {
+                  Row: {
+                    "attempt_open": boolean,"attempts": number,"body_text": string,"company_id": string,"created_at": string,"created_by": string | null,"created_by_email": string,"first_attempt_at": string | null,"html": string,"id": string,"intro": string | null,"last_attempt_at": string | null,"last_error": string | null,"lead_count": number,"may_have_left": boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id": string | null,"recipient_email": string,"resolution_note": string | null,"resolved_by_email": string | null,"sent_at": string | null,"status": string,"subject": string,"uncertain_before": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt_open"?: boolean,"attempts"?: number,"body_text": string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html": string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count": number,"may_have_left"?: boolean,"number": number,"period_next_starts_on": string,"period_starts_on": string,"provider_message_id"?: string | null,"recipient_email": string,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject": string,"uncertain_before"?: boolean
+                  }
+                  Update: {
+                    "attempt_open"?: boolean,"attempts"?: number,"body_text"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_email"?: string,"first_attempt_at"?: string | null,"html"?: string,"id"?: string,"intro"?: string | null,"last_attempt_at"?: string | null,"last_error"?: string | null,"lead_count"?: number,"may_have_left"?: boolean,"number"?: number,"period_next_starts_on"?: string,"period_starts_on"?: string,"provider_message_id"?: string | null,"recipient_email"?: string,"resolution_note"?: string | null,"resolved_by_email"?: string | null,"sent_at"?: string | null,"status"?: string,"subject"?: string,"uncertain_before"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reports": {
                   Row: {
                     "company_id": string,"id": string,"intro": string | null,"updated_at": string,"updated_by": string | null,"updated_by_email": string,"version": number
@@ -542,6 +590,12 @@ isOneToOne: true
                            },
 "attach_permit":
 { Args: { "p_confirmed_status"?: string,"p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
+                           },
+"begin_report_send":
+{ Args: { "p_company_id": string,"p_fingerprint": string,"p_html": string,"p_subject": string,"p_text": string }; Returns: Json
+                           },
+"claim_send":
+{ Args: { "p_send_id": string }; Returns: Json
                            },
 "company_search":
 { Args: { "company": Omit<Database["public"]['Tables']["companies"]['Row'], Database["public"]['Tables']["companies"]['ComputedFields']> }; Returns: string
@@ -595,6 +649,15 @@ isOneToOne: true
 "qualify_lead":
 { Args: { "p_lead_id": string,"p_version": string }; Returns: Json
                            },
+"receive_email_event":
+{ Args: { "p_event_id": string,"p_payload": string,"p_signature": string,"p_timestamp": string }; Returns: string
+                           },
+"record_send_accepted":
+{ Args: { "p_message_id": string,"p_send_id": string }; Returns: string
+                           },
+"record_send_failure":
+{ Args: { "p_error": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
+                           },
 "remove_assignment":
 { Args: { "p_assignment_id": string }; Returns: string
                            },
@@ -609,10 +672,16 @@ isOneToOne: true
               "access": string,"anchor_date": string,"blocked": boolean,"company_id": string,"delivered_leads": number,"held_leads": number,"name": string,"onboarded": boolean,"ready_leads": number,"recipient_email": string,"recipient_name": string,"reports_sent": number
             }[]
                            },
+"report_draft":
+{ Args: { "p_company_id": string }; Returns: Json
+                           },
 "report_items":
 { Args: { "p_company_id": string }; Returns: {
               "assignment_id": string,"lead": Json,"lead_id": string,"problem": string
             }[]
+                           },
+"resolve_send":
+{ Args: { "p_note": string,"p_send_id": string,"p_sent": boolean }; Returns: string
                            },
 "save_company_settings":
 { Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
@@ -625,6 +694,9 @@ isOneToOne: true
                            },
 "set_company_block":
 { Args: { "p_blocked": boolean,"p_company_id": string,"p_reason": string }; Returns: string
+                           },
+"set_email_webhook_secret":
+{ Args: { "p_secret": string }; Returns: undefined
                            },
 "set_lead_status":
 { Args: { "p_from": string,"p_id": string,"p_to": string }; Returns: Json
