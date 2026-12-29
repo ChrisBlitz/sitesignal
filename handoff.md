@@ -339,8 +339,8 @@ Each notes when it is built.
   2026, with one added rule: nothing is marked sent without evidence that Resend accepted it.
 - **M16 (customer overview, reports and account settings) is complete.** The owner approved closing it on December
   28, 2026.
-- **M17 (billing and subscriptions) is built and awaiting the owner's approval** (December 28, 2026). It has been
-  tested against a stand-in only, never against Stripe. M18 is not started.
+- **M17 (billing and subscriptions) is complete.** The owner approved closing it on December 28, 2026. It passed
+  verification in Stripe test mode; it is **not approved for live payments**. M18 is not started.
 
 ## Known limitations carried forward
 
@@ -359,15 +359,12 @@ Each notes when it is built.
 - Nothing tells an admin about a new dispute, or a customer about its answer, outside the app. An admin has to open
   Disputes.
 - A dispute can't be withdrawn or reopened, and a note can't be edited or deleted.
-- No company can be assigned a lead without a subscription record, which only payment (M17) will create. For
-  development, use `pnpm subscription:set`.
-- The admin Customers list still says "No subscription" for a company given one that way. M17 adds those states.
+- A company gets leads only with a paid subscription. For development without Stripe, use `pnpm subscription:set`.
 - The report email has not been tried in any real email program, and has no link into the app.
 - The Reports screen shows only the current period. A report not sent before its period ends drops off the list; its
   leads stay assigned and appear in the next period's report. It lists every company on one page.
 - The Matching screen lists every company on one page. It will need paging or search well before 1,000 companies.
 - The Disputes screen shows every open dispute and the latest 20 decided; older ones are kept but not shown.
-- Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
 - Onboarding, the admin Customers and Disputes screens and the list of due reports have no design to follow.
 - Blocking is enforced at assignment, not yet at sending; see "Company blocking".
 
@@ -383,7 +380,7 @@ Each notes when it is built.
 | Assigning a lead | Refused; unsent assignments are removed | Built (M11), in the database |
 | Preparing and sending reports | Do not exist. Sent copies are kept when a company is blocked | **M14, M15** |
 | Viewing leads already delivered | Allowed while blocked | Built (M12) |
-| Charging | Does not exist | **Ask the owner before M17** |
+| Charging | Blocking stops renewal; refunds are decided with M18 | Built (M17) |
 
 The database already refuses lifting a block or editing its history by anyone but an admin or the database owner.
 
@@ -621,22 +618,46 @@ As built:
 - Limitations: no alert about a new flag; the admin Billing menu item leads nowhere until M18; an admin must open a
   company to see its flags.
 
-Run against Stripe test mode on December 28, 2026, with real Checkout, portal and test clocks, and notifications
-forwarded by the Stripe CLI. Passed: $99 then $150; cancel in the portal (it sets `cancel_at`, not
-`cancel_at_period_end`); failed renewal gives grace, and paying restores access; an unpaid period is voided and
-cancelled; coming back costs $150; a disputed card is flagged; blocking stops renewal.
+### Stripe test-mode verification (December 28, 2026)
 
-Not covered: a deployed webhook address, changing the card through the portal (the invoice was paid through the API),
-and delayed payment methods.
+**M17 passed test-mode verification. It is not approved for live payments.**
 
-Stripe account settings still to change (README, "Billing", step 5):
+Run with Stripe's real Checkout page, billing portal and test clocks, with notifications forwarded by the Stripe CLI.
+No live key was used and no real money moved.
 
-- The test account **cancels** a subscription when retries run out. If that happens before the period ends, nothing
-  prompts the app to void the invoice until someone opens Billing after a checkout, an admin refreshes, or the
-  company subscribes again. Set it to leave the subscription past due.
-- Checkout offers Cash App Pay, Klarna and bank debit as well as cards.
-- The business name shows as "New Business".
-- Stripe's portal showed an evening purchase one day later than the app, which uses New York dates.
+| Scenario | Result |
+|---|---|
+| Subscribe | $99 charged, $150 from the next month, access on |
+| Cancel in the portal | Access to the period's end, no further charge. The portal sets `cancel_at`, not `cancel_at_period_end` |
+| Renewal fails | "Payment overdue", access during the grace days |
+| Overdue invoice paid | Active again |
+| Period ends unpaid | Invoice voided, subscription cancelled, access off |
+| Subscribe again | $150, no $99 offer |
+| Disputed card | Flagged to the admin |
+| Admin blocks a company | Renewal stopped in Stripe |
+
+### Stripe dashboard changes still to make
+
+1. **Failed payments:** leave subscriptions past due after retries run out. The test account cancels them. If that
+   happens before the period ends, nothing prompts the app to void the unpaid invoice, which stays payable until a
+   customer opens Billing after a checkout, an admin refreshes, or the company subscribes again.
+2. **Payment methods:** restrict Checkout to cards. It also offers Cash App Pay, Klarna and bank debit.
+3. **Business name:** replace "New Business" in the portal with "SiteSignal".
+4. **Time zone:** set the dashboard to Eastern. The portal showed an evening purchase one day later than the app,
+   which uses New York dates; this setting is the likely cause, not yet confirmed.
+
+A live account needs the same four, and its own price, coupon, portal configuration and webhook.
+
+### Outstanding limitations
+
+- Live payments: a live key is refused until M18 is built. No sales tax is collected; ask an accountant first.
+- Not tested against Stripe: a deployed webhook address, changing a card in the portal (the overdue invoice was paid
+  through the API), delayed payment methods, grace running out into the pause, and month-end billing dates. The last
+  two are covered by automated tests.
+- No scheduled check: a notification that never arrives is picked up only by an admin's refresh, or when the customer
+  returns from Stripe.
+- No alert about a new flag, and an admin must open a company to see it. The admin Billing menu item leads nowhere
+  until M18.
 
 ## Delivered leads
 
@@ -667,7 +688,7 @@ Stripe account settings still to change (README, "Billing", step 5):
   specialty. Website, phone and employee count (1–5, 6–15, 16–30, 31 or more) are optional. Size blocks nobody.
   Existing accounts without these are sent to onboarding at their next visit.
 - A county that isn't covered can only be waited for. It is never a service area.
-- Status is worked out, not stored: Blocked, Setup incomplete, Waitlist, No subscription. M17 adds the
+- Status is worked out, not stored: Blocked, Setup incomplete, Waitlist, No subscription. M17 added the
   subscription states.
 - Customers own their profile, areas and specialties. A blocked customer can sign in and change settings, and sees
   that the account is on hold without the reason.

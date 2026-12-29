@@ -1,7 +1,7 @@
 # M17 plan: billing and subscriptions
 
-Status: **approved on December 28, 2026, with all ten recommendations, and built.** Awaiting approval to close. The
-test-mode run against Stripe passed on December 28, 2026 (`handoff.md`). One change from the plan: the open Checkout is not recorded in the
+Status: **approved on December 28, 2026, with all ten recommendations, built and closed.** The test-mode run against Stripe passed on December 28,
+2026. It is **not approved for live payments** (`handoff.md`). One change from the plan: the open Checkout is not recorded in the
 database; Stripe holds it, and the app reuses it.
 
 ## Goal
