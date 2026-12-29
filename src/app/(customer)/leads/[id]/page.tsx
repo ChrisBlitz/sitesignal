@@ -6,12 +6,14 @@ import { ChevronLeft, ExternalLink, Mail, Phone } from "lucide-react";
 import { z } from "zod";
 import { EvidenceMark, FactRow, type Evidence } from "@/components/evidence-mark";
 import { PageHeader } from "@/components/page";
+import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { getMyLead } from "@/lib/customer-leads/queries";
 import { telHref, webLink } from "@/lib/customer-leads/sent-lead";
 import { dayOf, formatDay } from "@/lib/dates";
 import { BUSINESS_TYPES, PROJECT_TYPES, type BusinessType, type ProjectType } from "@/lib/domain";
 import { requireCustomer } from "@/lib/permissions";
+import { PERMIT_STATUSES } from "@/lib/ui/statuses";
 import { DETAILS, DETAIL_KEYS, EVIDENCE_SOURCES, type EvidenceSource } from "@/lib/validation/lead";
 
 export const metadata: Metadata = { title: "Lead" };
@@ -85,6 +87,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         <span>
           {lead.city}, {lead.county} County
         </span>
+        {incorrect ? <StatusMark status={PERMIT_STATUSES.incorrect} /> : null}
       </PageHeader>
 
       {incorrect ? (
@@ -92,7 +95,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
           role="status"
           className="mb-6 rounded-md border border-error/30 bg-error-surface px-3 py-2"
         >
-          We found that this lead is wrong, so it doesn&apos;t count toward your guarantee. What we
+          We found that this lead is incorrect. It no longer counts toward your guarantee. What we
           sent you is kept below.
         </p>
       ) : null}

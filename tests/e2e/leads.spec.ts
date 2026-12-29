@@ -157,10 +157,14 @@ test("a blocked company keeps its leads, and a wrong one says so", async ({ page
   await signIn(page, account.email, "/dashboard");
   await page.goto("/leads");
   await expect(page.getByText("Your account is on hold.")).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("Marked incorrect");
+  await expect(page.getByRole("table")).toContainText("Incorrect");
   await page.getByRole("link", { name: `${RUN} Kept Clinic` }).click();
-  await expect(page.getByText("doesn't count toward your guarantee")).toBeVisible();
+  await expect(page.getByText("Incorrect", { exact: true })).toBeVisible();
+  await expect(page.getByText("It no longer counts toward your guarantee.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Call/ })).toHaveCount(0);
+  await expect(page.locator('a[href^="tel:"], a[href^="mailto:"]')).toHaveCount(0);
+  // What was sent is still there.
+  await expect(page.getByRole("region", { name: "Business contact" })).toContainText("703-555-0112");
   await expect(page.getByText("Secret")).toHaveCount(0);
 });
 

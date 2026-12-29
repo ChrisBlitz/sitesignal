@@ -94,7 +94,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
                     </Link>
                     {lead.incorrect ? (
                       <span className="block text-xs font-normal text-destructive">
-                        Marked incorrect
+                        Incorrect
                       </span>
                     ) : null}
                   </>
