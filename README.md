@@ -6,7 +6,7 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M13 are complete. M14 is not started. Details: "Milestone status" in `handoff.md`.
+M1 to M13 are complete. M14 is planned and not started. Details: "Milestone status" in `handoff.md`.
 
 ## Run it
 

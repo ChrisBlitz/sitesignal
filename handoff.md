@@ -333,7 +333,7 @@ Each notes when it is built.
 - **M12 (customer leads and lead details) is complete.** The owner approved closing it on December 28, 2026.
 - **M13 (outreach status, notes, disputes) is complete.** The owner approved the plan and its three decisions
   (`docs/m13-plan.md`) and approved closing it on December 28, 2026.
-- M14 (report drafting and preview) is **not started**.
+- M14 (report drafting and preview) is planned in `docs/m14-plan.md` and **not started**.
 
 ## Known limitations carried forward
 
@@ -500,10 +500,15 @@ As built:
 - A confirmed dispute stops the lead counting **for that company only**. Marking it incorrect for everyone is a
   separate admin action.
 
-Decided during the build, and open to change:
+Also confirmed by the owner on December 28, 2026:
 
-- A confirmed dispute also removes Call and Email on that company's copy, as for an incorrect lead.
-- Admins see statuses on the Matching screen and in the Disputes queue.
+- A confirmed dispute disables Call and Email on that company's copy.
+- One dispute per company per lead. The customer can't withdraw or reopen it.
+- Notes are add-only. Customers can't edit or delete them.
+- The Contact column stays hidden on the customer Leads table at tablet width.
+- Disputes uses the existing admin-list design.
+
+Admins see statuses on the Matching screen and in the Disputes queue.
 
 ## Required in M14 and M15 (reports and sending)
 
