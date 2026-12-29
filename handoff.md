@@ -341,7 +341,8 @@ Each notes when it is built.
   28, 2026.
 - **M17 (billing and subscriptions) is complete.** The owner approved closing it on December 28, 2026. It passed
   verification in Stripe test mode; it is **not approved for live payments**.
-- **M18 (guarantee refunds) is built and awaiting the owner's approval** (December 28, 2026). Test mode only.
+- **M18 (guarantee refunds) is complete.** The owner approved closing it on December 28, 2026. Test mode only;
+  live payments are still not approved.
 
 ## Known limitations carried forward
 

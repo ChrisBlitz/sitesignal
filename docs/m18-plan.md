@@ -1,6 +1,6 @@
 # M18 plan: guarantee refunds
 
-Status: **approved on December 28, 2026, with all seven recommendations, and built.** Awaiting approval to close. One
+Status: **approved on December 28, 2026, with all seven recommendations, and built.** Closed by the owner the same day. One
 addition: a refund owed to a company that no longer exists is held.
 
 ## Goal

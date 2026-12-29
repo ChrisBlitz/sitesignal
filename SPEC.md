@@ -545,7 +545,7 @@ that has never paid; no sales tax is collected yet; no real charges before guara
 M17 passed verification in Stripe **test mode** on December 28, 2026. It is **not approved for live payments**: live keys
 are refused, and `handoff.md` lists what else is outstanding.
 
-Guarantee refunds (M18, built, awaiting approval): approved rules are in `handoff.md` and `docs/m18-plan.md`. Test mode
+Guarantee refunds (M18, complete): approved rules are in `handoff.md` and `docs/m18-plan.md`. Test mode
 only.
 
 Implement the introductory pricing using an appropriate Stripe subscription schedule or equivalent supported billing mechanism.
