@@ -132,6 +132,8 @@ export interface CountyReportRow {
   outcome: CountyOutcome;
   problems: string[];
   differences: Record<string, { from: string; to: string }>;
+  /** Tells whether two files hold the same row for a permit. */
+  fingerprint: string;
 }
 
 export type CountyImportReport =
@@ -202,6 +204,15 @@ async function runCounty(form: unknown, commit: boolean): Promise<CountyImportRe
   return countyReport(read.rows, data as unknown as CountyResultRow[], read.extraColumns);
 }
 
+/** Spacing and empty cells don't count, as when the database compares two county rows. */
+function fingerprint(record: Record<string, string>): string {
+  const cells = Object.entries(record)
+    .map(([column, value]) => [column, value.replace(/\s+/g, " ").trim()] as const)
+    .filter(([, value]) => value)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return createHash("sha256").update(JSON.stringify(cells)).digest("hex");
+}
+
 function countyReport(
   rows: CountyRow[],
   results: CountyResultRow[],
@@ -210,7 +221,7 @@ function countyReport(
   const found = new Map(results.map((result) => [result.row_number, result]));
   const leftOut = new Map<string, number>();
   const shown: CountyReportRow[] = [];
-  for (const { row, permitNumber, address, problems, reason } of rows) {
+  for (const { row, permitNumber, address, problems, reason, record } of rows) {
     const result = found.get(row);
     // A row the database said nothing about is never counted as a success.
     const outcome = (result?.outcome ?? "failed") as CountyOutcome | "left_out";
@@ -226,6 +237,7 @@ function countyReport(
       outcome,
       problems: outcome === "invalid" || (outcome === "duplicate" && problems.length) ? problems : why ? [why] : [],
       differences: (result?.differences ?? {}) as CountyReportRow["differences"],
+      fingerprint: fingerprint(record),
     });
   }
   return {

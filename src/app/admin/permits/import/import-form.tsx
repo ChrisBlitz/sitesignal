@@ -3,11 +3,11 @@
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { DataTable } from "@/components/data-table";
+import { FileDrop } from "@/components/file-drop";
 import { FormField } from "@/components/form-field";
 import { ErrorState, TableSkeleton } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { CSV_COLUMNS, MAX_CSV_BYTES, OPTIONAL_CSV_COLUMNS } from "@/lib/permits/csv";
 import type { MarkStyle } from "@/lib/ui/statuses";
 import { importPermits, previewImport, type ImportReport, type RowOutcome } from "./actions";
@@ -100,14 +100,13 @@ export function ImportForm() {
             label="CSV file"
             hint={`Columns: ${CSV_COLUMNS.join(", ")}. Optional: ${OPTIONAL_CSV_COLUMNS.join(", ")}. Dates as YYYY-MM-DD. Up to 500 rows.`}
           >
-            <Input
+            <FileDrop
               key={fileKey}
               id="file"
-              type="file"
+              action="Choose CSV file"
               accept=".csv,text/csv"
               disabled={!ready || busy}
               aria-describedby="file-message"
-              className="py-1.5 wrap-anywhere phone:py-2.5"
               onChange={(event) => choose(event.target.files?.[0])}
             />
           </FormField>
@@ -138,6 +137,7 @@ export function ImportForm() {
             <p className="font-medium">
               {state.step === "preview" ? "Preview. Nothing is saved yet." : problem ? "Import finished with problems." : "Import finished."}
             </p>
+            <p className="wrap-anywhere">File: {state.fileName}.</p>
             <p>{summary}</p>
             {state.report.ignoredColumns.length ? (
               <p className="text-muted-on-tint wrap-anywhere">

@@ -57,6 +57,7 @@ test("an admin previews a file, imports the good rows and sees what was skipped"
   await signIn(page);
   await page.goto("/admin/permits");
   await page.getByRole("link", { name: "Import permits" }).first().click();
+  await page.getByRole("link", { name: "CSV file" }).click();
   const file = page.getByLabel("CSV file");
 
   await file.setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });
@@ -90,7 +91,7 @@ test("an admin previews a file, imports the good rows and sees what was skipped"
 
 test("a row added by someone else after the preview is reported, not counted", async ({ page }) => {
   await signIn(page);
-  await page.goto("/admin/permits/import");
+  await page.goto("/admin/permits/import?type=csv");
   await page.getByLabel("CSV file").setInputFiles(csv(row(`${RUN}-4`), row(`${RUN}-5`)));
   await expect(page.getByText("2 will import, 0 will be skipped.")).toBeVisible();
 
@@ -209,7 +210,7 @@ test("an import's still-New permits can be removed with a reason, then imported 
   const name = `${RUN}-removal.csv`;
   const file = { ...csv(row(`${RUN}-r1`), row(`${RUN}-r2`)), name };
   await signIn(page);
-  await page.goto("/admin/permits/import");
+  await page.goto("/admin/permits/import?type=csv");
   await page.getByLabel("CSV file").setInputFiles(file);
   await page.getByRole("button", { name: "Import 2 permits" }).click();
   await expect(page.getByText("2 imported, 0 skipped, 0 failed.")).toBeVisible();
@@ -228,7 +229,7 @@ test("an import's still-New permits can be removed with a reason, then imported 
   await expect(page.getByRole("link", { name: "Edit permit" })).toHaveCount(0);
 
   // The rest from the list of imports.
-  await page.goto("/admin/permits/import");
+  await page.goto("/admin/permits/import?type=csv");
   await page.getByRole("link", { name: "Past imports" }).click();
   const entry = page.getByRole("listitem").filter({ hasText: name });
   await expect(entry).toContainText(email);
@@ -251,12 +252,12 @@ test("an import's still-New permits can be removed with a reason, then imported 
 
   await page.goto(`/admin/permits?q=${RUN}-r`);
   await expect(page.getByText("No permits match")).toBeVisible();
-  await page.goto("/admin/permits/import");
+  await page.goto("/admin/permits/import?type=csv");
   await page.getByLabel("CSV file").setInputFiles(file);
   await expect(page.getByText("2 will import, 0 will be skipped.")).toBeVisible();
 });
 
 test("a signed-out visitor cannot open the import screen", async ({ page }) => {
-  await page.goto("/admin/permits/import");
+  await page.goto("/admin/permits/import?type=csv");
   await expect(page).toHaveURL("/login");
 });

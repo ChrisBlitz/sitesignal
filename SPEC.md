@@ -190,7 +190,7 @@ Initial methods:
 - Manual permit entry.
 - CSV import.
 - Upload of the county's monthly Excel permit report (added December 28, 2026; M19, complete). A person downloads the
-  file; the app does not fetch it. A county row that differs from what is held is flagged for review and never overwrites a permit.
+  file; the app does not fetch it. Several reports can be chosen at once (December 29, 2026). A county row that differs from what is held is flagged for review and never overwrites a permit.
 
 Permits are classified and scored by fixed rules to order research (added December 29, 2026; M20, complete). The
 rules are provisional and not yet validated against independently reviewed outcomes. It is not

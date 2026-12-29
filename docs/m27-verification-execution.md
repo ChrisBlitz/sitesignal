@@ -18,11 +18,11 @@ number is right for cleaning. A published number stays unverified until a person
 
 ## Before you start
 
-1. Start your local app and sign in as an admin. If you have no admin account, run
-   `pnpm admin:create you@example.com "Your Name"` and open the link it prints.
-2. In Permits > Import > County report, upload `01.xlsx` to `11.xlsx` from `~/sitesignal-pilot/county/2026/`, one at
-   a time. The county link field needs the page each file came from; the county's report page is
-   https://www.loudoun.gov/1164/Issued-Building-Permit-Reports. In a rehearsal this imported 755 permits.
+1. Start your local app and sign in as an admin. If you have no admin account, run `pnpm admin:create` with your own
+   email address and name, and open the link it prints.
+2. In Permits > Import > County report, add the county's link, then choose `01.xlsx` to `11.xlsx` from
+   `~/sitesignal-pilot/county/2026/` all at once. The link is saved as each permit's source; the county's report page
+   is https://www.loudoun.gov/1164/Issued-Building-Permit-Reports. In a rehearsal these files gave 755 permits.
 3. In Verification > Add permits, paste the 20 numbers from the worksheet. Any number that matches nothing is named.
    Adding a number twice does not list it twice.
 

@@ -35,7 +35,8 @@ test("an admin imports a county report, then reviews a change in a later one", a
   await page.getByRole("link", { name: "County report" }).click();
   const file = page.getByLabel("County report", { exact: true });
   await expect(file).toBeDisabled();
-  await page.getByLabel("County's link to this file").fill("https://records.example.com/report");
+  await expect(file).toHaveAccessibleDescription(/First add the county's link above/);
+  await page.getByLabel("County's link to these files").fill("https://records.example.com/report");
 
   await file.setInputFiles({ name: "notes.xlsx", mimeType: "text/plain", buffer: Buffer.from("not a workbook") });
   await expect(page.getByRole("alert").filter({ hasText: "isn't a readable Excel file" })).toBeVisible();
@@ -52,7 +53,7 @@ test("an admin imports a county report, then reviews a change in a later one", a
   await page.getByRole("button", { name: "Import 1 permit" }).click();
   await expect(page.getByText("1 imported, 0 flagged for review, 1 skipped, 1 left out, 0 failed.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Import another file" }).click();
+  await page.getByRole("button", { name: "Import more files" }).click();
   await file.setInputFiles(
     workbook(`${RUN}-later.xlsx`, countyRow(`${RUN}-1`, { "Permit Work Class": "Alteration" })),
   );
@@ -81,4 +82,25 @@ test("an admin imports a county report, then reviews a change in a later one", a
 
   await page.goto("/admin/permits/imports");
   await expect(page.getByRole("listitem").filter({ hasText: `${RUN}-first.xlsx` })).toContainText("1 left out");
+});
+
+test("several reports are chosen at once, and a permit in two of them is saved once", async ({ page }) => {
+  await signIn(page, admin.email);
+  await page.goto("/admin/permits/import");
+  await page.getByLabel("County's link to these files").fill("https://records.example.com/report");
+  await page.getByLabel("County report", { exact: true }).setInputFiles([
+    workbook(`${RUN}-02.xlsx`, countyRow(`${RUN}-10`), countyRow(`${RUN}-12`)),
+    workbook(`${RUN}-01.xlsx`, countyRow(`${RUN}-10`), countyRow(`${RUN}-11`)),
+    { name: `${RUN}-bad.xlsx`, mimeType: "text/plain", buffer: Buffer.from("not a workbook") },
+  ]);
+  const preview = page.getByRole("status").filter({ hasText: `2 files: ${RUN}-01.xlsx, ${RUN}-02.xlsx.` });
+  // The permit in both files is foreseen as one permit, not two.
+  await expect(preview).toContainText("3 will import, 0 changed by the county, 1 will be skipped");
+  await expect(page.getByRole("alert").filter({ hasText: `${RUN}-bad.xlsx` })).toContainText("isn't a readable Excel file");
+  await shots(page, "county-several");
+
+  await page.getByRole("button", { name: "Import 3 permits" }).click();
+  await expect(page.getByText("3 imported, 0 flagged for review, 1 skipped, 0 left out, 0 failed.")).toBeVisible();
+  const saved = await serviceClient().from("permits").select("permit_number").like("permit_number", `${RUN}-1_`);
+  expect(saved.data).toHaveLength(3);
 });

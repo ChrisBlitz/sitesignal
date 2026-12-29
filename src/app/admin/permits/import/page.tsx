@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/page";
-import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/permissions";
 import { CountyForm } from "./county-form";
 import { ImportForm } from "./import-form";
@@ -10,13 +9,13 @@ import { ImportForm } from "./import-form";
 export const metadata: Metadata = { title: "Import permits" };
 
 const TABS = [
-  { county: false, href: "/admin/permits/import", label: "CSV file" },
-  { county: true, href: "/admin/permits/import?type=county", label: "County report" },
+  { county: true, href: "/admin/permits/import", label: "County report", note: "The county's Excel file (.xlsx)" },
+  { county: false, href: "/admin/permits/import?type=csv", label: "CSV file", note: "A spreadsheet you filled in (.csv)" },
 ];
 
 export default async function ImportPermitsPage({ searchParams }: PageProps<"/admin/permits/import">) {
   await requireAdmin();
-  const county = (await searchParams).type === "county";
+  const county = (await searchParams).type !== "csv";
   return (
     <>
       <Link
@@ -37,13 +36,18 @@ export default async function ImportPermitsPage({ searchParams }: PageProps<"/ad
           Past imports
         </Link>
       </p>
-      <nav aria-label="Kind of file" className="mb-4 flex gap-2">
+      <h2 className="mb-2 text-section font-semibold">What are you importing?</h2>
+      <nav aria-label="Kind of file" className="mb-6 grid max-w-2xl grid-cols-2 gap-3 phone:grid-cols-1">
         {TABS.map((tab) => (
-          <Button key={tab.label} asChild variant={tab.county === county ? "default" : "outline"}>
-            <Link href={tab.href} aria-current={tab.county === county ? "page" : undefined}>
-              {tab.label}
-            </Link>
-          </Button>
+          <Link
+            key={tab.label}
+            href={tab.href}
+            aria-current={tab.county === county ? "page" : undefined}
+            className="grid rounded-lg border-2 px-4 py-3 hover:bg-surface aria-[current=page]:border-primary aria-[current=page]:bg-surface"
+          >
+            <span className="font-semibold">{tab.label}</span>
+            <span className="text-xs text-muted-on-tint">{tab.note}</span>
+          </Link>
         ))}
       </nav>
       {county ? <CountyForm /> : <ImportForm />}

@@ -3,11 +3,13 @@
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { DataTable } from "@/components/data-table";
+import { FileDrop } from "@/components/file-drop";
 import { FormField } from "@/components/form-field";
 import { ErrorState, TableSkeleton } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { acrossFiles } from "@/lib/permits/batch";
 import { MAX_COUNTY_BYTES } from "@/lib/permits/limits";
 import type { MarkStyle } from "@/lib/ui/statuses";
 import { CountyDifferences } from "../county-differences";
@@ -37,13 +39,17 @@ const ORDER: CountyOutcome[] = [
 
 const plural = (count: number) => `${count} ${count === 1 ? "permit" : "permits"}`;
 const subscribe = () => () => {};
+const REPORTS_PAGE = "https://www.loudoun.gov/1164/Issued-Building-Permit-Reports";
 const LOST =
   "We couldn't confirm the import. Choose the file again: permits that were saved will show as duplicates.";
 
 type Report = Extract<CountyImportReport, { ok: true }>;
+type Checked = { file: File; report: Report };
 type State =
-  | { step: "choose"; error?: string }
-  | { step: "preview" | "done"; report: Report; file: File };
+  | { step: "choose"; errors?: string[] }
+  | { step: "preview" | "done"; files: Checked[]; errors: string[] };
+
+const TOO_LARGE = "That file is too large. The limit is 750 KB.";
 
 export function CountyForm() {
   const [state, setState] = useState<State>({ step: "choose" });
@@ -68,47 +74,79 @@ export function CountyForm() {
     return data;
   };
 
-  const choose = (file: File | undefined) => {
+  const choose = (chosen: File[]) => {
     const request = ++latest.current;
-    if (!file) return setState({ step: "choose" });
-    // Checked here too, so an oversized file never leaves the browser.
-    if (file.size > MAX_COUNTY_BYTES) return setState({ step: "choose", error: "That file is too large. The limit is 750 KB." });
+    if (!chosen.length) return setState({ step: "choose" });
+    // In name order, so a later month is compared with an earlier one.
+    const files = chosen.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const named = (file: File, error: string) => (files.length > 1 ? `${file.name}: ${error}` : error);
     setActivity("Checking the file");
     startTransition(async () => {
-      try {
-        const report = await previewCountyImport(form(file));
+      const checked: Checked[] = [];
+      const errors: string[] = [];
+      for (const [index, file] of files.entries()) {
         if (request !== latest.current) return;
-        setState(report.ok ? { step: "preview", report, file } : { step: "choose", error: report.error });
-      } catch {
-        if (request !== latest.current) return;
-        setState({ step: "choose", error: "Couldn't check the file. Try again in a minute." });
+        if (files.length > 1) setActivity(`Checking file ${index + 1} of ${files.length}`);
+        // Checked here too, so an oversized file never leaves the browser.
+        if (file.size > MAX_COUNTY_BYTES) {
+          errors.push(named(file, TOO_LARGE));
+          continue;
+        }
+        try {
+          const report = await previewCountyImport(form(file));
+          if (report.ok) checked.push({ file, report });
+          else errors.push(named(file, report.error));
+        } catch {
+          errors.push(named(file, "Couldn't check the file. Try again in a minute."));
+        }
       }
+      if (request !== latest.current) return;
+      setState(checked.length ? { step: "preview", files: checked, errors } : { step: "choose", errors });
     });
   };
 
-  const confirm = (file: File) => {
+  const confirm = (files: Checked[], skippedFiles: string[]) => {
     setActivity("Importing");
     startTransition(async () => {
-      try {
-        const report = await importCountyPermits(form(file));
-        setState(report.ok ? { step: "done", report, file } : { step: "choose", error: report.error });
-      } catch {
-        setState({ step: "choose", error: LOST });
+      const imported: Checked[] = [];
+      const errors = [...skippedFiles];
+      // One at a time: a permit in two files is saved once, then seen as already there.
+      for (const [index, { file }] of files.entries()) {
+        if (files.length > 1) setActivity(`Importing file ${index + 1} of ${files.length}`);
+        const named = (error: string) => (files.length > 1 ? `${file.name}: ${error}` : error);
+        try {
+          const report = await importCountyPermits(form(file));
+          if (report.ok) imported.push({ file, report });
+          else errors.push(named(report.error));
+        } catch {
+          errors.push(named(LOST));
+        }
       }
+      setState(imported.length ? { step: "done", files: imported, errors } : { step: "choose", errors });
       setFileKey((key) => key + 1);
     });
   };
 
-  const rows =
-    state.step === "choose"
-      ? []
-      : [...state.report.rows].sort((a, b) => ORDER.indexOf(a.outcome) - ORDER.indexOf(b.outcome) || a.row - b.row);
+  const checked = state.step === "choose" ? [] : state.files;
+  const errors = state.errors ?? [];
+  const several = checked.length > 1;
+  const found = checked.map(({ file, report }) => ({ name: file.name, rows: report.rows }));
+  // The result of an import already says what happened; only a preview has to foresee it.
+  const rows = (
+    state.step === "preview" ? acrossFiles(found) : found.flatMap(({ name, rows }) => rows.map((row) => ({ ...row, file: name })))
+  )
+    .toSorted((a, b) => ORDER.indexOf(a.outcome) - ORDER.indexOf(b.outcome) || a.file.localeCompare(b.file) || a.row - b.row);
   const count = (...outcomes: CountyOutcome[]) => rows.filter((row) => outcomes.includes(row.outcome)).length;
-  const leftOut = state.step === "choose" ? 0 : state.report.leftOut.reduce((sum, item) => sum + item.count, 0);
+  const reasons = new Map<string, number>();
+  for (const item of checked.flatMap(({ report }) => report.leftOut)) {
+    reasons.set(item.reason, (reasons.get(item.reason) ?? 0) + item.count);
+  }
+  const leftOut = [...reasons.values()].reduce((sum, n) => sum + n, 0);
+  const extraColumns = [...new Set(checked.flatMap(({ report }) => report.extraColumns))];
   const skipped = count("duplicate", "awaiting_review", "previously_removed", "invalid");
   const failed = count("failed");
   const changed = count("changed");
-  const problem = state.step === "done" && failed > 0;
+  const problem = state.step === "done" && (failed > 0 || errors.length > 0);
   // A change is saved for review even when there is nothing new to add.
   const saveable = count("ready") + changed;
 
@@ -116,7 +154,7 @@ export function CountyForm() {
     <div className="grid gap-4">
       {state.step !== "done" ? (
         <div className="grid max-w-2xl gap-4">
-          <FormField id="source" label="County's link to this file" hint="Saved as each permit's source.">
+          <FormField id="source" label="County's link to these files" hint="Saved as each permit's source, for every file you choose.">
             <Input
               id="source"
               type="url"
@@ -130,22 +168,47 @@ export function CountyForm() {
               }}
             />
           </FormField>
-          <FormField id="county-file" label="County report" hint="The county's .xlsx file, up to 750 KB.">
-            <Input
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-fit phone:min-h-11"
+            disabled={!ready || busy}
+            onClick={() => {
+              setSourceUrl(REPORTS_PAGE);
+              reset();
+            }}
+          >
+            Use the county&apos;s report page as the link
+          </Button>
+          <FormField id="county-file" label="County report" hint="The county's .xlsx files, up to 750 KB each. You can choose several at once.">
+            <FileDrop
               key={fileKey}
               id="county-file"
-              type="file"
+              action="Choose county files"
+              waiting="First add the county's link above"
               accept=".xlsx"
+              multiple
               disabled={!ready || busy || !sourceUrl.trim()}
               aria-describedby="county-file-message"
-              className="py-1.5 wrap-anywhere phone:py-2.5"
-              onChange={(event) => choose(event.target.files?.[0])}
+              onChange={(event) => choose([...(event.target.files ?? [])])}
             />
           </FormField>
         </div>
       ) : null}
 
-      {state.step === "choose" && state.error ? <ErrorState title="Not imported">{state.error}</ErrorState> : null}
+      {!busy && errors.length ? (
+        <ErrorState
+          title={
+            state.step === "preview" ? "Some files can't be imported" : checked.length ? "Some files were not imported" : "Not imported"
+          }
+        >
+          {errors.map((error, index) => (
+            <span key={index} className="block wrap-anywhere">
+              {error}
+            </span>
+          ))}
+        </ErrorState>
+      ) : null}
 
       {busy ? <TableSkeleton rows={4} label={activity} /> : null}
 
@@ -160,14 +223,21 @@ export function CountyForm() {
             <p className="font-medium">
               {state.step === "preview" ? "Preview. Nothing is saved yet." : problem ? "Import finished with problems." : "Import finished."}
             </p>
+            <p className="wrap-anywhere">
+              {several ? `${checked.length} files: ` : "File: "}
+              {checked.map(({ file }) => file.name).join(", ")}.
+            </p>
+            {several && state.step === "preview" ? (
+              <p className="text-muted-on-tint">A permit that differs between these files is flagged for review when imported.</p>
+            ) : null}
             <p>
               {state.step === "preview"
                 ? `${count("ready")} will import, ${changed} changed by the county, ${skipped} will be skipped, ${leftOut} left out.`
                 : `${count("imported")} imported, ${changed} flagged for review, ${skipped} skipped, ${leftOut} left out, ${failed} failed.`}
             </p>
-            {state.report.extraColumns.length ? (
+            {extraColumns.length ? (
               <p className="text-muted-on-tint wrap-anywhere">
-                New columns, kept with each row: {state.report.extraColumns.join(", ")}.
+                New columns, kept with each row: {extraColumns.join(", ")}.
               </p>
             ) : null}
           </div>
@@ -175,7 +245,7 @@ export function CountyForm() {
           <div className="flex flex-wrap gap-2">
             {state.step === "preview" ? (
               <>
-                <Button disabled={!saveable} onClick={() => confirm(state.file)}>
+                <Button disabled={!saveable} onClick={() => confirm(state.files, state.errors)}>
                   {changed
                     ? `Import ${plural(count("ready"))} and flag ${changed}`
                     : `Import ${plural(count("ready"))}`}
@@ -192,21 +262,21 @@ export function CountyForm() {
                   </Link>
                 </Button>
                 <Button variant="outline" onClick={reset}>
-                  Import another file
+                  Import more files
                 </Button>
               </>
             )}
           </div>
 
-          {state.report.leftOut.length ? (
+          {reasons.size ? (
             <details>
               <summary className="cursor-pointer text-primary underline underline-offset-2 phone:min-h-11 phone:content-center">
                 {leftOut === 1 ? "Why 1 row is left out" : `Why ${leftOut} rows are left out`}
               </summary>
               <ul className="mt-2 list-disc pl-5">
-                {state.report.leftOut.map((item) => (
-                  <li key={item.reason}>
-                    {item.reason}: {item.count}
+                {[...reasons].map(([reason, total]) => (
+                  <li key={reason}>
+                    {reason}: {total}
                   </li>
                 ))}
               </ul>
@@ -217,8 +287,11 @@ export function CountyForm() {
             <DataTable
               label="Rows in the file"
               rows={rows}
-              rowKey={(row) => String(row.row)}
+              rowKey={(row) => `${row.file}:${row.row}`}
               columns={[
+                ...(several
+                  ? [{ key: "file", header: "File", cell: (row: (typeof rows)[number]) => <span className="wrap-anywhere">{row.file}</span> }]
+                  : []),
                 { key: "row", header: "Row", cell: (row) => <span><span className="hidden phone:inline">Row </span>{row.row}</span> },
                 {
                   key: "number",
