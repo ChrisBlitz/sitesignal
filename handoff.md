@@ -330,8 +330,8 @@ Each notes when it is built.
   (`20261229070000_companies_existing_records.sql`).
 - **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
   (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
-- M12 (customer leads) is **not started**. The owner has yet to decide whether a blocked company can see leads
-  already delivered to it.
+- M12 (customer leads) is **not started**. Blocked companies keep access to delivered leads; see "Company
+  blocking".
 
 ## Known limitations carried forward
 
@@ -360,7 +360,7 @@ Each notes when it is built.
 | Sign-in and Company settings | Allowed, as approved | Stays allowed |
 | Assigning a lead | Refused; unsent assignments are removed | Built (M11), in the database |
 | Preparing and sending reports | Do not exist. Sent copies are kept when a company is blocked | **M14, M15** |
-| Viewing leads already delivered | Does not exist | **Ask the owner before M12** |
+| Viewing leads already delivered | Does not exist. Stays allowed while blocked | **M12** must not check the block |
 | Charging | Does not exist | **Ask the owner before M17** |
 
 The database already refuses lifting a block or editing its history by anyone but an admin or the database owner.
@@ -470,7 +470,9 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
 - Setting `delivered_at` writes the copy as sent. Give it through a database function; no API key can write
   assignments today.
 - Count the guarantee from delivered assignments, leaving incorrect leads out.
-- **Ask the owner before M12:** may a blocked company see leads already delivered?
+- **Blocked companies keep access to delivered leads** (approved December 28, 2026). They can view them, record
+  outcomes (M13) and dispute within the usual 14 days (M13). They get no new assignments or reports, and still see
+  the "on hold" notice. Cutting off access, if ever needed, is to be a separate action, not part of blocking.
 
 ## Permits
 
