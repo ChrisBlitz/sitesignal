@@ -87,7 +87,7 @@ test("leads are listed, searched, filtered and opened", async ({ page }) => {
   await sentLead(account.id, `${RUN} Alpha Dental`);
   await sentLead(account.id, `${RUN} Beta Physio`);
   await signIn(page, account.email, "/dashboard");
-  await page.getByRole("link", { name: "See your 2 leads" }).click();
+  await page.getByRole("link", { name: "All leads" }).click();
 
   const table = page.getByRole("table", { name: "Your leads" });
   await expect(page.getByRole("status")).toContainText("2 leads since");

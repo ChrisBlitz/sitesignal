@@ -638,6 +638,16 @@ isOneToOne: true
               "business_name": string,"business_type": string,"can_dispute": boolean,"city": string,"county": string,"delivered_at": string,"dispute_message": string,"dispute_opened_at": string,"dispute_outcome": string,"dispute_reason": string,"dispute_until": string,"has_email": boolean,"has_name": boolean,"has_phone": boolean,"id": string,"incorrect": boolean,"issue_date": string,"lead": Json,"permit_number": string,"project_type": string,"search_text": string,"status": string
             }[]
                            },
+"my_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "access": string,"anchor_date": string,"canceled": boolean,"delivered_leads": number,"paid_through": string,"reports_sent": number
+            }[]
+                           },
+"my_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assignment_ids": (string)[],"id": string,"intro": string,"number": number,"period_leads": number,"period_next_starts_on": string,"period_starts_on": string,"sent_at": string
+            }[]
+                           },
 "open_dispute":
 { Args: { "p_id": string,"p_reason": string }; Returns: string
                            },

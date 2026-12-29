@@ -47,3 +47,17 @@ export const ACCOUNT_STATUSES = {
 } as const satisfies Record<string, MarkStyle>;
 
 export type AccountStatus = keyof typeof ACCOUNT_STATUSES;
+
+export const REPORT_STATUSES = {
+  delivered: { label: "Delivered", shape: "solid", tone: "success" },
+  scheduled: { label: "Scheduled", shape: "dashed", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+
+/** What a customer is told about their own subscription. */
+export const SUBSCRIPTION_STATUSES = {
+  active: { label: "Subscription active", shape: "solid", tone: "success" },
+  grace: { label: "Payment overdue", shape: "half", tone: "warning" },
+  paused: { label: "Subscription paused", shape: "hollow", tone: "error" },
+  none: { label: "No subscription", shape: "hollow", tone: "neutral" },
+  on_hold: { label: "On hold", shape: "dashed", tone: "error" },
+} as const satisfies Record<string, MarkStyle>;

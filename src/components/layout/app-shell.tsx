@@ -81,7 +81,7 @@ export function AppShell({
   const current = items.find((item) => isActive(item.href, path));
 
   return (
-    <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] compact:grid-cols-[60px_minmax(0,1fr)] phone:block">
+    <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] compact:grid-cols-[60px_minmax(0,1fr)] print:block phone:block">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2"
@@ -92,7 +92,7 @@ export function AppShell({
       {/* Desktop sidebar; an icon rail from 1100px down. */}
       <aside
         className={cn(
-          "sticky top-0 flex h-screen flex-col overflow-y-auto px-3 py-4 text-white compact:px-2 phone:hidden",
+          "sticky top-0 flex h-screen flex-col overflow-y-auto px-3 py-4 text-white compact:px-2 print:hidden phone:hidden",
           background,
         )}
       >
@@ -155,7 +155,7 @@ export function AppShell({
       </aside>
 
       {/* Phone header. */}
-      <header className={cn("hidden px-3 pt-2 pb-3 text-white phone:block", background)}>
+      <header className={cn("hidden px-3 pt-2 pb-3 text-white phone:block print:hidden!", background)}>
         <div className="flex min-h-11 items-center gap-2 px-1">
           <Logo />
           {admin ? <AdminBadge /> : null}
@@ -217,8 +217,8 @@ export function AppShell({
       </header>
 
       <div className="min-w-0">
-        {banner}
-        <main id="content" className="px-8 py-6 phone:px-4">
+        <div className="print:hidden">{banner}</div>
+        <main id="content" className="px-8 py-6 print:p-0 phone:px-4">
           {children}
         </main>
       </div>

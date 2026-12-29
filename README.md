@@ -6,7 +6,7 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M15 are complete. Details: "Milestone status" in `handoff.md`.
+M1 to M15 are complete. M16 is built and awaiting approval. Details: "Milestone status" in `handoff.md`.
 
 ## Report email
 

@@ -1,4 +1,5 @@
 import { ownerUpdate } from "./database";
+import { prove, SENDING_SECRET } from "./fake-resend";
 import {
   completeDraft,
   createAdmin,
@@ -89,4 +90,53 @@ export async function send(
     .eq("company_id", companyId)
     .single();
   return data!.id;
+}
+
+/**
+ * Assigns the leads and records a report of them as sent, through the functions
+ * the app uses, without any email. Returns the send's id.
+ */
+export async function sendReport(admin: Admin, leadIds: string[], companyId: string, intro = "") {
+  const stored = await serviceClient().rpc("set_sending_secret", { p_secret: SENDING_SECRET });
+  if (stored.error) throw stored.error;
+  for (const leadId of leadIds) {
+    const assigned = await admin.client.rpc("assign_lead", {
+      p_lead_id: leadId,
+      p_company_id: companyId,
+      p_version: await leadVersion(leadId),
+    });
+    if (assigned.data !== "assigned") throw new Error(`Not assigned: ${assigned.data}`);
+  }
+  if (intro) {
+    const report = await serviceClient()
+      .from("reports")
+      .select("version")
+      .eq("company_id", companyId)
+      .maybeSingle();
+    await admin.client.rpc("save_report_intro", {
+      p_company_id: companyId,
+      p_version: report.data?.version ?? 0,
+      p_intro: intro,
+    });
+  }
+  const draft = await admin.client.rpc("report_draft", { p_company_id: companyId });
+  if (draft.error) throw draft.error;
+  const begun = await admin.client.rpc("begin_report_send", {
+    p_company_id: companyId,
+    p_fingerprint: (draft.data as { fingerprint: string }).fingerprint,
+    p_subject: "Test report",
+    p_html: "<p>Test report</p>",
+    p_text: "Test report",
+  });
+  const { result, id: sendId } = (begun.data ?? {}) as { result?: string; id?: string };
+  if (!sendId) throw new Error(`Not started: ${result ?? begun.error?.message}`);
+  await admin.client.rpc("claim_send", { p_send_id: sendId, p_proof: prove(`claim.${sendId}`) });
+  const message = `test-${sendId}`;
+  const done = await admin.client.rpc("record_send_accepted", {
+    p_send_id: sendId,
+    p_message_id: message,
+    p_proof: prove(`accepted.${sendId}.${message}`),
+  });
+  if (done.data !== "sent") throw new Error(`Not sent: ${done.error?.message}`);
+  return sendId;
 }

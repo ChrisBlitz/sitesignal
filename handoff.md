@@ -337,7 +337,8 @@ Each notes when it is built.
   closing it on December 28, 2026.
 - **M15 (sending and delivery) is complete.** The owner approved closing it and its five decisions on December 28,
   2026, with one added rule: nothing is marked sent without evidence that Resend accepted it.
-- M16 is approved to build. M17 is not started.
+- **M16 (customer overview, reports and account settings) is built and awaiting the owner's approval** (December 28,
+  2026). M17 is not started.
 
 ## Known limitations carried forward
 
@@ -573,6 +574,28 @@ Also as built:
 - A lead marked incorrect or reopened while its send is unsettled is still delivered if the send succeeds, and an
   incorrect one is labelled and doesn't count.
 - Limitations kept: no alert about a bounce or an unconfirmed send, and no resend after a bounce.
+
+## Customer overview, reports and account (M16)
+
+As built:
+
+- Overview: period, subscription status, four counts, the guarantee meter, recent leads and reports, next report due.
+  "Contacted", "interested" (including quotes requested) and "won" count every lead ever sent.
+- Reports are listed and opened from the copies that were sent. A lead later found incorrect, or with a confirmed
+  dispute, is labelled. Customers still can't read send records; two functions give them their own figures.
+- A report is named by its number in the billing period it was confirmed in. The design's month names and
+  "reporting period" column aren't used: periods follow the signup anniversary, and research windows aren't recorded.
+- Account settings: name can be changed. Email is shown, not changed.
+- A report is saved as PDF through the browser's print dialog. No PDF library was added.
+
+**Not built. Ask the owner:**
+
+- **Report emails on or off** (section 4). A report counts as sent only when Resend accepts its email, so it isn't
+  clear what "off" should do: how the leads are delivered, and what evidence marks the report sent.
+- Whether a generated PDF file is wanted instead of the browser's "Save as PDF". It needs a new library.
+- Whether customers can change their email address.
+
+The Billing link in the menu leads nowhere until M17.
 
 ## Delivered leads
 
