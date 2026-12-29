@@ -6,7 +6,18 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M14 are complete. M15 is in progress. Details: "Milestone status" in `handoff.md`.
+M1 to M14 are complete. M15 is built and awaiting approval. Details: "Milestone status" in `handoff.md`.
+
+## Report email
+
+Sending is off until `RESEND_API_KEY` and `EMAIL_FROM` are set (see `.env.example`). Outside production, only
+addresses in `EMAIL_ALLOW_LIST` are emailed, so a development copy can't write to a customer by accident.
+
+To hear about bounces and deliveries, add a webhook in Resend pointing at `/api/webhooks/resend` for the
+`email.*` events, put its signing secret in `RESEND_WEBHOOK_SECRET`, and run `pnpm webhook:secret` once. Without it,
+sending still works and reports show as Accepted.
+
+Tests use a stand-in mail server on this machine and never contact Resend.
 
 ## Run it
 
