@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { mayEmail, type EmailSettings } from "@/lib/resend/rules";
@@ -38,11 +38,17 @@ export async function deliver(
   settings: EmailSettings,
   job?: JobDatabase,
 ): Promise<SendResult> {
-  const supabase = job ?? (await createClient());
-  const claim = await supabase.rpc(job ? "job_claim" : "claim_send", {
-    p_send_id: sendId,
-    p_proof: prove(settings, `claim.${sendId}`),
-  });
+  // An admin's session and the job call different functions. The job's also carry
+  // a signature that expires, since it has no session that would.
+  const session = job ? null : await createClient();
+  const timed = (action: string) => {
+    const at = Math.floor(Date.now() / 1000);
+    return { p_at: at, p_job_proof: prove(settings, `job.${action}.${at}`) };
+  };
+  const claiming = { p_send_id: sendId, p_proof: prove(settings, `claim.${sendId}`) };
+  const claim = job
+    ? await job.rpc("job_claim", { ...claiming, ...timed(`claim.${sendId}`) })
+    : await session!.rpc("claim_send", claiming);
   if (claim.error) return { error: `${NOTHING} Try again in a minute.` };
   const taken = claim.data as {
     result: string;
@@ -76,22 +82,32 @@ export async function deliver(
     : ({ kind: "rejected", error: notAllowed(taken.to) } as const);
 
   if (outcome.kind === "accepted") {
-    const recorded = await supabase.rpc(job ? "job_accepted" : "record_send_accepted", {
+    const accepting = {
       p_send_id: sendId,
       p_message_id: outcome.id,
       p_proof: prove(settings, `accepted.${sendId}.${outcome.id}`),
-    });
+    };
+    const recorded = job
+      ? await job.rpc("job_accepted", {
+          ...accepting,
+          ...timed(`accepted.${sendId}.${outcome.id}`),
+        })
+      : await session!.rpc("record_send_accepted", accepting);
     // The email left. Trying again is safe: the provider won't send it twice.
     if (recorded.error || recorded.data !== "sent") return { error: UNCONFIRMED, kind: "unconfirmed" };
     return { sent: true };
   }
   const rejected = outcome.kind === "rejected";
-  const recorded = await supabase.rpc(job ? "job_failed" : "record_send_failure", {
+  const failing = {
     p_send_id: sendId,
     p_error: outcome.error,
     p_rejected: rejected,
     p_proof: prove(settings, `failed.${sendId}.${rejected}`),
-  });
+  };
+  const error = createHash("md5").update(outcome.error).digest("hex");
+  const recorded = job
+    ? await job.rpc("job_failed", { ...failing, ...timed(`failed.${sendId}.${rejected}.${error}`) })
+    : await session!.rpc("record_send_failure", failing);
   if (!recorded.error && recorded.data === "failed") {
     return { error: `${NOTHING} The email service refused it: ${outcome.error}`, kind: "refused" };
   }

@@ -107,6 +107,10 @@ test("automatic delivery is turned on, paused for one customer and sent on sched
     await confirm("Turn off automatic delivery", "Turn off");
   }
   expect(mail.deliveredTo(account.email)).toHaveLength(1);
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await shot("overview");
+  await page.goto("/admin/reports");
   await expect(page.getByRole("heading", { name: "Automatic delivery: off" })).toBeVisible();
   await shot("automation");
 

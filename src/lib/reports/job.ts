@@ -5,8 +5,10 @@ import { periodDays } from "@/lib/billing/summary";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { dayOf } from "@/lib/dates";
 import { mayEmail, type EmailSettings } from "@/lib/resend/rules";
+import { sendEmail } from "@/lib/resend/send";
 import { dueReport } from "./due";
 import { renderReportEmail, reportLink } from "./email";
+import { OUTCOMES } from "./outcomes";
 import { parseDraft } from "./queries";
 import { deliver, prove, type JobDatabase, type SendResult } from "./sending";
 
@@ -22,6 +24,8 @@ export const MAX_REFUSALS = 3;
 const BACKOFF_MS = [1_000, 4_000];
 /** No new company is started after this, so a run finishes within its limit. */
 const BUDGET_MS = 40_000;
+/** Outcomes an admin should hear about without having to look. */
+const NEEDS_ATTENTION: Outcome[] = ["unconfirmed", "refused", "gave_up", "held", "error", "deferred"];
 
 export type Outcome =
   | "sent"
@@ -31,7 +35,8 @@ export type Outcome =
   | "not_allowed"
   | "gave_up"
   | "held"
-  | "error";
+  | "error"
+  | "deferred";
 
 export interface JobResult {
   result: "ran" | "busy";
@@ -55,8 +60,6 @@ const startSchema = z.object({
         blocked: z.boolean(),
         reports_sent: z.number(),
         delivered_leads: z.number(),
-        ready_leads: z.number(),
-        held_leads: z.number(),
         refusals: z.number(),
         sentToday: z.boolean(),
       }),
@@ -73,6 +76,9 @@ export interface JobOptions {
   appUrl: string | undefined;
   now?: () => Date;
   wait?: (ms: number) => Promise<unknown>;
+  budgetMs?: number;
+  /** Where to say that a run needs a look. Counts only, never a customer's details. */
+  alertTo?: string;
   /** Narrows a run to these companies. It can't widen one. */
   only?: ReadonlySet<string>;
 }
@@ -116,12 +122,13 @@ export async function runReportJob(options: JobOptions): Promise<JobResult> {
   let deferred = 0;
 
   const note = async (companyId: string | null, outcome: Outcome, detail = "") => {
+    const about = `${companyId ?? ""}.${outcome}.${createHash("md5").update(detail).digest("hex")}`;
     const { error } = await database.rpc("job_note", {
       p_run_id: runId,
       p_company_id: companyId as string,
       p_outcome: outcome,
       p_detail: detail,
-      ...sign(`note.${runId}`),
+      ...sign(`note.${runId}.${about}`),
     });
     if (error) throw new Error("Could not record the run", { cause: error });
     if (companyId) outcomes.push({ companyId, outcome });
@@ -132,6 +139,8 @@ export async function runReportJob(options: JobOptions): Promise<JobResult> {
     let result: SendResult = await deliver(sendId, settings, database);
     for (const pause of BACKOFF_MS) {
       if (!("error" in result) || result.kind !== "unconfirmed") break;
+      // A slow email service mustn't carry the run past the host's limit.
+      if (Date.now() - startedAt > BUDGET_MS) break;
       await wait(pause);
       result = await deliver(sendId, settings, database);
     }
@@ -171,7 +180,8 @@ export async function runReportJob(options: JobOptions): Promise<JobResult> {
       link: reportLink(options.appUrl, draft.fingerprint),
     });
     const at = stamp();
-    const content = createHash("md5").update(email.subject + email.html + email.text).digest("hex");
+    const md5 = (value: string) => createHash("md5").update(value).digest("hex");
+    const content = md5(md5(email.subject) + md5(email.html) + md5(email.text));
     const begun = await database.rpc("job_begin", {
       p_company_id: id,
       p_number: due.number,
@@ -206,8 +216,9 @@ export async function runReportJob(options: JobOptions): Promise<JobResult> {
   ].filter((item) => !only || only.has(item.companyId));
 
   for (const item of work) {
-    if (Date.now() - startedAt > BUDGET_MS) {
+    if (Date.now() - startedAt > (options.budgetMs ?? BUDGET_MS)) {
       deferred += 1;
+      await note(item.companyId, "deferred", "The run ran out of time. The next one looks first.");
       continue;
     }
     try {
@@ -218,5 +229,30 @@ export async function runReportJob(options: JobOptions): Promise<JobResult> {
     }
   }
   await note(null, "sent");
+  await alert(options, runId, outcomes);
   return { result: "ran", enabled: Boolean(plan.enabled), outcomes, deferred };
+}
+
+/** An email to the operator. Failing to send it never fails the run. */
+async function alert(
+  { settings, alertTo, appUrl }: JobOptions,
+  runId: string,
+  outcomes: JobResult["outcomes"],
+) {
+  const to = alertTo?.trim();
+  if (!to || !mayEmail(settings, to)) return;
+  const lines = NEEDS_ATTENTION.flatMap((kind) => {
+    const count = outcomes.filter((o) => o.outcome === kind).length;
+    return count ? [`${OUTCOMES[kind].label}: ${count}`] : [];
+  });
+  if (!lines.length) return;
+  const where = appUrl ? `${appUrl.replace(/\/$/, "")}/admin/reports` : "the Reports screen";
+  const text = [`A scheduled report run needs a look.`, ...lines, `See ${where}.`].join("\n");
+  const sent = await sendEmail(
+    settings,
+    { to, subject: "Report delivery needs a look", html: `<pre>${text}</pre>`, text },
+    `alert-${runId}`,
+    "job_alert",
+  );
+  if (sent.kind !== "accepted") console.error("Report alert not sent", sent.error);
 }

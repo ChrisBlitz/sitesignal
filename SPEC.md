@@ -409,6 +409,13 @@ without an administrator reviewing it first.
 - At most one automatic report per customer per day. A report with no lead ready is not sent, and the reason is
   shown to administrators.
 - The email links to the report in the customer's account; the link needs sign-in.
+- Added in M25: the administrator is shown delivery problems on the Overview, and may be emailed a count of them.
+
+### Duplicate names (M25)
+
+A lead cannot be qualified while another lead at the same location is recorded for the same business under another
+of its names, until an administrator marks that concern checked. This applies on the research screen as well as the
+work queue.
 
 Use Resend for delivery.
 

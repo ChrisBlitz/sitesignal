@@ -50,6 +50,9 @@ sending still works and reports show as Accepted, but an unconfirmed send can on
 Reports can also be sent on schedule. `vercel.json` calls `/api/cron/reports`, which needs `CRON_SECRET` and does
 nothing until an admin turns delivery on under Reports. To run it once by hand against a local server:
 `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reports`.
+Set `ALERT_EMAIL` to be told when a run needs a look.
+
+Pilot readiness, hosting needs and what is still open: `docs/m25-pilot-readiness.md`.
 
 Tests use a stand-in mail server on this machine and never contact Resend.
 

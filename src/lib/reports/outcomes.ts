@@ -10,5 +10,6 @@ export const OUTCOMES: Record<Outcome, MarkStyle> = {
   gave_up: { label: "Stopped trying", shape: "solid", tone: "error" },
   error: { label: "Couldn't run", shape: "solid", tone: "error" },
   not_allowed: { label: "Address not allowed here", shape: "hollow", tone: "neutral" },
+  deferred: { label: "Left for next run", shape: "half", tone: "warning" },
   nothing: { label: "No leads to send", shape: "dashed", tone: "neutral" },
 };

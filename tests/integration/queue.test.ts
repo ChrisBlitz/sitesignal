@@ -301,6 +301,39 @@ describe("concerns", () => {
     expect(await kinds(first.id)).toContain("other_name_duplicate");
   });
 
+  it("won't let the research screen qualify the same business under another name", async () => {
+    const first = await qualifiedLead(admin, `${RUN}-Q`, `${RUN} Southgate`);
+    // At the same address before it is researched: moving it would clear the confirmations.
+    const there = (await permit()).id;
+    ownerUpdate("permits", { address: `${RUN}-Q Street` }, { id: there });
+    const second = await admin.client.rpc("save_research", {
+      p_permit_id: there,
+      p_version: null as never,
+      p_values: completeDraft(`${RUN} Southgate Trading`),
+    });
+    const other = (second.data as { leadId: string }).leadId;
+    const business = await candidate(first.permitId, `${RUN} Southgate`, "confirmed");
+    const row = (await service.from("businesses").select("updated_at").eq("id", business).single())
+      .data!;
+    await admin.client.rpc("describe_business", {
+      p_id: business,
+      p_version: row.updated_at,
+      p_values: { name: `${RUN} Southgate`, otherNames: [`${RUN} Southgate Trading`] },
+    });
+    const qualify = async () =>
+      (
+        await admin.client.rpc("qualify_lead", {
+          p_lead_id: other,
+          p_version: (await service.from("leads").select("updated_at").eq("id", other).single())
+            .data!.updated_at,
+        })
+      ).data;
+    expect(await qualify()).toEqual({ status: "duplicate_name", leadId: first.id });
+    // Someone who finds it is a different business says so, and it goes through.
+    await check(other, "Separate companies, confirmed by the landlord");
+    expect(await qualify()).toEqual({ status: "qualified" });
+  });
+
   it("flags a verified number marked do not contact, and notes it when erased", async () => {
     const number = `703-555-0${String(Date.now() % 1000).padStart(3, "0")}`;
     const l = await draft({

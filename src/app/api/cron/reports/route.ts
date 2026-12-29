@@ -31,7 +31,12 @@ export async function GET(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   try {
-    const run = await runReportJob({ database, settings, appUrl: process.env.NEXT_PUBLIC_APP_URL });
+    const run = await runReportJob({
+      database,
+      settings,
+      appUrl: process.env.NEXT_PUBLIC_APP_URL,
+      alertTo: process.env.ALERT_EMAIL,
+    });
     const counts: Record<string, number> = {};
     for (const { outcome } of run.outcomes) counts[outcome] = (counts[outcome] ?? 0) + 1;
     return Response.json({

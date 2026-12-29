@@ -165,6 +165,10 @@ function Automation({ automation }: { automation: Automation }) {
           <dt className="text-xs text-muted-foreground">Last run without errors</dt>
           <dd>{when(automation.lastGoodRun)}</dd>
         </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Last run with a failure</dt>
+          <dd>{automation.lastBadRun ? when(automation.lastBadRun) : "None recently"}</dd>
+        </div>
       </dl>
       {missing.length ? (
         <p className="text-warning-foreground">
@@ -193,6 +197,8 @@ function Automation({ automation }: { automation: Automation }) {
     </section>
   );
 }
+
+const tooOld = (createdAt: string) => Date.now() - Date.parse(createdAt) > 23 * 60 * 60 * 1000;
 
 function RecentSends({ sends }: { sends: Automation["sends"] }) {
   if (!sends.length) return null;
@@ -237,7 +243,14 @@ function RecentSends({ sends }: { sends: Automation["sends"] }) {
                     send.status === "failed"
                       ? { label: "Failed", shape: "solid", tone: "error" }
                       : send.status === "sending"
-                        ? { label: "Send unconfirmed", shape: "solid", tone: "warning" }
+                        ? {
+                            // Past the day of duplicate protection, only a person can finish it.
+                            label: tooOld(send.created_at)
+                              ? "Unconfirmed: settle by hand"
+                              : "Send unconfirmed",
+                            shape: "solid",
+                            tone: "warning",
+                          }
                         : DELIVERY[send.delivery]
                   }
                 />

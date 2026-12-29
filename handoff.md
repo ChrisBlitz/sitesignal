@@ -359,7 +359,10 @@ Each notes when it is built.
 - **M23 (qualification and matching work queue) is built** (December 29, 2026) and waits for the owner's review. See
   "Work queue: qualification and matching (M23)". It is commit `f512d5b`; the owner then asked for M24.
 - **M24 (automatic report delivery) is built** (December 29, 2026) and waits for the owner's review. It is off, and
-  has not run against Vercel or Resend. See "Automatic report delivery (M24)". M25 has not been started.
+  has not run against Vercel or Resend. It is commit `4ba594c`. See "Automatic report delivery (M24)".
+- **M25 (real-data validation and pilot readiness) is not complete** (December 29, 2026). The local work is done and
+  the verdict is **not ready for a pilot**: no real lead is qualified, supply does not support the guarantee, and
+  nothing has run on a hosted service. See `docs/m25-pilot-readiness.md`. M26 has not been started.
 
 ## Known limitations carried forward
 
@@ -1043,15 +1046,18 @@ the last outcome, and the retry button. Changes are recorded in `report_automati
 **Customer.** Reports show when they were prepared and delivered. The email links to `/reports/<key>`, which only
 finds that company's own reports after sign-in.
 
+**Changed in M25** (migration `20261229220000_pilot_hardening.sql`): every job signature now expires and covers all
+of what it asks for; the job gets no company names or addresses; companies left over by a run are recorded and go
+first next time; the Overview shows delivery problems; `ALERT_EMAIL` gets a count-only email when a run needs a look.
+
 **Security boundary.** The app still holds no privileged database key. The job has no signed-in user, so seven
 private database functions (`job_*`) are now executable by visitors. Each does nothing without a signature made
-with `REPORT_SENDING_SECRET`; `job_start`, `job_draft`, `job_begin` and `job_note` also require it to be under five
-minutes old. Anyone holding that secret could run them, so treat it as privileged. `supabase/tests/security.test.sql`
+with `REPORT_SENDING_SECRET` that is under five minutes old. Anyone holding that secret could run them, so treat it as privileged. `supabase/tests/security.test.sql`
 lists the functions visitors may run.
 
 **Turning it on (not done).**
 
-1. Apply migration `20261229210000_report_automation.sql`.
+1. Apply migrations `20261229210000_report_automation.sql` and `20261229220000_pilot_hardening.sql`.
 2. Set `CRON_SECRET` (16 characters or more), `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM` and
    `REPORT_SENDING_SECRET` in the host, and run `pnpm email:secrets` against that database.
 3. Deploy, and check that a run appears under Reports ("Last run") while delivery is still off.
@@ -1062,10 +1068,9 @@ lists the functions visitors may run.
 - Never run on Vercel or against Resend; all delivery tests use a stand-in mail server.
 - Vercel's documentation says Hobby runs a job at most once a day, anywhere within the hour, and that runs can be
   missed or repeated and are not retried. Two daily entries for one path should be allowed but is not stated.
-  Whether Hobby may be used for a paid product should be checked before launch.
-- A run starts no new customer after 40 seconds; the rest wait for the next run, with no fairness order. With many
-  customers this needs batching.
-- No alert reaches an admin when a send fails or a run stops happening. They have to look at Reports.
+  Vercel's terms limit Hobby to personal or non-commercial use, so a paid product needs Pro.
+- A run starts no new customer after 40 seconds; the rest wait for the next run, longest unattended first.
+- Nothing outside the app notices that runs have stopped altogether. The Overview shows it after 26 hours.
 - Nothing records whether a customer has read a report.
 - Signing in after following the email link lands on the usual home page, not the report.
 
@@ -1133,3 +1138,5 @@ lists the functions visitors may run.
 - The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
 - A verified email domain and Resend configuration.
 - Before automatic delivery: the steps under "Automatic report delivery (M24)".
+- Vercel Pro (Hobby is non-commercial), and preferably Supabase Pro (Free pauses and has no backups).
+- The four decisions in `docs/m25-pilot-readiness.md`: the guarantee, pilot access, do-not-contact and erased copies.

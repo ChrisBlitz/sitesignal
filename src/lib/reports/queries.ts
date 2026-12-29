@@ -189,10 +189,19 @@ export async function getAutomation(now = new Date()) {
       : null,
     nextRun: nextRunAt(now),
     lastRun: last?.started_at ?? null,
+    // The newest run that didn't finish, or had something go wrong.
+    lastBadRun:
+      runs.data.find(
+        (run, index) =>
+          (!run.finished_at && index > 0) ||
+          run.report_job_results.some((r) => r.outcome === "error" || r.outcome === "refused"),
+      )?.started_at ?? null,
     // A run that finished with nothing going wrong.
     lastGoodRun:
       runs.data.find(
-        (run) => run.finished_at && run.report_job_results.every((r) => r.outcome !== "error"),
+        (run) =>
+          run.finished_at &&
+          run.report_job_results.every((r) => r.outcome !== "error" && r.outcome !== "refused"),
       )?.started_at ?? null,
     results: (last?.report_job_results ?? []).map((result) => ({
       ...result,
@@ -224,4 +233,45 @@ export async function getCompanyAutomation(companyId: string) {
   if (pause.error) throw failed(pause.error);
   if (result.error) throw failed(result.error);
   return { pause: pause.data[0] ?? null, last: result.data[0] ?? null };
+}
+
+/** Longest the schedule leaves between runs is 16 hours; this allows a late one. */
+const OVERDUE_MS = 26 * 60 * 60 * 1000;
+
+/** What about report delivery is waiting for an admin, as short sentences. */
+export async function getDeliveryAttention(now = new Date()) {
+  const supabase = await createClient();
+  const [setting, runs, open] = await Promise.all([
+    supabase.from("report_automation").select("enabled, updated_at").single(),
+    supabase
+      .from("report_job_runs")
+      .select("started_at, finished_at, report_job_results(outcome)")
+      .order("started_at", { ascending: false })
+      .limit(2),
+    supabase.from("report_sends").select("id", { count: "exact", head: true }).eq("status", "sending"),
+  ]);
+  if (setting.error) throw failed(setting.error);
+  if (runs.error) throw failed(runs.error);
+  if (open.error) throw failed(open.error);
+
+  const problems: string[] = [];
+  const count = open.count ?? 0;
+  if (count) {
+    problems.push(`${count} ${count === 1 ? "report is" : "reports are"} unconfirmed and holding leads.`);
+  }
+  if (!setting.data.enabled) return problems;
+  const finished = runs.data.find((run) => run.finished_at);
+  const since = new Date(finished?.started_at ?? setting.data.updated_at);
+  if (now.getTime() - since.getTime() > OVERDUE_MS) {
+    problems.push("Automatic delivery is on, but no run has finished in over a day.");
+  }
+  const results = finished?.report_job_results ?? [];
+  const of = (...kinds: string[]) => results.filter((r) => kinds.includes(r.outcome)).length;
+  const stopped = of("gave_up", "held");
+  const broke = of("error", "refused");
+  const left = of("deferred");
+  if (stopped) problems.push(`The last run needs you for ${stopped} customers.`);
+  if (broke) problems.push(`The last run failed for ${broke} customers.`);
+  if (left) problems.push(`The last run left ${left} customers for the next one.`);
+  return problems;
 }

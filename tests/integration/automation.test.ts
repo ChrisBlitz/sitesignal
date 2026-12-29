@@ -85,7 +85,11 @@ const settings = emailSettings({
 })!;
 
 /** The job as the scheduler runs it: no signed-in user, for these companies only. */
-function run(companies: Company[], now?: Date) {
+function run(
+  companies: Company[],
+  now?: Date,
+  more: { budgetMs?: number; alertTo?: string } = {},
+) {
   const { url, publishableKey } = supabaseEnv();
   return runReportJob({
     database: createClient<Database>(url, publishableKey, { auth: { persistSession: false } }),
@@ -95,6 +99,7 @@ function run(companies: Company[], now?: Date) {
     now: () => now ?? new Date(Date.now() + 90 * 86_400_000),
     wait: async () => {},
     only: new Set(companies.map((c) => c.id)),
+    ...more,
   });
 }
 
@@ -309,6 +314,34 @@ describe("automatic delivery", () => {
   });
 });
 
+describe("when a run can't get through everyone", () => {
+  it("says whom it left, takes them first next time, and tells the operator", async () => {
+    const first = await waiting();
+    const second = await waiting();
+    await turn(true);
+    const both = [first.c, second.c];
+    const operator = `ops-${RUN.toLowerCase()}@test.example`;
+
+    const none = await run(both, undefined, { budgetMs: -1, alertTo: operator });
+    expect(none.outcomes.map((o) => o.outcome)).toEqual(["deferred", "deferred"]);
+    expect(none.deferred).toBe(2);
+    const [alert, ...more] = mail.deliveredTo(operator);
+    expect(more).toEqual([]);
+    expect(alert.body).toContain("Left for next run: 2");
+    for (const c of both) {
+      expect(alert.body).not.toContain(c.name);
+      expect(alert.body).not.toContain(c.email);
+    }
+
+    // With nothing to send, a company is looked at and noted on every run.
+    const seen = await company();
+    const unseen = await company();
+    await run([seen]);
+    const order = await run([seen, unseen], undefined, { budgetMs: -1 });
+    expect(order.outcomes.map((o) => o.companyId)).toEqual([unseen.id, seen.id]);
+  });
+});
+
 describe("who can use it", () => {
   const now = () => Math.floor(Date.now() / 1000);
 
@@ -343,17 +376,26 @@ describe("who can use it", () => {
         p_text: "x",
         ...wrong,
       }),
-      await visitor.rpc("job_claim", { p_send_id: id, p_proof: wrong.p_proof }),
+      await visitor.rpc("job_claim", {
+        p_send_id: id,
+        p_proof: wrong.p_proof,
+        p_at: wrong.p_at,
+        p_job_proof: wrong.p_proof,
+      }),
       await visitor.rpc("job_accepted", {
         p_send_id: id,
         p_message_id: "x",
         p_proof: wrong.p_proof,
+        p_at: wrong.p_at,
+        p_job_proof: wrong.p_proof,
       }),
       await visitor.rpc("job_failed", {
         p_send_id: id,
         p_error: "x",
         p_rejected: true,
         p_proof: wrong.p_proof,
+        p_at: wrong.p_at,
+        p_job_proof: wrong.p_proof,
       }),
       await visitor.rpc("job_note", {
         p_run_id: id,
@@ -395,12 +437,47 @@ describe("who can use it", () => {
       p_text: "Leads",
     });
     const id = (mine.data as { id: string }).id;
-    const claimed = await anonClient().rpc("job_claim", {
-      p_send_id: id,
-      p_proof: prove(`claim.${id}`),
-    });
+    const claimed = await anonClient().rpc("job_claim", claim(id, now()));
     expect(claimed.data).toEqual({ result: "gone" });
     expect(await outcomes([c])).toEqual([]);
+  });
+
+  const claim = (id: string, at: number) => ({
+    p_send_id: id,
+    p_proof: prove(`claim.${id}`),
+    p_at: at,
+    p_job_proof: prove(`job.claim.${id}.${at}`),
+  });
+
+  it("refuses a signature once it is old, and one moved to other words", async () => {
+    const id = crypto.randomUUID();
+    // Signed correctly, ten minutes ago: a copy of an earlier call.
+    const replayed = await anonClient().rpc("job_claim", claim(id, now() - 600));
+    expect(replayed.error?.code).toBe("42501");
+
+    const at = now();
+    const c = await company();
+    const noted = await anonClient().rpc("job_note", {
+      p_run_id: id,
+      p_company_id: c.id,
+      p_outcome: "sent",
+      p_detail: "Changed on the way",
+      p_at: at,
+      p_proof: prove(`job.note.${id}.${at}`),
+    });
+    expect(noted.error?.code).toBe("42501");
+  });
+
+  it("gives the job nothing about a company that it doesn't need to decide", async () => {
+    const c = await company();
+    await turn(true);
+    ownerSql("update public.report_job_runs set finished_at = now() where finished_at is null");
+    const at = now();
+    const started = await anonClient().rpc("job_start", { p_at: at, p_proof: prove(`job.start.${at}`) });
+    const plan = started.data as { runId: string; companies: Record<string, unknown>[] };
+    const mine = plan.companies.find((row) => row.company_id === c.id)!;
+    for (const key of ["name", "recipient_name", "recipient_email"]) expect(mine).not.toHaveProperty(key);
+    ownerSql("update public.report_job_runs set finished_at = now() where finished_at is null");
   });
 
   it("is controlled by admins alone", async () => {

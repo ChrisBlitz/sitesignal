@@ -1059,19 +1059,19 @@ isOneToOne: true
             }[]
                            },
 "job_accepted":
-{ Args: { "p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string
+{ Args: { "p_at": number,"p_job_proof": string,"p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string
                            },
 "job_begin":
 { Args: { "p_at": number,"p_company_id": string,"p_fingerprint": string,"p_html": string,"p_number": number,"p_proof": string,"p_subject": string,"p_text": string }; Returns: Json
                            },
 "job_claim":
-{ Args: { "p_proof": string,"p_send_id": string }; Returns: Json
+{ Args: { "p_at": number,"p_job_proof": string,"p_proof": string,"p_send_id": string }; Returns: Json
                            },
 "job_draft":
 { Args: { "p_at": number,"p_company_id": string,"p_proof": string }; Returns: Json
                            },
 "job_failed":
-{ Args: { "p_error": string,"p_proof": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
+{ Args: { "p_at": number,"p_error": string,"p_job_proof": string,"p_proof": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
                            },
 "job_note":
 { Args: { "p_at": number,"p_company_id": string,"p_detail": string,"p_outcome": string,"p_proof": string,"p_run_id": string }; Returns: undefined

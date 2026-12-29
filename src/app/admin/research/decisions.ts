@@ -61,14 +61,17 @@ export async function qualifyLead(input: unknown): Promise<DecisionProblem> {
   if (error) return FAILED;
 
   const result = data as { status: string; leadId?: string };
-  if (result.status === "duplicate") {
+  if (result.status === "duplicate" || result.status === "duplicate_name") {
     const other = await supabase
       .from("leads")
       .select("main_permit_id")
       .eq("id", result.leadId!)
       .maybeSingle();
     return {
-      error: "Not qualified: there is already a lead for this business at this location.",
+      error:
+        result.status === "duplicate"
+          ? "Not qualified: there is already a lead for this business at this location."
+          : "Not qualified: another lead here may be the same business under another name. If it isn't, mark that checked in the Work queue.",
       otherPermitId: other.data?.main_permit_id,
     };
   }
