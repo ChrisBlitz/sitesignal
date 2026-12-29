@@ -1,6 +1,7 @@
 # M13 plan: outreach status, notes and disputes
 
-Status: **awaiting approval. Nothing here is built.**
+Status: **approved on December 28, 2026 with all three recommendations, and built.** Awaiting approval to close.
+Details: "Outreach status, notes and disputes" in `handoff.md`.
 
 ## Goal
 

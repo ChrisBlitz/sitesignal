@@ -331,7 +331,8 @@ Each notes when it is built.
 - **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
   (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
 - **M12 (customer leads and lead details) is complete.** The owner approved closing it on December 28, 2026.
-- M13 (outreach status, notes, disputes) is planned in `docs/m13-plan.md` and **not started**.
+- **M13 (outreach status, notes, disputes) is built and awaiting the owner's approval to close**
+  (`docs/m13-plan.md`, December 28, 2026). M14 is not started.
 
 ## Known limitations carried forward
 
@@ -340,13 +341,17 @@ Each notes when it is built.
 - Safari, Firefox, real phones and screen readers are untested.
 - Migration filenames are numbered by hand. A new one must sort after the last one in `supabase/migrations/`.
 - The protections have the limits in "Where the database's protections stop" below.
-- Nothing delivers a lead yet, so the rules for delivered leads are proven by tests only.
+- Nothing delivers a lead yet, so the rules for delivered leads, outcomes and disputes are proven by tests only.
+- Nothing tells an admin about a new dispute, or a customer about its answer, outside the app. An admin has to open
+  Disputes.
+- A dispute can't be withdrawn or reopened, and a note can't be edited or deleted.
 - No company can be assigned a lead without a subscription record, which only payment (M17) will create. For
   development, use `pnpm subscription:set`.
 - The admin Customers list still says "No subscription" for a company given one that way. M17 adds those states.
 - The Matching screen lists every company on one page. It will need paging or search well before 1,000 companies.
+- The Disputes screen shows every open dispute and the latest 20 decided; older ones are kept but not shown.
 - Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
-- Onboarding and the admin Customers screens have no design to follow.
+- Onboarding and the admin Customers and Disputes screens have no design to follow.
 - Blocking is enforced at assignment, not yet at sending; see "Company blocking".
 
 ## Company blocking
@@ -438,8 +443,8 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
 
 - **Signed-in admins**, through the app or the API: they can change leads only through the database functions.
   The nine requirements, duplicate rule, lead locking and history apply.
-- **The server key** (`SUPABASE_SECRET_KEY`): can't write `leads`, `lead_permits`, `lead_contacts`, `early_watch`
-  or the history tables. Nor can it block or unblock a company, or write the block history. It is still powerful.
+- **The server key** (`SUPABASE_SECRET_KEY`): can't write `leads`, `lead_permits`, `lead_contacts`, `early_watch`,
+  statuses, notes, disputes or the history tables. Nor can it block or unblock a company, or write the block history. It is still powerful.
   It can create an admin and then act as that account, add permits and edit permit facts, change a permit's research
   status where no lead stands in the way, and manage companies and accounts. Treat it as full control of the
   business data.
@@ -471,8 +476,33 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
   it no longer counts toward the guarantee, gives no reason, has no Call or Email action, and keeps the copy as sent.
   Blocked companies keep this access too.
 - "Ask for" is labelled Reviewed, not Verified as in the design: no separate verification of the title is recorded.
-- Outreach status, its column and filter, notes and disputes are M13. The Overview screen is M16; for now it links to
-  the leads.
+- The Overview screen is M16; for now it links to the leads.
+
+## Outreach status, notes and disputes (M13)
+
+Approved by the owner on December 28, 2026:
+
+- A company that cancelled or stopped paying **keeps access** to leads already sent to it, and can still record
+  outcomes on them, the same as a blocked company.
+- Admins see a company's **statuses, not its notes**.
+- The customer is told **Confirmed** or **Not upheld**, with a short message the admin writes for them.
+
+As built:
+
+- Each company has its own status, notes and dispute for a lead. Companies sharing a lead never see each other's.
+- Status starts at Not contacted. Every change is kept, and Undo is one more change. A save names the status it
+  replaces, so an old page can't overwrite a newer one.
+- Notes are private to the company. No admin policy reads them. The server key and the database owner still can; see
+  "Where the database's protections stop".
+- A dispute is accepted through day 14 after delivery (New York). One per company and lead, decided once. A lead
+  already marked incorrect can't be disputed.
+- A confirmed dispute stops the lead counting **for that company only**. Marking it incorrect for everyone is a
+  separate admin action.
+
+Decided during the build, and open to change:
+
+- A confirmed dispute also removes Call and Email on that company's copy, as for an incorrect lead.
+- Admins see statuses on the Matching screen and in the Disputes queue.
 
 ## Required in M14 and M15 (reports and sending)
 
@@ -482,7 +512,9 @@ that was never covered becomes a waitlist entry, and old free text is kept witho
   that count if reports get their own table.
 - Setting `delivered_at` writes the copy as sent. Give it through a database function; no API key can write
   assignments today.
-- Count the guarantee from delivered assignments, leaving incorrect leads out.
+- Count the guarantee from delivered assignments, leaving out incorrect leads and that company's confirmed
+  disputes. `private.period_progress` does both.
+- An open dispute must hold back a refund decision where the outcome could change it. (M18)
 - **Blocked companies keep access to delivered leads** (approved December 28, 2026). They can view them, record
   outcomes (M13) and dispute within the usual 14 days (M13). They get no new assignments or reports, and still see
   the "on hold" notice. Cutting off access, if ever needed, is to be a separate action, not part of blocking.
