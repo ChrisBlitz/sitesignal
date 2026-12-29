@@ -96,19 +96,21 @@ export async function getResearch(permitId: string) {
   const { data, error } = await supabase
     .from("lead_permits")
     .select(
-      "lead:leads!lead_permits_lead_id_fkey(*, contacts:lead_contacts(*), links:lead_permits!lead_permits_lead_id_fkey(added_at, permit:permits(*, county:counties(name, is_live), authority:permit_authorities(name))))",
+      "lead:leads!lead_permits_lead_id_fkey(*, contacts:lead_contacts(*), assignments:lead_assignments(delivered_at), links:lead_permits!lead_permits_lead_id_fkey(added_at, permit:permits(*, county:counties(name, is_live), authority:permit_authorities(name))))",
     )
     .eq("permit_id", permitId)
     .maybeSingle();
   if (error) throw new Error("Could not load the research", { cause: error });
   if (!data) return null;
 
-  const { contacts, links, ...lead } = data.lead;
+  const { contacts, links, assignments, ...lead } = data.lead;
   const details = lead.details as StoredDetails;
   return {
     id: lead.id,
     version: lead.updated_at,
     mainPermitId: lead.main_permit_id,
+    /** Sent to a company, so it can be fixed or marked incorrect but not set aside. */
+    delivered: assignments.some((a) => a.delivered_at !== null),
     qualifiedAt: lead.qualified_at,
     invalidated: lead.invalidated_at
       ? { at: lead.invalidated_at, reason: lead.invalidated_reason }
@@ -171,7 +173,7 @@ export async function getSuggestions(permitId: string) {
 export const LEADS_PER_PAGE = 50;
 
 const LEAD_ROW =
-  "id, business_name, business_type, main_permit_id, updated_at, qualified_at, invalidated_at, invalidated_reason, links:lead_permits!lead_permits_lead_id_fkey(permit:permits(id, permit_number, address, city, county:counties(name, is_live)))";
+  "id, business_name, business_type, main_permit_id, updated_at, qualified_at, invalidated_at, invalidated_reason, links:lead_permits!lead_permits_lead_id_fkey(permit:permits(id, permit_number, address, city, county:counties(name, is_live))), assignments:lead_assignments(id)";
 
 /** Qualified leads that still stand, or those marked incorrect. Newest first. */
 export async function listQualified({ incorrect = false, page = 1 } = {}) {
@@ -190,9 +192,11 @@ export async function listQualified({ incorrect = false, page = 1 } = {}) {
   if (error?.code === "PGRST103") return { rows: [], total: 0 };
   if (error) throw new Error("Could not load the qualified leads", { cause: error });
   return {
-    rows: data.flatMap(({ links, ...lead }) => {
+    rows: data.flatMap(({ links, assignments, ...lead }) => {
       const main = links.find((link) => link.permit.id === lead.main_permit_id)?.permit;
-      return main ? [{ ...lead, main, permitCount: links.length }] : [];
+      return main
+        ? [{ ...lead, main, permitCount: links.length, spotsUsed: assignments.length }]
+        : [];
     }),
     total: count ?? 0,
   };

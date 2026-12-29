@@ -3,11 +3,13 @@ import Link from "next/link";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page";
 import { Pager } from "@/components/pager";
+import { SlotMeter } from "@/components/slot-meter";
 import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { dayOf, formatDay } from "@/lib/dates";
 import { BUSINESS_TYPES, type BusinessType } from "@/lib/domain";
 import { LEADS_PER_PAGE, listQualified } from "@/lib/leads/queries";
+import { MAX_COMPANIES_PER_LEAD } from "@/lib/matching/eligibility";
 import { requireAdmin } from "@/lib/permissions";
 import { parsePermitFilters } from "@/lib/validation/permit";
 import { IncorrectButton } from "../research/decision-buttons";
@@ -75,11 +77,22 @@ export default async function QualifiedLeadsPage({ searchParams }: PageProps<"/a
           rows={rows}
           rowKey={(lead) => lead.id}
           columns={[
-            business,
+            {
+              ...business,
+              cell: (lead: Lead) => (
+                <>
+                  {business.cell(lead)}
+                  <span className="hidden text-xs font-normal text-muted-foreground compact:block phone:hidden">
+                    {BUSINESS_TYPES[lead.business_type as BusinessType]}
+                  </span>
+                </>
+              ),
+            },
             address,
             {
               key: "type",
               header: "Business type",
+              className: "compact:hidden phone:block",
               cell: (lead) => BUSINESS_TYPES[lead.business_type as BusinessType],
             },
             {
@@ -95,8 +108,28 @@ export default async function QualifiedLeadsPage({ searchParams }: PageProps<"/a
             {
               key: "qualified",
               header: "Qualified",
+              className: "compact:hidden phone:block",
               cell: (lead) => (
                 <span className="whitespace-nowrap">{day(lead.qualified_at!)}</span>
+              ),
+            },
+            {
+              key: "spots",
+              header: "Spots",
+              cell: (lead) => (
+                <Link
+                  href={`/admin/matching?lead=${lead.id}`}
+                  aria-label={`${lead.spotsUsed} of ${MAX_COMPANIES_PER_LEAD} spots used. Match ${lead.business_name}`}
+                  className="inline-flex items-center gap-2 whitespace-nowrap underline-offset-2 hover:underline phone:min-h-11"
+                >
+                  {/* The count alone fits a tablet. */}
+                  <span aria-hidden="true" className="compact:hidden phone:inline">
+                    <SlotMeter filled={lead.spotsUsed} total={MAX_COMPANIES_PER_LEAD} label="" />
+                  </span>
+                  <span>
+                    {lead.spotsUsed} of {MAX_COMPANIES_PER_LEAD}
+                  </span>
+                </Link>
               ),
             },
             {

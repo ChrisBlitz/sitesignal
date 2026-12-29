@@ -6,6 +6,8 @@ export interface Column<Row> {
   header: string;
   cell: (row: Row) => ReactNode;
   align?: "right";
+  /** Extra classes for the heading and cells, such as hiding a column on tablets. */
+  className?: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function DataTable<Row>({
                 className={cn(
                   "h-8 px-3 text-xs font-normal text-muted-on-tint",
                   column.align === "right" && "text-right",
+                  column.className,
                 )}
               >
                 {column.header}
@@ -61,6 +64,7 @@ export function DataTable<Row>({
                     index === 0
                       ? "font-medium phone:basis-full phone:text-section"
                       : "phone:text-muted-foreground",
+                    column.className,
                   )}
                 >
                   {column.cell(row)}

@@ -28,6 +28,10 @@ const LOCKED = {
   error: "Nothing was changed. Reload the page to see the status this permit has now.",
 };
 
+const SENT = {
+  error: "Nothing was changed. This lead has been sent to a company. Reload the page.",
+};
+
 function fieldProblems(error: z.ZodError): DecisionProblem {
   return {
     error: "Check the fields marked below.",
@@ -101,6 +105,7 @@ export async function setAside(
   });
   if (error) return FAILED;
   if (data === "stale") return STALE;
+  if (data === "delivered") return SENT;
   if (data !== "saved") return LOCKED;
   done(target.data.permitId, kind.data);
 }
@@ -126,6 +131,7 @@ export async function reopenResearch(where: unknown, values: unknown): Promise<D
   }
   if (error) return FAILED;
   if (data === "stale") return STALE;
+  if (data === "delivered") return SENT;
   if (data !== "saved") return LOCKED;
   done(target.data.permitId, "reopened");
 }

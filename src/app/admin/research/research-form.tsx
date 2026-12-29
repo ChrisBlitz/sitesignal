@@ -35,7 +35,7 @@ import {
 import { qualificationChecklist } from "@/lib/validation/qualification";
 import { saveResearch, type SaveProblem } from "./actions";
 import { Checklist } from "./checklist";
-import { EarlyWatchButton, NotRelevantButton } from "./decision-buttons";
+import { EarlyWatchButton, IncorrectButton, NotRelevantButton } from "./decision-buttons";
 import { qualifyLead, type DecisionProblem } from "./decisions";
 import { PermitGrouping, type Grouping } from "./grouping";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
@@ -71,6 +71,7 @@ export function ResearchForm({
   version,
   saved,
   checked,
+  delivered,
   notice,
   group,
   facts,
@@ -86,6 +87,8 @@ export function ResearchForm({
   /** What the database holds. */
   saved: LeadDraft;
   checked: Checked | null;
+  /** Already sent to a company, so it can't be set aside. */
+  delivered: boolean;
   /** What the last action did, shown until something is edited. */
   notice: string | null;
   group: Grouping;
@@ -504,33 +507,53 @@ export function ResearchForm({
             {saving ? "Saving…" : "Save draft"}
           </Button>
           {dirty ? <p className="text-xs text-warning-text">Unsaved changes</p> : null}
-          <EarlyWatchButton
-            where={{ permitId, seen: version ?? permitVersion }}
-            today={today}
-            trigger={
-              <Button type="button" variant="outline" disabled={!ready || saving || dirty}>
-                Move to Early Watch
-              </Button>
-            }
-          />
-          <NotRelevantButton
-            where={{ permitId, seen: version ?? permitVersion }}
-            trigger={
-              <Button
-                type="button"
-                variant="link"
-                className="text-destructive"
-                disabled={!ready || saving || dirty}
-              >
-                Mark not relevant
-              </Button>
-            }
-          />
-          {dirty ? (
-            <p className="text-xs text-muted-foreground">
-              Save or undo your changes before setting it aside.
-            </p>
-          ) : null}
+          {delivered && leadId && version ? (
+            <>
+              <IncorrectButton
+                where={{ permitId, leadId, seen: version }}
+                business={saved.businessName}
+                trigger={
+                  <Button type="button" variant="outline" disabled={!ready || saving || dirty}>
+                    Mark incorrect
+                  </Button>
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                This lead was sent to a company, so it can&apos;t be set aside. Fix it and qualify it
+                again, or mark it incorrect.
+              </p>
+            </>
+          ) : (
+            <>
+            <EarlyWatchButton
+              where={{ permitId, seen: version ?? permitVersion }}
+              today={today}
+              trigger={
+                <Button type="button" variant="outline" disabled={!ready || saving || dirty}>
+                  Move to Early Watch
+                </Button>
+              }
+            />
+            <NotRelevantButton
+              where={{ permitId, seen: version ?? permitVersion }}
+              trigger={
+                <Button
+                  type="button"
+                  variant="link"
+                  className="text-destructive"
+                  disabled={!ready || saving || dirty}
+                >
+                  Mark not relevant
+                </Button>
+              }
+            />
+            {dirty ? (
+              <p className="text-xs text-muted-foreground">
+                Save or undo your changes before setting it aside.
+              </p>
+            ) : null}
+            </>
+          )}
         </div>
       </aside>
     </form>

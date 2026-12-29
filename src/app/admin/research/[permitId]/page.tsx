@@ -212,6 +212,7 @@ export default async function ResearchPermitPage({
               version={research?.version ?? null}
               saved={research?.draft ?? BLANK_DRAFT}
               checked={research?.checked ?? null}
+              delivered={research?.delivered ?? false}
               notice={notice}
               group={{
                 permitId: permit.id,

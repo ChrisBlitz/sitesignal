@@ -155,7 +155,12 @@ export function Decided({
         ) : (
           <p className="wrap-anywhere">{reason}</p>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
+        {incorrect && research?.delivered ? (
+          <p className="mt-1 text-muted-foreground">
+            It was sent to a company, so it stays marked incorrect.
+          </p>
+        ) : null}
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
           {status === "qualified" && research && !incorrect ? (
             <IncorrectButton
               where={{ permitId, leadId: research.id, seen: research.version }}
@@ -178,15 +183,18 @@ export function Decided({
               trigger={<Button variant="outline">Move to Early Watch</Button>}
             />
           ) : null}
-          <ReopenButton
-            where={where}
-            qualified={status === "qualified"}
-            trigger={
-              <Button variant="outline">
-                {status === "qualified" ? "Reopen lead" : "Return to research"}
-              </Button>
-            }
-          />
+          {incorrect && research?.delivered ? null : (
+            <ReopenButton
+              where={where}
+              qualified={status === "qualified"}
+              sent={research?.delivered}
+              trigger={
+                <Button variant="outline">
+                  {status === "qualified" ? "Reopen lead" : "Return to research"}
+                </Button>
+              }
+            />
+          )}
           {status === "early_watch" ? (
             <NotRelevantButton
               where={where}

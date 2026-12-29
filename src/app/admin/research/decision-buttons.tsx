@@ -74,18 +74,23 @@ export function ReopenButton({
   where,
   trigger,
   qualified,
+  sent,
 }: {
   where: Where;
   trigger: ReactNode;
   qualified: boolean;
+  /** Already sent to a company. */
+  sent?: boolean;
 }) {
   return (
     <DecisionDialog
       trigger={trigger}
       title={qualified ? "Reopen this lead" : "Return to research"}
       description={
-        qualified
-          ? "It goes back to In research and stops counting until it is qualified again."
+        sent
+          ? "It goes back to In research. Companies that received it keep their copy as sent, and no new company can get it until it is qualified again."
+          : qualified
+            ? "It goes back to In research and stops counting until it is qualified again."
           : "It goes back to the research queue."
       }
       confirmLabel={qualified ? "Reopen lead" : "Return to research"}
