@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ProjectType } from "@/lib/domain";
+import { namesInDescription } from "@/lib/identity/suggest";
 import type { Database } from "@/types/database";
 import { classifyPermit, PERMIT_CLASSES, type PermitClass } from "./classify";
 
@@ -70,11 +71,38 @@ export async function loadOpportunities(supabase: SupabaseClient<Database>, stat
     ...permit,
     identity: identityOf(identities.map((i) => i.status)),
     businessName: link?.lead?.business_name ?? "",
+    /** A name the permit's own words suggest. Never an identification. */
+    named: namesInDescription(description)[0] ?? "",
     opportunity: opportunityFor({ ...permit, description }, records),
   }));
 }
 
 export type OpportunityRow = Awaited<ReturnType<typeof loadOpportunities>>[number];
+
+/**
+ * What to do next, and how soon. This orders work only: it says nothing about
+ * whether a lead qualifies or anyone could receive it.
+ */
+export const PRIORITY_POINTS = { confirmed: 30, named: 20 } as const;
+
+type Researched = Pick<OpportunityRow, "businessName" | "identity" | "research_status" | "named" | "opportunity">;
+
+export function researchPriority(row: Researched): number {
+  const known =
+    row.identity === "confirmed" ? PRIORITY_POINTS.confirmed : row.named ? PRIORITY_POINTS.named : 0;
+  return (row.opportunity.score ?? -1) + known;
+}
+
+export function nextStep(row: Researched): string {
+  if (row.research_status === "early_watch") return "Recheck when its date comes";
+  if (row.identity === "confirmed") {
+    return row.research_status === "in_research" ? "Verify the contact, then finish the lead" : "Find a contact";
+  }
+  if (row.identity) return "Confirm the business";
+  // A lead already names it, though no identity research backs the name.
+  if (row.businessName) return "Check the business, then verify a contact";
+  return row.named ? `Check the name in the permit: ${row.named}` : "Find who occupies the address";
+}
 
 export const SHOW_OPTIONS = {
   ...PERMIT_CLASSES,
@@ -112,7 +140,7 @@ export function selectQueue(rows: OpportunityRow[], { show, sort }: Omit<QueueFi
   return kept.toSorted(
     sort === "date"
       ? newest
-      : (a, b) => (b.opportunity.score ?? -1) - (a.opportunity.score ?? -1) || newest(a, b),
+      : (a, b) => researchPriority(b) - researchPriority(a) || newest(a, b),
   );
 }
 

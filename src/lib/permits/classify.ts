@@ -37,10 +37,12 @@ export const POINTS = {
 } as const;
 const SIZE_RANGE = { min: 500, max: 20_000 };
 
-const MEDICAL = /\b(medical|dental|dentist\w*|orthodont\w*|clinic|physician\w*|pediatric\w*|therap\w*|chiropract\w*|optometr\w*|urgent care|dermatolog\w*)\b/g;
-const OFFICE = /\b(office (use|space|suite)|office use only|another office|offices? for|sales office|law (office|firm)|accounting (office|firm)|real estate office|insurance (office|agency)|business center|coworking|professional offices?)\b/g;
+const MEDICAL = /\b(medical|dental|dentist\w*|orthodont\w*|clinic|physician\w*|pediatric\w*|therap\w*|chiropract\w*|optometr\w*|urgent care|dermatolog\w*|mental health|behavioral health|counsell?ing|psychiatr\w*|psycholog\w*|orthop(a)?edic\w*|endodont\w*|periodont\w*|oral surg\w*|emergency room)\b/g;
+const OFFICE = /\b(office (use|space|suite)|office use only|another office|offices? for|sales office|law (office|firm)|accounting (office|firm)|real estate office|insurance (office|agency)|business center|coworking|professional offices?|office (tenant|renovation)|new offices?(?! building))\b/g;
 const OTHER_BUSINESS = /\b(restaurant|dining|deli|fast food|bakery|food service|grocery|brewery|kitchen|retail|store|shop|salon|barber|nail|spa|yoga|fitness|gym|child ?care|day ?care|child day|preschool|montessori|school|church|car wash|gas station|convenience|dealership|warehouse|packaging|group home|wellness studio|veterinar\w*|animal hospital)\b/g;
-const NOT_COMMERCIAL = /\b(data cent(er|re)|single[- ]family|multi[- ]family|dwellings?|townho(me|use)s?|home being constructed|garage of (a |the )?home|amusement|inflatable|tents?|temporary (structure|trailer|building|office))\b/g;
+const NOT_COMMERCIAL = /\b(data cent(er|re)|data halls?|single[- ]family|multi[- ]family|dwellings?|townho(me|use)s?|home being constructed|garage of (a |the )?home|amusement|inflatable|tents?|temporary (structure|trailer|building|office))\b/g;
+/** A builder's sales desk in a house or its garage, or one being turned back into a garage. */
+const HOME_SALES_OFFICE = /\b(sales office\b[^.]*\bgarage|garage\b[^.]*\bsales office|model (home|lot)s?\b[^.]*\b(garage|office)|(garage|office)\b[^.]*\bmodel (home|lot)s?)\b/g;
 const NOT_COMMERCIAL_STRUCTURE = /^(multi-family|single-family|other - residential|data center|temporary)/i;
 const NO_TENANT_SPACE = /\b(re-?roof\w*|roof replacement|wastewater|silo|canopy|drain lines|snow melt|helical piers|retaining wall|antennas?|cell tower|solar (panels?|array)|generator|water heater|electrical (equipment|conduit|room|only)|plumbing only|repair of egress)\b/g;
 const NO_TENANT_YET = /\b(shell (only|condition|building)|(warm|cold|grey|gray) shell|core and shell|(white|vanilla) box|future (two )?tenants?|demising wall)\b/g;
@@ -83,13 +85,18 @@ export function classifyPermit(input: ClassifyInput): Classification {
   const office = found(text, OFFICE);
   const served = [...medical, ...office];
   const other = found(text, OTHER_BUSINESS);
-  const residential = found(text, NOT_COMMERCIAL);
+  const homeOffice = found(text, HOME_SALES_OFFICE);
+  const residential = [...found(text, NOT_COMMERCIAL), ...homeOffice];
   const structure = NOT_COMMERCIAL_STRUCTURE.test(input.structureType ?? "") ? input.structureType! : "";
   const newOccupant = found(text, NEW_OCCUPANT).length > 0;
   // A tenant fit-up is work on a tenant's space, whatever else it mentions.
   const noSpace =
     input.projectType === "tenant_improvement" || newOccupant ? [] : found(text, NO_TENANT_SPACE);
-  const noTenant = found(text, NO_TENANT_YET);
+  // A tenant's own fit-up inside a shell building is not an empty shell.
+  const noTenant = found(text, NO_TENANT_YET).filter(
+    (words) =>
+      !(words === "shell building" && input.projectType === "tenant_improvement" && !/\bfuture\b/.test(text)),
+  );
 
   const against = [
     ...(structure ? [`The county lists the structure as ${structure}.`] : []),
@@ -162,7 +169,7 @@ export function classifyPermit(input: ClassifyInput): Classification {
     result("excluded", confidence, fact, "Unlikely to be an opportunity for this service.", exclusion);
   const use = medical.length ? "a medical or dental use" : "an office use";
 
-  if (structure || (residential.length && !served.length)) {
+  if (structure || homeOffice.length || (residential.length && !served.length)) {
     return excluded(
       "not_commercial",
       "high",

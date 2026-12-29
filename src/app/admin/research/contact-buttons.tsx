@@ -96,8 +96,8 @@ export function ContactButtons({
         title={`Erase ${contact.value}?`}
         description={
           contact.kind === "person"
-            ? "Removes their name, title, direct phone and email, and the sources. It can't be undone. Details already saved on a lead are not changed."
-            : "Removes this detail and its sources. It can't be undone. Details already saved on a lead are not changed."
+            ? "Removes their name, title, direct phone and email, and the sources. It can't be undone. They are also removed from leads not yet sent; a lead left with no verified contact returns to research. Sent reports and lead history keep them."
+            : "Removes this detail and its sources. It can't be undone. It is also removed from leads not yet sent; a lead left with no verified contact returns to research. Sent reports and lead history keep it, and it won't be sent again."
         }
         confirmLabel="Erase"
         action={() => eraseContact(contact.id, contact.version)}

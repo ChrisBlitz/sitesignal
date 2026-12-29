@@ -29,6 +29,10 @@ let next = 0;
 const number = () => `${RUN}-${next++}`;
 type Row = ReturnType<typeof countyRow>;
 
+/** The reply is one JSON value, one entry a row. */
+type Reply = { row_number: number; outcome: string; differences: Record<string, unknown> | null };
+const replyRows = (data: unknown) => data as Reply[];
+
 /** As the server action does it: read the file, then hand every row to the database. */
 async function upload(file: Buffer, commit = true, name = `${number()}.xlsx`, client = admin.client) {
   const read = await readCountyReport(file, { id: authority.id, countyId: authority.county_id }, SOURCE);
@@ -48,7 +52,7 @@ async function upload(file: Buffer, commit = true, name = `${number()}.xlsx`, cl
     p_source_url: SOURCE,
   });
   if (error) throw error;
-  return data.sort((a, b) => a.row_number - b.row_number);
+  return replyRows(data).sort((a, b) => a.row_number - b.row_number);
 }
 const outcomes = async (...args: Parameters<typeof upload>) => (await upload(...args)).map((r) => r.outcome);
 const report = (...rows: Row[]) => countyReport(...rows);
@@ -219,7 +223,7 @@ describe("importing a county report", () => {
       p_source_url: SOURCE,
     });
     expect(error).toBeNull();
-    expect(data!.sort((a, b) => a.row_number - b.row_number).map((r) => r.outcome)).toEqual([
+    expect(replyRows(data).sort((a, b) => a.row_number - b.row_number).map((r) => r.outcome)).toEqual([
       "imported",
       "failed",
       "invalid",
@@ -270,5 +274,27 @@ describe("county records and review", () => {
     const [record] = await records((await onlyPermit(id)).id);
     expect((await customer.client.from("county_permit_records").select("id")).data).toEqual([]);
     expect((await customer.client.rpc("review_county_change", { p_id: record.id })).error?.code).toBe("42501");
+  });
+});
+
+describe("a month longer than the API's row limit", () => {
+  it("still says what happened to every row", async () => {
+    const rows = Array.from({ length: 1100 }, (_, i) => ({
+      row: i + 2,
+      permit_number: `${RUN}-LONG-${i}`,
+      kind: "left_out",
+      record: {},
+      compare: {},
+    }));
+    const { data, error } = await admin.client.rpc("import_county_permits", {
+      p_rows: rows,
+      p_commit: false,
+      p_file_name: `${RUN}-long.xlsx`,
+      p_file_sha256: createHash("sha256").update(`${RUN}-long`).digest("hex"),
+      p_authority_id: authority.id,
+      p_source_url: SOURCE,
+    });
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1100);
   });
 });

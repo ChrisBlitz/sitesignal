@@ -362,7 +362,18 @@ Each notes when it is built.
   has not run against Vercel or Resend. It is commit `4ba594c`. See "Automatic report delivery (M24)".
 - **M25 (real-data validation and pilot readiness) is not complete** (December 29, 2026). The local work is done and
   the verdict is **not ready for a pilot**: no real lead is qualified, supply does not support the guarantee, and
-  nothing has run on a hosted service. See `docs/m25-pilot-readiness.md`. M26 has not been started.
+  nothing has run on a hosted service. See `docs/m25-pilot-readiness.md`.
+- **M26 (lead supply validation) is built** (December 29, 2026) and waits for the owner's review. Verdict: **supply
+  insufficient for the current business model**. Eleven months of county data were measured, no lead is qualified,
+  and named medical and office permits average 4.7 new locations a month. The guarantee, price and billing are
+  unchanged; the owner has to decide about the guarantee. See `docs/m26-lead-supply-analysis.md`. M27 has not been
+  started.
+
+**M26 changes.** Three classifier corrections; research queue ordered by what is known, with a next step; county
+imports over 1,000 rows now report every row; erasing a contact removes it from unsent leads and stops it being sent;
+do-not-contact survives erasure; a shared phone or email at one location is flagged as a possible duplicate; optional
+`HEARTBEAT_URL`; `scripts/supply-report.mjs`. Migration `20261229230000_supply_and_erasure.sql`, applied locally
+only. Apply it with the other two before any deployment.
 
 ## Known limitations carried forward
 
@@ -1057,7 +1068,8 @@ lists the functions visitors may run.
 
 **Turning it on (not done).**
 
-1. Apply migrations `20261229210000_report_automation.sql` and `20261229220000_pilot_hardening.sql`.
+1. Apply migrations `20261229210000_report_automation.sql`, `20261229220000_pilot_hardening.sql` and
+   `20261229230000_supply_and_erasure.sql`.
 2. Set `CRON_SECRET` (16 characters or more), `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM` and
    `REPORT_SENDING_SECRET` in the host, and run `pnpm email:secrets` against that database.
 3. Deploy, and check that a run appears under Reports ("Last run") while delivery is still off.
@@ -1070,7 +1082,8 @@ lists the functions visitors may run.
   missed or repeated and are not retried. Two daily entries for one path should be allowed but is not stated.
   Vercel's terms limit Hobby to personal or non-commercial use, so a paid product needs Pro.
 - A run starts no new customer after 40 seconds; the rest wait for the next run, longest unattended first.
-- Nothing outside the app notices that runs have stopped altogether. The Overview shows it after 26 hours.
+- Without a watching service, nothing outside the app notices that runs have stopped. `HEARTBEAT_URL` (M26) pings
+  one if you set it; the Overview shows it after 26 hours either way.
 - Nothing records whether a customer has read a report.
 - Signing in after following the email link lands on the usual home page, not the report.
 

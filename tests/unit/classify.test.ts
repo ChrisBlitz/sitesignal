@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { classifyPermit, type ClassifyInput } from "@/lib/permits/classify";
 import {
+  nextStep,
   opportunityFor,
+  researchPriority,
   parseQueueFilters,
   selectQueue,
   summarise,
@@ -93,12 +95,13 @@ describe("classifying a permit", () => {
   });
 
   it("marks signals that disagree, and scores them lower", () => {
-    const garage = classify("Sales office in garage of home being constructed", {
+    // A builder's home sales office used to be the example here; M26 excludes it outright.
+    const garage = classify("Professional office in a single family building", {
       projectType: "change_of_use",
     });
     expect(garage).toMatchObject({ class: "possible", confidence: "low", score: 40 });
     expect(garage.signals.at(-1)).toEqual({ label: "Signals disagree", points: -20 });
-    expect(garage.against.join()).toContain("garage of home");
+    expect(garage.against.join()).toContain("single family");
     expect(fitUp("Dental office beside a restaurant")).toMatchObject({ class: "possible", score: 60 });
   });
 
@@ -164,6 +167,7 @@ describe("the research queue and summary", () => {
     research_status: status,
     businessName: "",
     identity: null,
+    named: "",
     opportunity: opportunityFor(
       { project_type: "tenant_improvement", address: "1 Invented Way", description },
       [],
@@ -206,5 +210,64 @@ describe("the research queue and summary", () => {
       ["2026-11", 2],
     ]);
     expect(summary.exclusions).toEqual([{ reason: "not_served", count: 2 }]);
+  });
+});
+
+describe("rules corrected from real county wording (M26)", () => {
+  it.each([
+    "New Tenant fit-up for Serenity Mental Health Center",
+    "Counseling practice moving in",
+    "Office tenant fit out",
+    "Office renovation on the 3rd floor",
+    "Add new office",
+  ])("counts a served use: %s", (description) => {
+    expect(classify(description).class).toBe("relevant");
+  });
+
+  it.each([
+    "Temporary Sales Office in Garage of Model Home",
+    "Convert sales office back to garage",
+    "Convert 3 car garage of an SFD into temporary sales office",
+    "Welcome center / sales office in garage of home being constructed",
+  ])("leaves out a builder's home sales office: %s", (description) => {
+    expect(classify(description)).toMatchObject({ class: "excluded", exclusion: "not_commercial" });
+  });
+
+  it("does not take a new office building for a tenant's office", () => {
+    expect(classify("New office building shell only").class).toBe("excluded");
+  });
+
+  it("keeps a tenant's fit-up inside a shell building, but not an empty shell", () => {
+    expect(fitUp("First tenant fit out within a shell building").class).toBe("possible");
+    expect(fitUp("Fit-up of shell building for future tenant")).toMatchObject({ exclusion: "no_tenant_yet" });
+    expect(classify("Shell building permit")).toMatchObject({ exclusion: "no_tenant_yet" });
+    expect(fitUp("Warm shell only")).toMatchObject({ exclusion: "no_tenant_yet" });
+  });
+});
+
+describe("what to research next", () => {
+  const base = {
+    businessName: "",
+    identity: null,
+    research_status: "new",
+    named: "",
+    opportunity: opportunityFor({ project_type: "tenant_improvement", address: "1 Invented Way", description: "tenant fit up" }, []),
+  };
+
+  it("puts a confirmed or named business ahead, without changing the score", () => {
+    expect(researchPriority(base)).toBe(30);
+    expect(researchPriority({ ...base, named: "Invented Dental" })).toBe(50);
+    expect(researchPriority({ ...base, named: "Invented Dental", identity: "confirmed" })).toBe(60);
+    expect(base.opportunity.score).toBe(30);
+  });
+
+  it("says the next step", () => {
+    expect(nextStep(base)).toBe("Find who occupies the address");
+    expect(nextStep({ ...base, businessName: "Invented Dental" })).toBe("Check the business, then verify a contact");
+    expect(nextStep({ ...base, named: "Invented Dental" })).toBe("Check the name in the permit: Invented Dental");
+    expect(nextStep({ ...base, identity: "proposed" })).toBe("Confirm the business");
+    expect(nextStep({ ...base, identity: "confirmed" })).toBe("Find a contact");
+    expect(nextStep({ ...base, identity: "confirmed", research_status: "in_research" })).toContain("Verify");
+    expect(nextStep({ ...base, research_status: "early_watch" })).toContain("Recheck");
   });
 });

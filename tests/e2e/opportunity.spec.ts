@@ -38,6 +38,7 @@ test("the queue ranks permits, hides excluded ones and explains each", async ({ 
   await page.goto("/admin/research");
   const item = (key: string) => page.locator(`a[href="/admin/research/${ids[key]}"]`);
   await expect(item("dental")).toContainText("Relevant, score 90");
+  await expect(item("dental")).toContainText("Next: ");
   await expect(item("roof")).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("excluded not shown");
 

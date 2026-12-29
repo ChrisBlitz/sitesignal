@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "assignment_events": {
                   Row: {
@@ -1049,9 +1067,7 @@ isOneToOne: true
             }[]
                            },
 "import_county_permits":
-{ Args: { "p_authority_id": string,"p_commit": boolean,"p_file_name": string,"p_file_sha256": string,"p_rows": Json,"p_source_url": string }; Returns: {
-              "differences": Json,"outcome": string,"row_number": number
-            }[]
+{ Args: { "p_authority_id": string,"p_commit": boolean,"p_file_name": string,"p_file_sha256": string,"p_rows": Json,"p_source_url": string }; Returns: Json
                            },
 "import_permits":
 { Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
@@ -1359,7 +1375,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             
           }

@@ -144,6 +144,8 @@ export type CountyImportReport =
       extraColumns: string[];
     };
 
+type CountyResultRow = { row_number: number; outcome: string; differences: unknown };
+
 const AUTHORITY = "Loudoun County Department of Building and Development";
 
 const WHY: Partial<Record<CountyOutcome, string>> = {
@@ -196,12 +198,13 @@ async function runCounty(form: unknown, commit: boolean): Promise<CountyImportRe
     );
   }
   if (commit) revalidatePath("/admin", "layout");
-  return countyReport(read.rows, data, read.extraColumns);
+  // One value rather than a set of rows, so a long month isn't cut off at the API's row limit.
+  return countyReport(read.rows, data as unknown as CountyResultRow[], read.extraColumns);
 }
 
 function countyReport(
   rows: CountyRow[],
-  results: { row_number: number; outcome: string; differences: unknown }[],
+  results: CountyResultRow[],
   extraColumns: string[],
 ): CountyImportReport {
   const found = new Map(results.map((result) => [result.row_number, result]));

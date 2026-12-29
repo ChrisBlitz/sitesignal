@@ -241,6 +241,12 @@ describe("evaluating", () => {
   });
 });
 
+/** The same draft with a phone of its own. */
+function withPhone(draft: ReturnType<typeof completeDraft>, value: string) {
+  draft.contacts.phone.value = value;
+  return draft;
+}
+
 describe("concerns", () => {
   it("holds approval when identity research rejected the business, until checked", async () => {
     const l = await draft();
@@ -281,7 +287,7 @@ describe("concerns", () => {
     const second = await admin.client.rpc("save_research", {
       p_permit_id: (await permit()).id,
       p_version: null as never,
-      p_values: completeDraft(`${RUN} Northgate Trading`),
+      p_values: withPhone(completeDraft(`${RUN} Northgate Trading`), "703-555-0187"),
     });
     const other = (second.data as { leadId: string }).leadId;
     const sameAddress = ownerUpdate("permits", { address: `${RUN}-N Street` }, {
@@ -381,7 +387,8 @@ describe("concerns", () => {
       p_version: (await contact()).updated_at,
     });
     expect(erased.data).toBe("saved");
-    expect(await kinds(l.id)).toEqual(["contact_erased"]);
+    // The refusal outlives the erasure, so it is still said (M26).
+    expect((await kinds(l.id)).toSorted()).toEqual(["contact_erased", "contact_flagged"]);
     const kept = await service.from("lead_concern_events").select("*").eq("lead_id", l.id);
     expect(JSON.stringify(kept.data)).not.toContain(number);
     // Nothing already sent is touched, and the lead stays qualified.

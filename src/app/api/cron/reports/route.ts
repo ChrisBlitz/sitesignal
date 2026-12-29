@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { emailSettings } from "@/lib/resend/rules";
+import { pingHeartbeat } from "@/lib/reports/heartbeat";
 import { runReportJob } from "@/lib/reports/job";
 import { supabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
     });
     const counts: Record<string, number> = {};
     for (const { outcome } of run.outcomes) counts[outcome] = (counts[outcome] ?? 0) + 1;
+    await pingHeartbeat(process.env.HEARTBEAT_URL);
     return Response.json({
       result: run.result,
       enabled: run.enabled,

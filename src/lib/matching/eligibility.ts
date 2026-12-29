@@ -12,6 +12,7 @@ const TEXT = {
   lead_not_qualified: "Lead isn't qualified",
   county_not_live: "County isn't live yet",
   duplicate_lead: "Duplicates another lead",
+  contact_removed: "A contact on this lead was erased",
   already_assigned: "Already assigned",
   lead_full: "All three spots are taken",
   company_blocked: "Company is blocked",

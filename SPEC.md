@@ -194,7 +194,10 @@ Initial methods:
 
 Permits are classified and scored by fixed rules to order research (added December 29, 2026; M20, complete). The
 rules are provisional and not yet validated against independently reviewed outcomes. It is not
-qualification: nothing is stored, and no score counts toward the guarantee. See `handoff.md`.
+qualification: nothing is stored, and no score counts toward the guarantee. See `handoff.md`. M26 corrected three
+rules and added a research order and next step, which are not qualification either. Supply measured over January to
+November 2026 does not support the six-lead guarantee (`docs/m26-lead-supply-analysis.md`); the guarantee is
+unchanged until the owner decides.
 
 Administrators can record which business occupies a permit's address, with evidence (added December 29, 2026; M21).
 An occupant cannot be confirmed without a source other than the permit naming the business at that address. One
@@ -416,6 +419,15 @@ without an administrator reviewing it first.
 A lead cannot be qualified while another lead at the same location is recorded for the same business under another
 of its names, until an administrator marks that concern checked. This applies on the research screen as well as the
 work queue.
+
+### Erased contacts and shared details (M26)
+
+- Erasing a contact also removes it from leads nothing has been sent from. A qualified lead left with no verified
+  contact returns to research.
+- A lead that was already sent keeps its record. It is not assigned or sent again while it holds the erased contact.
+- A do-not-contact request is kept after erasure. It warns, and does not by itself block delivery.
+- A lead that shares a phone or email with another lead at its location, under another name, needs an administrator's
+  check before it can be qualified.
 
 Use Resend for delivery.
 

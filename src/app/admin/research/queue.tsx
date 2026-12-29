@@ -4,6 +4,7 @@ import { StatusMark } from "@/components/status-mark";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import type { listQueue } from "@/lib/leads/queries";
 import { EXCLUSIONS, PERMIT_CLASSES } from "@/lib/permits/classify";
+import { nextStep } from "@/lib/permits/opportunity";
 import { IDENTITY_STATUSES, RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
 
 type QueueRow = Awaited<ReturnType<typeof listQueue>>["rows"][number];
@@ -36,6 +37,9 @@ export function ResearchQueue({ rows, current }: { rows: QueueRow[]; current?: s
                 ? `Excluded: ${EXCLUSIONS[permit.opportunity.exclusion]}`
                 : `${PERMIT_CLASSES[permit.opportunity.class]}, score ${permit.opportunity.score}`}
             </span>
+            {permit.opportunity.exclusion ? null : (
+              <span className="text-xs wrap-break-word">Next: {nextStep(permit)}</span>
+            )}
             {permit.identity ? (
               <span className="text-xs">
                 Business: {IDENTITY_STATUSES[permit.identity].label.toLowerCase()}

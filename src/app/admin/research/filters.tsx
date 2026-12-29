@@ -28,7 +28,7 @@ export function QueueFiltersForm({ filters }: { filters: QueueFilters }) {
         ))}
       </NativeSelect>
       <NativeSelect name="sort" aria-label="Sort by" defaultValue={filters.sort} onChange={submit} className="phone:w-full">
-        <NativeSelectOption value="score">Highest score first</NativeSelectOption>
+        <NativeSelectOption value="score">Most promising first</NativeSelectOption>
         <NativeSelectOption value="date">Newest issue date first</NativeSelectOption>
       </NativeSelect>
     </Form>

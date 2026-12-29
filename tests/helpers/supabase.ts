@@ -144,11 +144,18 @@ export const completeDraft = (businessName: string) => ({
   details: {},
 });
 
+/** A phone that follows from the name: two businesses sharing one would read as a duplicate. */
+function ownPhone(draft: ReturnType<typeof completeDraft>) {
+  const hash = [...draft.businessName].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9000, 7);
+  draft.contacts.phone.value = `703-556-${1000 + hash}`;
+  return draft;
+}
+
 /** Researches and qualifies a permit the way an admin does, and returns the lead's id. */
 export async function qualifyPermit(
   admin: ReturnType<typeof anonClient>,
   permitId: string,
-  businessName = `Qualified ${permitId}`,
+  businessName?: string,
 ) {
   const service = serviceClient();
   const find = async () => {
@@ -164,7 +171,11 @@ export async function qualifyPermit(
   const saved = await admin.rpc("save_research", {
     p_permit_id: permitId,
     p_version: (before?.updated_at ?? null) as never,
-    p_values: completeDraft(before?.business_name || businessName),
+    // Unnamed fixtures are different businesses, so each gets its own phone: sharing one
+    // at the same location reads as a duplicate.
+    p_values: businessName
+      ? completeDraft(before?.business_name || businessName)
+      : ownPhone(completeDraft(before?.business_name || `Qualified ${permitId}`)),
   });
   if (saved.error) throw saved.error;
   const lead = (await find())!;
