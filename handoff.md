@@ -331,8 +331,9 @@ Each notes when it is built.
 - **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
   (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
 - **M12 (customer leads and lead details) is complete.** The owner approved closing it on December 28, 2026.
-- **M13 (outreach status, notes, disputes) is built and awaiting the owner's approval to close**
-  (`docs/m13-plan.md`, December 28, 2026). M14 is not started.
+- **M13 (outreach status, notes, disputes) is complete.** The owner approved the plan and its three decisions
+  (`docs/m13-plan.md`) and approved closing it on December 28, 2026.
+- M14 (report drafting and preview) is **not started**.
 
 ## Known limitations carried forward
 
