@@ -6,7 +6,7 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M9 are complete. M10 is built and awaits approval to close. Details: "Milestone status" in `handoff.md`.
+M1 to M10 are complete. M11 is planned and not started. Details: "Milestone status" in `handoff.md`.
 
 ## Run it
 
@@ -66,6 +66,15 @@ pnpm admin:create you@example.com "Your Name"
 ```
 
 ## Before the first production deploy
+
+If the database being upgraded already holds companies from before M10, run this first and keep the result. The
+upgrade drops the column and it can't be recovered.
+
+```sql
+select id, name, status from public.companies where status <> 'paused';
+```
+
+A new, empty project needs nothing.
 
 Settings in `supabase/config.jsonc` apply to the local stack only. The hosted project needs the same ones set in
 its dashboard: email confirmation on, anonymous and phone sign-ins off, secure password change on, 10-character

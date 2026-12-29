@@ -325,10 +325,12 @@ Each notes when it is built.
 - M1 to M8 are complete.
 - **M9 (qualification, Early Watch, mark incorrect) is complete.** The owner approved closing it on December 28,
   2026, after an audit and its fixes (commits `dae01de`, `95bca50`, `e850f70`, `adc5fe9`).
-- M10 (companies, onboarding, settings) is built, following `docs/m10-plan.md`, and **awaits the owner's approval to
-  close**. M11 is not started.
+- **M10 (companies, onboarding, settings) is complete.** The owner approved it on December 28, 2026, subject to a
+  migration-safety and blocking check. That check led to a follow-up migration
+  (`20261229070000_companies_existing_records.sql`).
+- M11 (matching) is planned in `docs/m11-plan.md` and **not started**. It needs the owner's approval.
 
-## Known limitations carried forward from M9
+## Known limitations carried forward
 
 - While a lead is still in research, permits at different locations can be grouped under it (as approved in M8).
 - Invisible characters inside a business name can defeat duplicate matching.
@@ -336,6 +338,35 @@ Each notes when it is built.
 - Migration filenames are numbered by hand. A new one must sort after the last one in `supabase/migrations/`.
 - The protections have the limits in "Where the database's protections stop" below.
 - Two delivery policies are undecided; see "Required in M11".
+- Leads, Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
+- Onboarding and the admin Customers screens have no design to follow.
+- Blocking is recorded but not yet enforced; see "Company blocking".
+
+## Company blocking
+
+**As of M10, blocking stops nothing.** There is no lead, report or charge for it to stop yet.
+
+| Where | Today | Must be enforced by |
+|---|---|---|
+| Admin Customers | Block, unblock, history, status | Built |
+| Customer screens | "Your account is on hold" notice, without the reason | Built |
+| Sign-in and Company settings | Allowed, as approved | Stays allowed |
+| Assigning a lead | No assignment exists. `ineligibility()` does not look at the block | **M11**, in the database |
+| Preparing and sending reports | Do not exist | **M14, M15** |
+| Viewing leads already delivered | Does not exist | **Ask the owner before M12** |
+| Charging | Does not exist | **Ask the owner before M17** |
+
+The database already refuses lifting a block or editing its history by anyone but an admin or the database owner.
+
+## Companies from before M10
+
+The M10 migration drops the old `status` column (`active`, `paused`, `waitlist`), and **its values can't be
+recovered afterwards**. No production database exists, and the app never wrote any value but the default, so
+nothing is expected to be lost. The check to run before upgrading any database that holds companies is in the
+README.
+
+The follow-up migration keeps what else there was: companies with an area and specialty stay onboarded, a county
+that was never covered becomes a waitlist entry, and old free text is kept without blocking later changes.
 
 ## Billing and guarantee
 
