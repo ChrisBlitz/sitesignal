@@ -333,7 +333,8 @@ Each notes when it is built.
 - **M12 (customer leads and lead details) is complete.** The owner approved closing it on December 28, 2026.
 - **M13 (outreach status, notes, disputes) is complete.** The owner approved the plan and its three decisions
   (`docs/m13-plan.md`) and approved closing it on December 28, 2026.
-- M14 (report drafting and preview) is planned in `docs/m14-plan.md` and **not started**.
+- **M14 (report drafting and preview) is built and awaiting the owner's approval to close** (`docs/m14-plan.md`,
+  December 28, 2026). M15 is not started.
 
 ## Known limitations carried forward
 
@@ -349,10 +350,14 @@ Each notes when it is built.
 - No company can be assigned a lead without a subscription record, which only payment (M17) will create. For
   development, use `pnpm subscription:set`.
 - The admin Customers list still says "No subscription" for a company given one that way. M17 adds those states.
+- Reports can be prepared but not sent. The report email has not been tried in any real email program, and has no
+  link into the app.
+- The Reports screen shows only the current period. A report not sent before its period ends drops off the list; its
+  leads stay assigned and appear in the next period's report. It lists every company on one page.
 - The Matching screen lists every company on one page. It will need paging or search well before 1,000 companies.
 - The Disputes screen shows every open dispute and the latest 20 decided; older ones are kept but not shown.
 - Reports, Billing and Account settings in the customer menu lead to "not found" until their milestones.
-- Onboarding and the admin Customers and Disputes screens have no design to follow.
+- Onboarding, the admin Customers and Disputes screens and the list of due reports have no design to follow.
 - Blocking is enforced at assignment, not yet at sending; see "Company blocking".
 
 ## Company blocking
@@ -510,10 +515,32 @@ Also confirmed by the owner on December 28, 2026:
 
 Admins see statuses on the Matching screen and in the Disputes queue.
 
+## Report drafting and preview (M14)
+
+The owner approved the plan on December 28, 2026, including that **the report email carries each lead's address,
+permit number and business contact**. The design's preview leaves them out; `SPEC.md` 4.7 wins.
+
+- Each company has its own due dates: day 14 of its billing period, and two days before it ends. A top-up is due by
+  the last day, only while short of six after two reports.
+- A report holds every lead assigned to the company and not yet sent. A lead that no longer fits is shown as held
+  back with the reason, by the same database checks that refuse an assignment. It stays assigned.
+- The preview is built by `renderReportEmail` in `src/lib/reports`, which sending must use.
+- Admins can add an introduction. Customers have no access to reports yet.
+
+Decided during the build, and open to change:
+
+- The preview also lists optional details, each marked from the permit, verified or estimate, and a plain text
+  version.
+- The guarantee box counts leads already sent plus those in this report.
+
 ## Required in M14 and M15 (reports and sending)
 
 - Check again at send time. A subscription can lapse, a county stop being live or a correction create a duplicate
   without removing an assignment.
+- The database must set the send time. Its clock can differ slightly from the app's, and a send time in the future
+  blocks disputes until it passes.
+- Refuse to send if the leads or introduction changed since the admin's preview.
+- Clear the introduction once its report is sent; today one unsent report per company holds it.
 - Set one `delivered_at` instant for everything in one report: reports sent this period are counted by it. Replace
   that count if reports get their own table.
 - Setting `delivered_at` writes the copy as sent. Give it through a database function; no API key can write

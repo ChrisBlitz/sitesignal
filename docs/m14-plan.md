@@ -1,6 +1,7 @@
 # M14 plan: report drafting and preview
 
-Status: **awaiting approval. Nothing here is built.**
+Status: **approved on December 28, 2026, with the address, permit number and contact in the email, and built.**
+Awaiting approval to close. Details: "Report drafting and preview" in `handoff.md`.
 
 ## Goal
 
