@@ -32,6 +32,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# downloaded public datasets for automated research
+/.research/
+
 # env files: only the example, which holds names and no values, is committed
 .env*
 !.env.example

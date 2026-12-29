@@ -271,6 +271,20 @@ Estimated opening dates must always be labeled as estimates.
 
 Never invent missing information.
 
+### Automated research (M28)
+
+Approved by the owner on December 29, 2026. Research from public listings, with no AI and no paid service.
+
+- Sources: Overture Maps places and the NPPES registry, downloaded by `pnpm research:run`. Only listings in the
+  building of a permit on file are kept. Attribution is shown with the results.
+- Every candidate permit without a confirmed business is researched and graded by fixed rules: corroborated,
+  location only, conflicting or unknown.
+- The most automation does is list a business as **proposed**, with its sources. It never confirms a business,
+  verifies a contact, records a verification, creates a lead or qualifies one.
+- A published phone number or email is shown as not verified and is not stored as a contact until an admin has
+  confirmed the business and chooses to record it.
+- Admin only. Customers see nothing from it.
+
 ## 4.5 Lead Qualification
 
 Every lead must have one of three statuses:

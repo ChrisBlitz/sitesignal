@@ -939,6 +939,86 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"research_findings": {
+                  Row: {
+                    "business_name": string,"candidate_id": string | null,"checked_at": string,"failed": boolean,"failure": string,"grade": string | null,"input_hash": string,"matches": NonNullable<Json>,"permit_id": string,"reasons": (string)[],"rules_version": string,"run_id": string,"served": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_name"?: string,"candidate_id"?: string | null,"checked_at"?: string,"failed"?: boolean,"failure"?: string,"grade"?: string | null,"input_hash": string,"matches"?: NonNullable<Json>,"permit_id": string,"reasons"?: (string)[],"rules_version": string,"run_id": string,"served"?: string
+                  }
+                  Update: {
+                    "business_name"?: string,"candidate_id"?: string | null,"checked_at"?: string,"failed"?: boolean,"failure"?: string,"grade"?: string | null,"input_hash"?: string,"matches"?: NonNullable<Json>,"permit_id"?: string,"reasons"?: (string)[],"rules_version"?: string,"run_id"?: string,"served"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "research_findings_candidate_id_fkey"
+      columns: ["candidate_id"]
+isOneToOne: false
+      referencedRelation: "business_candidates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "research_findings_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: true
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "research_findings_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "research_runs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"research_runs": {
+                  Row: {
+                    "counts": NonNullable<Json>,"errors": NonNullable<Json>,"id": string,"rules_version": string,"seq": number,"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "counts"?: NonNullable<Json>,"errors"?: NonNullable<Json>,"id"?: string,"rules_version": string,"seq"?: never,"started_at"?: string
+                  }
+                  Update: {
+                    "counts"?: NonNullable<Json>,"errors"?: NonNullable<Json>,"id"?: string,"rules_version"?: string,"seq"?: never,"started_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"source_listings": {
+                  Row: {
+                    "category": string,"city": string,"email": string,"id": number,"license": string,"name": string,"origin": string,"phone": string,"provider": string,"record_id": string,"served": string,"snapshot_id": string,"street": string,"updated_on": string | null,"website": string,"zip": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category"?: string,"city"?: string,"email"?: string,"id"?: never,"license": string,"name": string,"origin": string,"phone"?: string,"provider": string,"record_id": string,"served": string,"snapshot_id": string,"street": string,"updated_on"?: string | null,"website"?: string,"zip"?: string
+                  }
+                  Update: {
+                    "category"?: string,"city"?: string,"email"?: string,"id"?: never,"license"?: string,"name"?: string,"origin"?: string,"phone"?: string,"provider"?: string,"record_id"?: string,"served"?: string,"snapshot_id"?: string,"street"?: string,"updated_on"?: string | null,"website"?: string,"zip"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "source_listings_snapshot_id_fkey"
+      columns: ["snapshot_id"]
+isOneToOne: false
+      referencedRelation: "source_snapshots"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"source_snapshots": {
+                  Row: {
+                    "checksum": string,"id": string,"license": string,"loaded_at": string,"provider": string,"raw_count": number,"record_count": number,"release": string,"seq": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checksum": string,"id"?: string,"license": string,"loaded_at"?: string,"provider": string,"raw_count": number,"record_count": number,"release": string,"seq"?: never
+                  }
+                  Update: {
+                    "checksum"?: string,"id"?: string,"license"?: string,"loaded_at"?: string,"provider"?: string,"raw_count"?: number,"record_count"?: number,"release"?: string,"seq"?: never
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stripe_events": {
                   Row: {
                     "event_id": string,"received_at": string,"type": string
@@ -1148,6 +1228,9 @@ isOneToOne: false
               "checked": string,"companies": Json,"concerns": Json,"county_live": boolean,"duplicate": boolean,"facts": Json,"lead_id": string,"missing": (string)[],"permit_id": string,"qualified_at": string,"spots": number,"version": string
             }[]
                            },
+"load_source_snapshot":
+{ Args: { "p_checksum": string,"p_force"?: boolean,"p_license": string,"p_provider": string,"p_raw_count": number,"p_release": string,"p_rows": Json }; Returns: Json
+                           },
 "mark_businesses_different":
 { Args: { "p_a": string,"p_b": string }; Returns: string
                            },
@@ -1266,6 +1349,9 @@ isOneToOne: false
                            },
 "save_research":
 { Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json
+                           },
+"save_research_findings":
+{ Args: { "p_counts": Json,"p_errors": Json,"p_findings": Json,"p_rules": string }; Returns: Json
                            },
 "sending_ready":
 { Args: { "p_proof": string }; Returns: boolean

@@ -79,6 +79,17 @@ Admin > Verification records what a real person confirmed about each candidate. 
 contacts nobody. `node scripts/verification-sample.mjs <permits.json> <research.json> <out.md>` rebuilds the M27
 sample from private research files; keep its output out of the repository.
 
+## Research businesses
+
+```sh
+pnpm research:run        # after importing permits; a few minutes at most
+```
+
+It downloads Overture Maps places and the NPPES registry, keeps the listings at your permits' addresses and lists
+likely businesses under Admin > Auto research. It needs an internet connection and no keys beyond `.env.local`. It
+proposes businesses only: nothing is confirmed, verified or qualified, and nobody is contacted. Results and limits:
+`docs/m28-results.md`.
+
 ## Check it
 
 ```sh

@@ -1,7 +1,7 @@
 /** Records that may be one business. Suggestions only: nothing is ever merged automatically. */
 
 /** Hosts many unrelated businesses publish under. */
-const SHARED_HOSTS = new Set([
+export const SHARED_HOSTS = new Set([
   "facebook.com", "instagram.com", "linkedin.com", "yelp.com", "google.com",
   "sites.google.com", "linktr.ee", "x.com", "twitter.com",
 ]);

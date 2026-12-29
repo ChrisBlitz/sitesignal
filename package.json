@@ -20,6 +20,7 @@
     "email:secrets": "node --env-file=.env.local scripts/set-email-secrets.mjs",
     "stripe:setup": "node --env-file=.env.local scripts/stripe-setup.mjs",
     "test:db": "supabase test db",
+    "research:run": "node --env-file=.env.local scripts/research-run.mjs",
     "test:isolated": "node scripts/test-isolated.mjs"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@duckdb/node-api": "2.0.1-r.2",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",

@@ -375,8 +375,9 @@ do-not-contact survives erasure; a shared phone or email at one location is flag
 `HEARTBEAT_URL`; `scripts/supply-report.mjs`. Migration `20261229230000_supply_and_erasure.sql`, applied locally
 only. Apply it with the other two before any deployment.
 
-- **M28 (automated business research) is a proposal only**, in `docs/m28-lead-enrichment-proposal.md`. Nothing is
-  built or approved.
+- **M28 (automated business research) is built** (December 29, 2026) and waits for the owner's review. It proposes
+  businesses and verifies nothing. It does not fix supply: 19 served locations worth checking in eleven months, 4 of
+  them named by the permit. See `docs/m28-results.md` and "Automated research (M28)".
 
 ## Known limitations carried forward
 
@@ -1197,3 +1198,17 @@ recommendation.
 - Before automatic delivery: the steps under "Automatic report delivery (M24)".
 - Vercel Pro (Hobby is non-commercial), and preferably Supabase Pro (Free pauses and has no backups).
 - The four decisions in `docs/m25-pilot-readiness.md`: the guarantee, pilot access, do-not-contact and erased copies.
+
+## Automated research (M28)
+
+- Run `pnpm research:run` after importing permits, and monthly. Options: `--skip-download`, `--force` (accept a source
+  that shrank by over a fifth), `--remote` (a database that is not on this machine). Downloads go to `.research/`,
+  which is ignored by git.
+- Code: `src/lib/enrichment/` (rules), `scripts/research-run.mjs`, screens under `/admin/auto-research`.
+- Migration `20261229270000_automated_research.sql`: four admin-only tables written through two functions, plus a
+  trigger that drops erased and do-not-contact numbers. Apply it before any deployment.
+- A run proposes candidates, which are permanent like any other: reject the wrong ones.
+- "Research again" on the screen reuses the loaded listings. Only listings near permits on file at load time are
+  stored, so run the command again after importing new permits.
+- The county is fixed to Loudoun in the script (bounding box and ZIP codes). Adding one is a deliberate change.
+- Not checked: the NPPES API's terms page would not load. No person has reviewed the matches.

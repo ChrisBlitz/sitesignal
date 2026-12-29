@@ -1,6 +1,7 @@
 # M28 proposal: automated business research and lead enrichment
 
-December 29, 2026. **A proposal. Nothing here is built or approved.** No business is named.
+December 29, 2026. Approved and built the same day, with DuckDB as the reader. What was measured when built is in
+`docs/m28-results.md`. No business is named.
 
 ## The short version
 

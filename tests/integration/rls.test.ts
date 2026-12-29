@@ -43,6 +43,8 @@ let contactId: string;
 let contactEventId: string;
 let verificationId: string;
 let assessmentId: string;
+let snapshotId: string;
+let runId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
@@ -184,6 +186,21 @@ beforeAll(async () => {
     p_values: { tags: ["uncertain"], rationale: "Test record.", source: "researcher" },
   });
   if (assessed.data !== "saved") throw new Error("Could not record the test assessment");
+  // One source, listing, run and finding to protect. Only this file loads "nppes".
+  const loaded = await client.rpc("load_source_snapshot", {
+    p_provider: "nppes", p_release: "test", p_license: "test", p_raw_count: 1, p_force: true,
+    p_checksum: createHash("sha256").update(`${RUN}-source`).digest("hex"),
+    p_rows: [{ recordId: RUN, origin: "nppes", license: "test", name: "Planted Listing", street: "1 Test Way", served: "unknown" }],
+  });
+  if (loaded.error) throw loaded.error;
+  snapshotId = (await service.from("source_listings").select("snapshot_id").eq("record_id", RUN).single()).data!.snapshot_id;
+  const researched = await client.rpc("save_research_findings", {
+    p_rules: "test", p_counts: {}, p_errors: [],
+    p_findings: [{ permitId, inputHash: RUN, grade: "D" }],
+  });
+  if (researched.error) throw researched.error;
+  runId = (researched.data as { runId: string }).runId;
+
   verificationId = (await service.from("verification_records").select("id").eq("permit_id", permitId).single()).data!.id;
   assessmentId = (await service.from("value_assessments").select("id").eq("permit_id", permitId).single()).data!.id;
 
@@ -606,6 +623,30 @@ const TABLES: Record<
     owner: () => assessmentId,
     insert: () => ({ permit_id: permitId, tags: ["commercial"], rationale: "Forged", source: "researcher" }),
     update: { rationale: "Hijacked" },
+  },
+  source_snapshots: {
+    ownerColumn: "id",
+    owner: () => snapshotId,
+    insert: () => ({ provider: "nppes", release: "x", license: "x", checksum: "0".repeat(64), raw_count: 0, record_count: 0 }),
+    update: { release: "Hijacked" },
+  },
+  source_listings: {
+    ownerColumn: "snapshot_id",
+    owner: () => snapshotId,
+    insert: () => ({ snapshot_id: snapshotId, provider: "nppes", record_id: "x", origin: "x", license: "x", name: "Planted", street: "1 A St", served: "unknown" }),
+    update: { name: "Hijacked" },
+  },
+  research_runs: {
+    ownerColumn: "id",
+    owner: () => runId,
+    insert: () => ({ rules_version: "x" }),
+    update: { rules_version: "Hijacked" },
+  },
+  research_findings: {
+    ownerColumn: "permit_id",
+    owner: () => permitId,
+    insert: () => ({ permit_id: waitingId, run_id: runId, rules_version: "x", input_hash: "x", grade: "A" }),
+    update: { grade: "A" },
   },
   company_specialties: {
     ownerColumn: "company_id",
