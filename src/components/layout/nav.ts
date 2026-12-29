@@ -1,5 +1,6 @@
 import {
   Building2,
+  ClipboardCheck,
   Clock,
   Flag,
   ListChecks,
@@ -37,6 +38,7 @@ export const NAV: Record<AppVariant, NavItem[]> = {
     { href: "/admin/queue", label: "Work queue", short: "Queue", icon: ListChecks },
     { href: "/admin/permits", label: "Permits", icon: Stamp },
     { href: "/admin/research", label: "Lead research", icon: Search },
+    { href: "/admin/verification", label: "Verification", icon: ClipboardCheck },
     { href: "/admin/leads", label: "Qualified leads", icon: Building2 },
     { href: "/admin/early-watch", label: "Early Watch", icon: Clock },
     { href: "/admin/customers", label: "Customers", icon: Users },

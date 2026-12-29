@@ -967,6 +967,46 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"value_assessments": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"id": string,"permit_id": string,"rationale": string,"seq": number,"source": string,"tags": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: string,"permit_id": string,"rationale": string,"seq"?: never,"source": string,"tags": (string)[]
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"id"?: string,"permit_id"?: string,"rationale"?: string,"seq"?: never,"source"?: string,"tags"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "value_assessments_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"verification_records": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"address_seen": string,"at": string,"checked_address": string,"contact_type": string,"dimension": string,"id": string,"method": string,"name_seen": string,"note": string,"observed_on": string,"outcome": string,"permit_id": string,"previous_outcome": string,"seq": number,"source_url": string,"spoke_with": string,"suite_seen": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"address_seen"?: string,"at"?: string,"checked_address": string,"contact_type"?: string,"dimension": string,"id"?: string,"method"?: string,"name_seen"?: string,"note"?: string,"observed_on": string,"outcome": string,"permit_id": string,"previous_outcome"?: string,"seq"?: never,"source_url"?: string,"spoke_with"?: string,"suite_seen"?: string
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"address_seen"?: string,"at"?: string,"checked_address"?: string,"contact_type"?: string,"dimension"?: string,"id"?: string,"method"?: string,"name_seen"?: string,"note"?: string,"observed_on"?: string,"outcome"?: string,"permit_id"?: string,"previous_outcome"?: string,"seq"?: never,"source_url"?: string,"spoke_with"?: string,"suite_seen"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "verification_records_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -999,6 +1039,9 @@ isOneToOne: true
                            },
 "approve_refund":
 { Args: { "p_period_id": string }; Returns: Json
+                           },
+"assess_value":
+{ Args: { "p_permit_id": string,"p_values": Json }; Returns: string
                            },
 "assign_companies":
 { Args: { "p_companies": (string)[],"p_lead_id": string,"p_version": string }; Returns: string
@@ -1150,6 +1193,9 @@ isOneToOne: true
 "qualify_lead":
 { Args: { "p_lead_id": string,"p_version": string }; Returns: Json
                            },
+"queue_for_verification":
+{ Args: { "p_numbers": (string)[] }; Returns: Json
+                           },
 "receive_email_event":
 { Args: { "p_event_id": string,"p_payload": string,"p_signature": string,"p_timestamp": string }; Returns: string
                            },
@@ -1164,6 +1210,9 @@ isOneToOne: true
                            },
 "record_send_failure":
 { Args: { "p_error": string,"p_proof": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
+                           },
+"record_verification":
+{ Args: { "p_permit_id": string,"p_values": Json }; Returns: string
                            },
 "refund_log":
 { Args: Record<PropertyKey, never>; Returns: {

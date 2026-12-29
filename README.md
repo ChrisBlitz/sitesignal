@@ -73,6 +73,14 @@ pnpm dev            # http://localhost:3000
 With `pnpm dev` running, open `/design`, `/design/customer` and `/design/admin`. These pages hold fictional
 sample data and return 404 in production builds unless `ENABLE_DESIGN_REFERENCE=1` is set for a test run.
 
+## Verifying candidates
+
+Admin > Verification records what a real person confirmed about each candidate. Add permits by number. The app
+contacts nobody. `node scripts/verification-sample.mjs <permits.json> <research.json> <out.md>` rebuilds the M27
+sample from private research files; keep its output out of the repository.
+
+Integration tests write permanent records. Run them with `pnpm test:isolated`, not against a database you keep.
+
 ## Check it
 
 ```sh

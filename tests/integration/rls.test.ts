@@ -41,6 +41,8 @@ let candidateId: string;
 let identityEventId: string;
 let contactId: string;
 let contactEventId: string;
+let verificationId: string;
+let assessmentId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
@@ -171,6 +173,19 @@ beforeAll(async () => {
   contactId = (contact.data as { contactId: string }).contactId;
   const contactEvent = await service.from("contact_events").select("id").eq("contact_id", contactId).single();
   contactEventId = String(contactEvent.data!.id);
+
+  const checked = await client.rpc("record_verification", {
+    p_permit_id: permitId,
+    p_values: { dimension: "business", outcome: "unable", method: "phone_conversation", observedOn: "2026-01-05" },
+  });
+  if (checked.data !== "saved") throw new Error("Could not record the test verification");
+  const assessed = await client.rpc("assess_value", {
+    p_permit_id: permitId,
+    p_values: { tags: ["uncertain"], rationale: "Test record.", source: "researcher" },
+  });
+  if (assessed.data !== "saved") throw new Error("Could not record the test assessment");
+  verificationId = (await service.from("verification_records").select("id").eq("permit_id", permitId).single()).data!.id;
+  assessmentId = (await service.from("value_assessments").select("id").eq("permit_id", permitId).single()).data!.id;
 
   // One Early Watch permit, so that table and the history each hold a row.
   const waiting = await service.from("permits").insert(permitRow(`${RUN}-waiting`)).select("id").single();
@@ -576,6 +591,21 @@ const TABLES: Record<
     owner: () => contactEventId,
     insert: () => ({ business_id: businessId, kind: "added" }),
     update: { detail: "Hijacked" },
+  },
+  verification_records: {
+    ownerColumn: "id",
+    owner: () => verificationId,
+    insert: () => ({
+      permit_id: permitId, dimension: "business", outcome: "confirmed", method: "phone_conversation",
+      spoke_with: "Front desk", name_seen: "Forged", checked_address: "x", observed_on: "2026-01-05",
+    }),
+    update: { outcome: "confirmed" },
+  },
+  value_assessments: {
+    ownerColumn: "id",
+    owner: () => assessmentId,
+    insert: () => ({ permit_id: permitId, tags: ["commercial"], rationale: "Forged", source: "researcher" }),
+    update: { rationale: "Hijacked" },
   },
   company_specialties: {
     ownerColumn: "company_id",

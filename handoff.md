@@ -1087,10 +1087,26 @@ lists the functions visitors may run.
 - Nothing records whether a customer has read a report.
 - Signing in after following the email link lands on the usual home page, not the report.
 
+## Business verification (M27, built; verification not done, December 29, 2026)
+
+Not complete. [docs/m27-verification-results.md](docs/m27-verification-results.md) has the sample, results and
+recommendation.
+
+- Implemented: `/admin/verification` and one page per permit; append-only `verification_records` and
+  `value_assessments` (migration `20261229240000_verification.sql`); status rules in `src/lib/verification/`;
+  recorded conflicts raised in the work queue; deterministic sample script.
+- Selected: 20 candidates, in a private worksheet outside the repository.
+- Researched: M25 and M26 only. No new web research.
+- Human verification: none. Qualified: 0. Assignable: 0.
+- Manual task: an authorised adult calls or writes to each business and records the answer.
+- Unchanged: guarantee, price, Stripe, billing, the nine requirements. Automatic delivery stays off. No outreach.
+
 ## Test data in the local database (checked December 29, 2026)
 
-- The local development database holds 1,709 test permits. All are marked removed, so the permit list, research
+- The local development database holds 1,740 test permits. All are marked removed, so the permit list, research
   queue and permit summary leave them out. It holds no companies, leads, assignments, reports or accounts.
+- M27 integration tests run against this database left 15 verification records on removed test permits and one
+  fictional business. The records cannot be deleted. The business can appear in the business picker.
 - Removed permits can still be opened by their address, and 127 test CSV imports show under Past imports.
 - No hosted database or deployment is connected, and no migration or seed file inserts permits. Nothing in the
   project copies local rows anywhere. Someone with the database password could still copy them by hand.

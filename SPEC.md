@@ -439,6 +439,23 @@ Record:
 - Delivery timestamp.
 - Associated customer.
 
+### Business verification (M27)
+
+Admins keep a verification list. For each permit on it, six things are recorded apart: business identity, street
+address, suite or unit, occupancy, business contact and cleaning opportunity.
+
+- Each record holds the result, method, role of the person who answered, date, source link, note, the previous
+  result, and who recorded it. Records are never edited or removed.
+- "Confirmed" needs a real person's answer. A website, listing or search can only support.
+- Records hold no phone numbers or email addresses, and should hold no personal names.
+- One status is worked out from the newest record of each thing: Not started, Researching, Business confirmed,
+  Location confirmed, Contact confirmed, Opportunity confirmed, Partially confirmed, Conflicting information,
+  Unable to verify, or Rejected. A record made against an earlier address no longer counts.
+- A rejected or conflicting business, occupancy or suite is raised against the lead in the work queue.
+- Verification never verifies a lead's contact, qualifies a lead or changes a requirement.
+- A value assessment (researcher or real customer feedback) is kept apart from qualification.
+- The application contacts nobody.
+
 ## 4.8 Customer Dashboard
 
 The customer dashboard should provide:
