@@ -12,3 +12,5 @@ export const resolutionSchema = z.object({
   note: said("Say what happened."),
   evidence: said("Say how you checked."),
 });
+
+export const reasonSchema = z.object({ reason: said("Say why.") });

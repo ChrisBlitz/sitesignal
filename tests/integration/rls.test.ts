@@ -68,6 +68,7 @@ async function company(name: string): Promise<Account> {
 }
 
 const sendId = crypto.randomUUID();
+const jobRunId = crypto.randomUUID();
 const eventId = `event-${sendId}`;
 const periodId = crypto.randomUUID();
 const refundId = crypto.randomUUID();
@@ -231,6 +232,14 @@ beforeAll(async () => {
       },
     ],
     ["lead_concern_events", { lead_id: leadId, kind: "county_changed", signature: RUN, action: "reviewed" }],
+    ["report_pauses", { company_id: beta.companyId, reason: "Beta's" }],
+    ["report_automation_events", { kind: "paused", company_id: beta.companyId, reason: "Beta's" }],
+    // Finished, so it never makes a test's job run look like a second one.
+    [
+      "report_job_runs",
+      { id: jobRunId, enabled: false, finished_at: "2026-01-01T00:00:00Z" },
+    ],
+    ["report_job_results", { run_id: jobRunId, company_id: beta.companyId, outcome: "sent" }],
     ["report_send_items", { send_id: sendId, assignment_id: beta.companyId, lead_id: leadId, lead: {} }],
     ["email_events", { event_id: eventId, message_id: eventId, kind: "bounced", at: "2026-01-01T00:00:00Z" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
@@ -261,6 +270,36 @@ const TABLES: Record<
     update: Record<string, unknown>;
   }
 > = {
+  report_automation: {
+    ownerColumn: "one",
+    owner: () => "true",
+    insert: () => ({ one: true }),
+    update: { enabled: true },
+  },
+  report_pauses: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ company_id: alpha.companyId, reason: "Planted" }),
+    update: { reason: "Hijacked" },
+  },
+  report_automation_events: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ kind: "resumed", company_id: beta.companyId }),
+    update: { reason: "Hijacked" },
+  },
+  report_job_runs: {
+    ownerColumn: "id",
+    owner: () => jobRunId,
+    insert: () => ({ enabled: true }),
+    update: { enabled: true },
+  },
+  report_job_results: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ run_id: jobRunId, company_id: beta.companyId, outcome: "sent" }),
+    update: { detail: "Hijacked" },
+  },
   users: {
     ownerColumn: "id",
     owner: () => beta.userId,

@@ -5,6 +5,7 @@ import { isIneligibility, type Ineligibility } from "@/lib/matching/eligibility"
 import { createClient } from "@/lib/supabase/server";
 import { deliveryOf } from "./delivery";
 import { dueReport } from "./due";
+import { nextRunAt } from "./schedule";
 
 async function companies(companyId?: string) {
   const supabase = await createClient();
@@ -141,4 +142,86 @@ export async function getReport(companyId: string, now = new Date()) {
     open,
     history: sends.filter((send) => send.status !== "sending"),
   };
+}
+
+const failed = (error: unknown) => new Error("Could not load automatic delivery", { cause: error });
+
+/** Whether scheduled delivery is on, how its runs went, and what was last sent to anyone. */
+export async function getAutomation(now = new Date()) {
+  const supabase = await createClient();
+  const [setting, runs, pauses, sends] = await Promise.all([
+    supabase.from("report_automation").select("enabled, updated_at, updated_by_email").single(),
+    supabase
+      .from("report_job_runs")
+      .select("id, started_at, finished_at, enabled, report_job_results(company_id, outcome, detail)")
+      .order("started_at", { ascending: false })
+      .limit(20),
+    supabase.from("report_pauses").select("company_id"),
+    supabase
+      .from("report_sends")
+      .select(
+        "id, company_id, number, status, created_at, sent_at, last_error, provider_message_id",
+      )
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+  if (setting.error) throw failed(setting.error);
+  if (runs.error) throw failed(runs.error);
+  if (pauses.error) throw failed(pauses.error);
+  if (sends.error) throw failed(sends.error);
+  const ids = sends.data.flatMap((send) => send.provider_message_id ?? []);
+  const events = await supabase.from("email_events").select("message_id, kind").in("message_id", ids);
+  if (events.error) throw failed(events.error);
+
+  const last = runs.data[0] ?? null;
+  const named = [
+    ...(last?.report_job_results ?? []).map((result) => result.company_id),
+    ...sends.data.map((send) => send.company_id),
+  ];
+  const names = await supabase.from("companies").select("id, name").in("id", named);
+  if (names.error) throw failed(names.error);
+  const nameOf = (id: string) =>
+    names.data.find((company) => company.id === id)?.name ?? "A removed company";
+  return {
+    enabled: setting.data.enabled,
+    changed: setting.data.updated_by_email
+      ? { by: setting.data.updated_by_email, at: setting.data.updated_at }
+      : null,
+    nextRun: nextRunAt(now),
+    lastRun: last?.started_at ?? null,
+    // A run that finished with nothing going wrong.
+    lastGoodRun:
+      runs.data.find(
+        (run) => run.finished_at && run.report_job_results.every((r) => r.outcome !== "error"),
+      )?.started_at ?? null,
+    results: (last?.report_job_results ?? []).map((result) => ({
+      ...result,
+      name: nameOf(result.company_id),
+    })),
+    paused: new Set(pauses.data.map((pause) => pause.company_id)),
+    sends: sends.data.map((send) => ({
+      ...send,
+      name: nameOf(send.company_id),
+      delivery: deliveryOf(
+        events.data.filter((e) => e.message_id === send.provider_message_id).map((e) => e.kind),
+      ),
+    })),
+  };
+}
+
+/** One company's pause, and the last thing the job had to say about it. */
+export async function getCompanyAutomation(companyId: string) {
+  const supabase = await createClient();
+  const [pause, result] = await Promise.all([
+    supabase.from("report_pauses").select("reason, paused_by_email, at").eq("company_id", companyId),
+    supabase
+      .from("report_job_results")
+      .select("outcome, detail, at")
+      .eq("company_id", companyId)
+      .order("at", { ascending: false })
+      .limit(1),
+  ]);
+  if (pause.error) throw failed(pause.error);
+  if (result.error) throw failed(result.error);
+  return { pause: pause.data[0] ?? null, last: result.data[0] ?? null };
 }

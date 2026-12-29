@@ -57,12 +57,15 @@ describe("a customer's reports", () => {
     const [report] = (await mine.client.rpc("my_reports")).data!;
     expect(Object.keys(report).sort()).toEqual([
       "assignment_ids",
+      "email_problem",
       "id",
       "intro",
+      "link_key",
       "number",
       "period_leads",
       "period_next_starts_on",
       "period_starts_on",
+      "prepared_at",
       "sent_at",
     ]);
   });

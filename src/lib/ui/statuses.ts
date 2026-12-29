@@ -54,6 +54,8 @@ export type AccountStatus = keyof typeof ACCOUNT_STATUSES;
 export const REPORT_STATUSES = {
   delivered: { label: "Delivered", shape: "solid", tone: "success" },
   scheduled: { label: "Scheduled", shape: "dashed", tone: "neutral" },
+  /** It is in the account; only the email didn't arrive. */
+  emailProblem: { label: "Email not delivered", shape: "half", tone: "warning" },
 } as const satisfies Record<string, MarkStyle>;
 
 /** What a customer is told about their own subscription. */

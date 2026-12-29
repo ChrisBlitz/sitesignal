@@ -169,8 +169,12 @@ select ok(
 select set_eq(
   $$ select p.proname::text from pg_proc p
      where p.pronamespace = 'private'::regnamespace and has_function_privilege('anon', p.oid, 'execute') $$,
-  array['receive_email_event', 'record_billing'],
-  'a visitor can run one private function: the one that checks the webhook signature'
+  array['receive_email_event', 'record_billing',
+        -- The scheduled report job has no signed-in user. Each checks a signature
+        -- made with the sending secret before doing anything.
+        'job_start', 'job_draft', 'job_begin', 'job_claim', 'job_accepted', 'job_failed',
+        'job_note'],
+  'a visitor can run only private functions that check a signature first'
 );
 
 select ok(

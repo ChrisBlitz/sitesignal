@@ -49,7 +49,10 @@ function Details({ lead }: { lead: SentLead }) {
 export default async function ReportPage({ params }: PageProps<"/reports/[id]">) {
   const viewer = await requireCustomer();
   const { id } = await params;
-  const report = z.uuid().safeParse(id).success ? await getMyReport(id) : null;
+  // An id from the list, or the key in the email's link. Only this company's reports are searched.
+  const report = z.union([z.uuid(), z.string().regex(/^[0-9a-f]{32}$/)]).safeParse(id).success
+    ? await getMyReport(id)
+    : null;
   if (!report) notFound();
 
   return (
@@ -78,9 +81,16 @@ export default async function ReportPage({ params }: PageProps<"/reports/[id]">)
           </div>
           <div className="text-right text-xs text-muted-foreground phone:text-left">
             <p className="font-semibold text-foreground">{BRAND_NAME}</p>
+            <p>Prepared {dateOf(report.preparedAt)}</p>
             <p>Delivered {dateOf(report.sentAt)}</p>
           </div>
         </header>
+
+        {report.emailProblem ? (
+          <p className="mt-4 text-warning-foreground print:hidden">
+            The email for this report didn&apos;t reach you. The report is all here.
+          </p>
+        ) : null}
 
         {report.intro ? (
           <p className="mt-5 text-section whitespace-pre-line wrap-anywhere">{report.intro}</p>

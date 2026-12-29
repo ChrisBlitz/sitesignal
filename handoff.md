@@ -107,7 +107,7 @@ Separate route group, admin role only.
 | Early Watch | Real prospects that are too early. Why it's waiting, estimated opening, date to check again. |
 | Customers | Service area, specialties, leads this period, status. |
 | Matching | Pick a lead, see its three spots, assign or remove companies. |
-| Reports | Pick period and customer, preview leads and the email, see the month's guarantee total, then send. Sending needs confirmation. |
+| Reports | Pick period and customer, preview leads and the email, see the month's guarantee total, then send. Sending needs confirmation. Turn scheduled delivery on or off, pause a customer, and see what each run did. |
 | Billing | Plan, leads this period, refund due, next invoice, payment status. Refund log. |
 
 Permit research statuses: New, In research, Qualified, Early Watch, Not relevant.
@@ -357,7 +357,9 @@ Each notes when it is built.
   `b452bb5`. It has not been tried on real businesses. Any future outreach must enforce do-not-contact before
   sending. See "Contact research (M22)".
 - **M23 (qualification and matching work queue) is built** (December 29, 2026) and waits for the owner's review. See
-  "Work queue: qualification and matching (M23)". M24 has not been started.
+  "Work queue: qualification and matching (M23)". It is commit `f512d5b`; the owner then asked for M24.
+- **M24 (automatic report delivery) is built** (December 29, 2026) and waits for the owner's review. It is off, and
+  has not run against Vercel or Resend. See "Automatic report delivery (M24)". M25 has not been started.
 
 ## Known limitations carried forward
 
@@ -1011,6 +1013,62 @@ on a busy machine (alone they take under a second; the longest in parallel took 
 cause was a slow lookup added by M23 (370 ms per lead), fixed before delivery. The M22 failure happened while the
 accessibility sweep was running alongside, and its cause was not established.
 
+## Automatic report delivery (M24)
+
+**What it does.** `vercel.json` calls `/api/cron/reports` at 13:00 and 21:00 UTC. When delivery is on, each run
+(1) tries its own unconfirmed sends again, then (2) sends each report that is due. Nobody needs to be signed in.
+
+**Who is due.** A customer who is not blocked or paused, whose subscription is active or in grace, with a billed
+period, whose next report date (day 14, then two days before the end, then a top-up while short of six) has
+arrived, with no unsettled send and no automatic report already sent today. Lead eligibility, snapshots and counts
+are exactly those of a send by hand (M15): a lead that no longer qualifies is left out, a delivered one is never
+sent again.
+
+**Delivery and retries.**
+
+- A report is written down before the email leaves, and its id is Resend's idempotency key.
+- No clear answer: up to three attempts within the run, then again on later runs for 23 hours, at most six in all.
+  After that it is an unconfirmed send for an admin to settle, as before.
+- Refused by Resend: nothing is delivered and the leads are free. A later run prepares it again. After three
+  refusals for one report the job stops until an admin presses "Try automatically again".
+- A report counts as sent only when Resend accepts it. Bounces arrive by the existing webhook; the customer is
+  told the email didn't reach them and reads the report in their account.
+- Two runs at once, a repeated run, or an admin sending by hand cannot produce a second report: one run at a time,
+  row locks, one open send per company, and one report per company, period and number.
+
+**Admin.** Reports screen: on/off with a reason, next run, last run, last run without errors, what the last run did
+for each customer, recent reports with their delivery status. Customer report screen: pause or resume with a reason,
+the last outcome, and the retry button. Changes are recorded in `report_automation_events` with who, when and why.
+
+**Customer.** Reports show when they were prepared and delivered. The email links to `/reports/<key>`, which only
+finds that company's own reports after sign-in.
+
+**Security boundary.** The app still holds no privileged database key. The job has no signed-in user, so seven
+private database functions (`job_*`) are now executable by visitors. Each does nothing without a signature made
+with `REPORT_SENDING_SECRET`; `job_start`, `job_draft`, `job_begin` and `job_note` also require it to be under five
+minutes old. Anyone holding that secret could run them, so treat it as privileged. `supabase/tests/security.test.sql`
+lists the functions visitors may run.
+
+**Turning it on (not done).**
+
+1. Apply migration `20261229210000_report_automation.sql`.
+2. Set `CRON_SECRET` (16 characters or more), `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM` and
+   `REPORT_SENDING_SECRET` in the host, and run `pnpm email:secrets` against that database.
+3. Deploy, and check that a run appears under Reports ("Last run") while delivery is still off.
+4. Send one report by hand to an address you control. Then turn delivery on.
+
+**Limitations.**
+
+- Never run on Vercel or against Resend; all delivery tests use a stand-in mail server.
+- Vercel's documentation says Hobby runs a job at most once a day, anywhere within the hour, and that runs can be
+  missed or repeated and are not retried. Two daily entries for one path should be allowed but is not stated.
+  Whether Hobby may be used for a paid product should be checked before launch.
+- A run starts no new customer after 40 seconds; the rest wait for the next run, with no fairness order. With many
+  customers this needs batching.
+- No alert reaches an admin when a send fails or a run stops happening. They have to look at Reports.
+- Nothing records whether a customer has read a report.
+- Signing in after following the email link lands on the usual home page, not the report.
+
 ## Test data in the local database (checked December 29, 2026)
 
 - The local development database holds 1,709 test permits. All are marked removed, so the permit list, research
@@ -1074,3 +1132,4 @@ accessibility sweep was running alongside, and its cause was not established.
 - Before larger-scale lead creation: close the alternate-name duplicate gap (see "Business identification (M21)").
 - The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
 - A verified email domain and Resend configuration.
+- Before automatic delivery: the steps under "Automatic report delivery (M24)".

@@ -28,6 +28,13 @@ const escape = (value: string) =>
 const checked = (instant: string | null | undefined) =>
   instant ? ` (verified ${formatDay(dayOf(new Date(instant)))})` : "";
 
+/**
+ * Where a customer reads this report after signing in. It is named by what it
+ * holds, so the preview and the email are the same; it opens nothing by itself.
+ */
+export const reportLink = (appUrl: string | undefined, key: string) =>
+  appUrl ? `${appUrl.replace(/\/$/, "")}/reports/${key}` : null;
+
 /** What one lead says, as plain values. Both versions of the email are built from it. */
 function describe(lead: SentLead) {
   const basedOn = [EVIDENCE_SOURCES[lead.evidenceSource as EvidenceSource], lead.evidenceDetail]
@@ -86,10 +93,12 @@ export function renderReportEmail({
   recipientName,
   intro,
   leads,
+  link = null,
 }: {
   recipientName: string;
   intro: string | null;
   leads: SentLead[];
+  link?: string | null;
 }): ReportEmail {
   const count = leads.length;
   const noun = count === 1 ? "lead" : "leads";
@@ -116,6 +125,7 @@ export function renderReportEmail({
       ].join("\n"),
     ),
     closing,
+    ...(link ? [`Read this report when signed in: ${link}`] : []),
   ].join("\n\n");
 
   const paragraph = (value: string, style = "") =>
@@ -146,7 +156,11 @@ export function renderReportEmail({
     paragraph(opening),
     paragraph(DISCLAIMER, muted),
     ...items.map(lead),
-    `<div style="border-top:1px solid #e3e6ea;padding-top:16px;">${paragraph(closing, muted)}</div>`,
+    `<div style="border-top:1px solid #e3e6ea;padding-top:16px;">${paragraph(closing, muted)}${
+      link
+        ? `<p style="margin:0 0 12px;"><a href="${escape(link)}" style="color:#0f766e;">Read this report in your account</a></p>`
+        : ""
+    }</div>`,
     `</div></body></html>`,
   ].join("");
 

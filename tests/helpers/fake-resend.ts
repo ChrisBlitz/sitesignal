@@ -6,8 +6,7 @@ import { createServer } from "node:http";
  * matters most: the same key with the same body is accepted only once.
  */
 
-const PORT = 3199;
-export const FAKE_RESEND_URL = `http://127.0.0.1:${PORT}`;
+export const FAKE_RESEND_URL = "http://127.0.0.1:3199";
 export const WEBHOOK_SECRET = `whsec_${Buffer.from("a signing secret for tests only").toString("base64")}`;
 
 export const SENDING_SECRET = "a sending secret used only by tests";
@@ -24,7 +23,8 @@ export interface Received {
 /** What the next request gets. "lost" takes the email and then answers with an error. */
 export type Answer = "accept" | "reject" | "lost";
 
-export async function fakeResend() {
+/** A second port lets a test file have its own, beside the one the app talks to. */
+export async function fakeResend(port = 3199) {
   const requests: Received[] = [];
   const delivered = new Map<string, { id: string; body: string; to: string }>();
   const answers: Answer[] = [];
@@ -55,7 +55,7 @@ export async function fakeResend() {
       reply(200, { id: email.id });
     });
   });
-  await new Promise<void>((resolve) => server.listen(PORT, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
 
   return {
     requests,

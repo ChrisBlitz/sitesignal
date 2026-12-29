@@ -206,7 +206,8 @@ test("an unconfirmed send is held, and trying again can't deliver twice", async 
   await expect(page.getByRole("button", { name: "Send report" })).toHaveCount(0);
   expect((await account.client.rpc("my_leads")).data).toEqual([]);
   await page.goto("/admin/reports");
-  await expect(page.getByRole("row").filter({ hasText: account.name })).toContainText(
+  const due = page.getByRole("table", { name: "Reports due" });
+  await expect(due.getByRole("row").filter({ hasText: account.name })).toContainText(
     "Send unconfirmed",
   );
   await page.goto(`/admin/reports/${account.id}`);

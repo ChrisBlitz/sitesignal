@@ -47,6 +47,10 @@ To hear about bounces and deliveries, add a webhook in Resend pointing at `/api/
 `email.*` events, put its signing secret in `RESEND_WEBHOOK_SECRET`, and run `pnpm email:secrets` again. Without it,
 sending still works and reports show as Accepted, but an unconfirmed send can only be retried or marked not sent.
 
+Reports can also be sent on schedule. `vercel.json` calls `/api/cron/reports`, which needs `CRON_SECRET` and does
+nothing until an admin turns delivery on under Reports. To run it once by hand against a local server:
+`curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reports`.
+
 Tests use a stand-in mail server on this machine and never contact Resend.
 
 ## Run it

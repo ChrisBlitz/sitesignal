@@ -46,6 +46,7 @@ export default defineConfig({
       RESEND_BASE_URL: FAKE_RESEND_URL,
       RESEND_API_KEY: "re_test_stand_in",
       REPORT_SENDING_SECRET: SENDING_SECRET,
+      CRON_SECRET: "a scheduler secret used only by tests",
       STRIPE_SECRET_KEY: "sk_test_stand_in",
       STRIPE_WEBHOOK_SECRET,
       STRIPE_PRICE_ID: PRICE_ID,

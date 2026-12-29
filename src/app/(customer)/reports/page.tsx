@@ -37,6 +37,11 @@ export default async function ReportsPage() {
           </span>
         </p>
       ) : null}
+      {reports.some((report) => report.emailProblem) ? (
+        <p className="mb-3 text-warning-foreground">
+          An email didn&apos;t reach you. The report is still here to read.
+        </p>
+      ) : null}
       {reports.length ? (
         <DataTable
           label="Your reports"
@@ -82,7 +87,13 @@ export default async function ReportsPage() {
             {
               key: "status",
               header: "Delivery status",
-              cell: () => <StatusMark status={REPORT_STATUSES.delivered} />,
+              cell: (report) => (
+                <StatusMark
+                  status={
+                    report.emailProblem ? REPORT_STATUSES.emailProblem : REPORT_STATUSES.delivered
+                  }
+                />
+              ),
             },
           ]}
         />

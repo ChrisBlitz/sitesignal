@@ -16,10 +16,12 @@ import { ineligibilityText } from "@/lib/matching/eligibility";
 import { requireAdmin } from "@/lib/permissions";
 import { DELIVERY } from "@/lib/reports/delivery";
 import { reportName } from "@/lib/reports/due";
-import { renderReportEmail } from "@/lib/reports/email";
-import { getReport } from "@/lib/reports/queries";
+import { renderReportEmail, reportLink } from "@/lib/reports/email";
+import { OUTCOMES } from "@/lib/reports/outcomes";
+import { getCompanyAutomation, getReport } from "@/lib/reports/queries";
 import { notAllowed } from "@/lib/reports/sending";
 import { emailSettings, mayEmail } from "@/lib/resend/rules";
+import { AllowRetryButton, PauseButton } from "../automation";
 import { IntroForm } from "./intro-form";
 import { OpenSend, SendPanel } from "./send-panel";
 
@@ -30,8 +32,10 @@ type Report = NonNullable<Awaited<ReturnType<typeof getReport>>>;
 export default async function ReportPage({ params }: PageProps<"/admin/reports/[companyId]">) {
   await requireAdmin();
   const { companyId } = await params;
-  const report = z.uuid().safeParse(companyId).success ? await getReport(companyId) : null;
+  const known = z.uuid().safeParse(companyId).success;
+  const report = known ? await getReport(companyId) : null;
   if (!report) notFound();
+  const automation = await getCompanyAutomation(companyId);
   const { company, due, ready, held, receiving, open, history } = report;
   // Nothing is prepared for a company that isn't receiving, or owed, a report.
   const sendable = !open && receiving && due && ready.length > 0;
@@ -43,6 +47,7 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
           recipientName: report.recipientName,
           intro: report.intro || null,
           leads: ready.map((item) => item.lead),
+          link: reportLink(process.env.NEXT_PUBLIC_APP_URL, report.fingerprint),
         })
       : null;
   const to = open ? open.recipient_email : report.recipientEmail;
@@ -77,6 +82,8 @@ export default async function ReportPage({ params }: PageProps<"/admin/reports/[
           <span>No report is due</span>
         )}
       </PageHeader>
+
+      <Automatic companyId={companyId} automation={automation} />
 
       <div className="grid items-start gap-8 xl:grid-cols-2">
         <div className="grid min-w-0 gap-6">
@@ -335,6 +342,46 @@ function Guarantee({ report, due }: { report: Report; due: NonNullable<Report["d
         If the period ends under {GUARANTEED_LEADS}, refund the full plan price to their card. Earlier
         refunds or discounts don&apos;t change that.
       </p>
+    </section>
+  );
+}
+
+function Automatic({
+  companyId,
+  automation: { pause, last },
+}: {
+  companyId: string;
+  automation: Awaited<ReturnType<typeof getCompanyAutomation>>;
+}) {
+  return (
+    <section
+      aria-labelledby="automatic"
+      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+    >
+      <div className="grid min-w-0 gap-1">
+        <h2 id="automatic" className="text-section font-semibold">
+          Automatic delivery{pause ? " is paused for this customer" : ""}
+        </h2>
+        {pause ? (
+          <p className="text-muted-foreground wrap-anywhere">
+            {pause.reason} ({pause.paused_by_email}, {formatInstant(new Date(pause.at))})
+          </p>
+        ) : null}
+        {last ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusMark status={OUTCOMES[last.outcome as keyof typeof OUTCOMES]} />
+            <span className="text-xs text-muted-foreground wrap-anywhere">
+              {formatInstant(new Date(last.at))}. {last.detail}
+            </span>
+          </p>
+        ) : (
+          <p className="text-muted-foreground">No scheduled run has had anything to say yet.</p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {last?.outcome === "gave_up" ? <AllowRetryButton companyId={companyId} /> : null}
+        <PauseButton companyId={companyId} paused={Boolean(pause)} />
+      </div>
     </section>
   );
 }

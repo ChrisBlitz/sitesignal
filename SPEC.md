@@ -396,6 +396,20 @@ Approved by the owner on December 28, 2026:
 
 Each report must clearly state that the businesses are potential opportunities and are not confirmed to be seeking cleaning services.
 
+### Automatic delivery (M24)
+
+Requested by the owner on December 29, 2026. It changes Flow D: with automatic delivery on, a due report is sent
+without an administrator reviewing it first.
+
+- It is **off until an administrator turns it on**, and can be paused for one customer.
+- It sends only what an administrator could send by hand, through the same database rules. It adds no new way for a
+  lead to qualify, be assigned or be delivered.
+- Cadence is the one already documented: a report is due on day 14 of the billing period and two days before it
+  ends, and a top-up by the last day only while the customer is short of six after both.
+- At most one automatic report per customer per day. A report with no lead ready is not sent, and the reason is
+  shown to administrators.
+- The email links to the report in the customer's account; the link needs sign-in.
+
 Use Resend for delivery.
 
 Record:
@@ -649,8 +663,8 @@ Do not build multiple pricing tiers without approval.
 4. System checks for duplicate assignments.
 5. System determines guarantee eligibility.
 6. Report is generated.
-7. Administrator reviews the report.
-8. Administrator sends the report.
+7. Administrator reviews the report (skipped when automatic delivery is on, see 4.7).
+8. Administrator, or the scheduled job, sends the report.
 9. Delivery status is recorded.
 
 ## Flow E: Monthly Credit

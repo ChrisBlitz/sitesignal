@@ -1,13 +1,18 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { sentLeadSchema } from "@/lib/customer-leads/sent-lead";
 import { mayEmail, type EmailSettings } from "@/lib/resend/rules";
 import { sendEmail } from "@/lib/resend/send";
 import { createClient } from "@/lib/supabase/server";
-import { renderReportEmail } from "./email";
+import type { Database } from "@/types/database";
+import { renderReportEmail, reportLink } from "./email";
 import { parseDraft } from "./queries";
 
-export type SendResult = { sent: true } | { error: string };
+export type SendResult =
+  | { sent: true }
+  /** `unconfirmed` may be tried again with the same key; `refused` left nothing behind. */
+  | { error: string; kind?: "refused" | "unconfirmed" | "held" | "expired" };
 
 const NOTHING = "Nothing was sent.";
 const UNCONFIRMED =
@@ -16,15 +21,25 @@ const UNCONFIRMED =
 export const notAllowed = (address: string) =>
   `This system may not email ${address}. Outside production only allowed addresses receive mail.`;
 
-const prove = (settings: EmailSettings, message: string) =>
+export const prove = (settings: EmailSettings, message: string) =>
   createHmac("sha256", settings.proofSecret).update(message).digest("hex");
 
 const NOT_STORED = `${NOTHING} The sending secret doesn't match the database. Run pnpm email:secrets.`;
 
-/** Takes one attempt at a send already written down, and records what happened. */
-export async function deliver(sendId: string, settings: EmailSettings): Promise<SendResult> {
-  const supabase = await createClient();
-  const claim = await supabase.rpc("claim_send", {
+/** How the scheduled job reaches the database: with no signed-in user. */
+export type JobDatabase = SupabaseClient<Database>;
+
+/**
+ * Takes one attempt at a send already written down, and records what happened.
+ * The scheduled job passes its own connection; an admin's session is the default.
+ */
+export async function deliver(
+  sendId: string,
+  settings: EmailSettings,
+  job?: JobDatabase,
+): Promise<SendResult> {
+  const supabase = job ?? (await createClient());
+  const claim = await supabase.rpc(job ? "job_claim" : "claim_send", {
     p_send_id: sendId,
     p_proof: prove(settings, `claim.${sendId}`),
   });
@@ -39,11 +54,15 @@ export async function deliver(sendId: string, settings: EmailSettings): Promise<
   if (taken.result === "not_set_up") return { error: NOT_STORED };
   if (taken.result === "busy") return { error: "It is being sent right now. Wait a minute." };
   if (taken.result === "expired") {
-    return { error: "Too long has passed to send it again safely. Settle it by hand below." };
+    return {
+      error: "Too long has passed to send it again safely. Settle it by hand below.",
+      kind: "expired",
+    };
   }
   if (taken.result === "held") {
     return {
       error: "Not sent again: a lead or the company no longer qualifies. Settle it by hand below.",
+      kind: "held",
     };
   }
   if (taken.result !== "claimed") return { error: "It was already settled. Reload the page." };
@@ -57,26 +76,26 @@ export async function deliver(sendId: string, settings: EmailSettings): Promise<
     : ({ kind: "rejected", error: notAllowed(taken.to) } as const);
 
   if (outcome.kind === "accepted") {
-    const recorded = await supabase.rpc("record_send_accepted", {
+    const recorded = await supabase.rpc(job ? "job_accepted" : "record_send_accepted", {
       p_send_id: sendId,
       p_message_id: outcome.id,
       p_proof: prove(settings, `accepted.${sendId}.${outcome.id}`),
     });
     // The email left. Trying again is safe: the provider won't send it twice.
-    if (recorded.error || recorded.data !== "sent") return { error: UNCONFIRMED };
+    if (recorded.error || recorded.data !== "sent") return { error: UNCONFIRMED, kind: "unconfirmed" };
     return { sent: true };
   }
   const rejected = outcome.kind === "rejected";
-  const recorded = await supabase.rpc("record_send_failure", {
+  const recorded = await supabase.rpc(job ? "job_failed" : "record_send_failure", {
     p_send_id: sendId,
     p_error: outcome.error,
     p_rejected: rejected,
     p_proof: prove(settings, `failed.${sendId}.${rejected}`),
   });
   if (!recorded.error && recorded.data === "failed") {
-    return { error: `${NOTHING} The email service refused it: ${outcome.error}` };
+    return { error: `${NOTHING} The email service refused it: ${outcome.error}`, kind: "refused" };
   }
-  return { error: UNCONFIRMED };
+  return { error: UNCONFIRMED, kind: "unconfirmed" };
 }
 
 /** Writes down exactly what was previewed, then sends it. */
@@ -104,6 +123,7 @@ export async function sendReport(
     recipientName: draft.recipientName,
     intro: draft.intro || null,
     leads: leads.map((item) => sentLeadSchema.parse(item.lead)),
+    link: reportLink(process.env.NEXT_PUBLIC_APP_URL, fingerprint),
   });
   const begun = await supabase.rpc("begin_report_send", {
     p_company_id: companyId,

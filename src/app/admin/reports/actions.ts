@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { emailSettings } from "@/lib/resend/rules";
 import { deliver, sendReport, type SendResult } from "@/lib/reports/sending";
-import { introSchema, resolutionSchema } from "@/lib/validation/reports";
+import { introSchema, reasonSchema, resolutionSchema } from "@/lib/validation/reports";
 
 export async function saveIntro(input: unknown, values: unknown) {
   await requireAdmin();
@@ -88,5 +88,69 @@ export async function resolve(input: unknown, values: unknown) {
     return { error: "Nothing was changed. The email service has confirmed it accepted this." };
   }
   if (data !== "saved") return { error: "Nothing was changed. It had already been settled." };
+  return undefined;
+}
+
+const NOT_CHANGED = "Nothing was changed.";
+
+/** The reason given, or what to say about it. */
+function reasonFrom(
+  values: unknown,
+): string | { error: string; fields: Record<string, string> } {
+  const parsed = reasonSchema.safeParse(values);
+  return parsed.success
+    ? parsed.data.reason
+    : {
+        error: "Check the field marked below.",
+        fields: { reason: parsed.error.issues[0].message },
+      };
+}
+
+/** Turns scheduled delivery on or off for everyone. */
+export async function setAutomation(input: unknown, values: unknown) {
+  await requireAdmin();
+  const target = z.object({ enabled: z.boolean() }).safeParse(input);
+  if (!target.success) return { error: `${NOT_CHANGED} Reload the page and try again.` };
+  const why = reasonFrom(values);
+  if (typeof why !== "string") return why;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_report_automation", {
+    p_enabled: target.data.enabled,
+    p_reason: why,
+  });
+  if (error) return { error: `${NOT_CHANGED} Try again in a minute.` };
+  revalidatePath("/admin", "layout");
+  return undefined;
+}
+
+export async function setPause(input: unknown, values: unknown) {
+  await requireAdmin();
+  const target = z.object({ companyId: z.uuid(), paused: z.boolean() }).safeParse(input);
+  if (!target.success) return { error: `${NOT_CHANGED} Reload the page and try again.` };
+  const why = reasonFrom(values);
+  if (typeof why !== "string") return why;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_report_pause", {
+    p_company_id: target.data.companyId,
+    p_paused: target.data.paused,
+    p_reason: why,
+  });
+  if (error) return { error: `${NOT_CHANGED} Try again in a minute.` };
+  if (data === "gone") return { error: `${NOT_CHANGED} That company no longer exists.` };
+  revalidatePath("/admin", "layout");
+  return undefined;
+}
+
+/** Lets the job try a company again after it gave up. Every sending rule still applies. */
+export async function allowRetry(input: unknown) {
+  await requireAdmin();
+  const target = z.object({ companyId: z.uuid() }).safeParse(input);
+  if (!target.success) return { error: `${NOT_CHANGED} Reload the page and try again.` };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("allow_report_retry", {
+    p_company_id: target.data.companyId,
+  });
+  if (error || data !== "saved") return { error: `${NOT_CHANGED} Try again in a minute.` };
+  revalidatePath("/admin", "layout");
   return undefined;
 }

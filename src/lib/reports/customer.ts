@@ -67,12 +67,19 @@ export async function listMyReports() {
     intro: report.intro,
     assignmentIds: report.assignment_ids,
     periodLeads: report.period_leads,
+    preparedAt: report.prepared_at,
+    /** The email service said it couldn't deliver this one's email. */
+    emailProblem: report.email_problem,
+    linkKey: report.link_key,
   }));
 }
 
-/** One report with its leads as they were sent, or null when it isn't this company's. */
+/**
+ * One report with its leads as they were sent, or null when it isn't this
+ * company's. It is found by its id, or by the key its email links to.
+ */
 export async function getMyReport(id: string) {
-  const report = (await listMyReports()).find((r) => r.id === id);
+  const report = (await listMyReports()).find((r) => r.id === id || r.linkKey === id);
   if (!report) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
