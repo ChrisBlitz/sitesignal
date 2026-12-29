@@ -18,10 +18,12 @@ import {
   listQueue,
 } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
-import { getPermit } from "@/lib/permits/queries";
+import { opportunityFor } from "@/lib/permits/opportunity";
+import { getPermit, listCountyRecords } from "@/lib/permits/queries";
 import { PERMIT_STATUSES, type PermitStatus, type ResearchStatus } from "@/lib/ui/statuses";
 import { BLANK_DRAFT } from "@/lib/validation/lead";
 import { ConflictWarning } from "../../conflict-warning";
+import { OpportunityPanel } from "../../opportunity-panel";
 import { Decided } from "../decided";
 import { ResearchHistory } from "../history";
 import { ResearchQueue } from "../queue";
@@ -77,6 +79,7 @@ export default async function ResearchPermitPage({
   const main = research?.permits.find((p) => p.id === research.mainPermitId) ?? permit;
   const open = status === "new" || status === "in_research";
   const projectType = main.project_type as ProjectType;
+  const opportunity = opportunityFor(main, await listCountyRecords(main.id));
 
   const record = (
     <>
@@ -87,6 +90,7 @@ export default async function ResearchPermitPage({
             from this permit.
           </p>
         ) : null}
+        <OpportunityPanel opportunity={opportunity} />
         <section aria-labelledby="record">
           <h2 id="record" className="mb-2 text-section font-semibold">
             Original permit

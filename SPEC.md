@@ -192,6 +192,9 @@ Initial methods:
 - Upload of the county's monthly Excel permit report (added December 28, 2026; M19, complete). A person downloads the
   file; the app does not fetch it. A county row that differs from what is held is flagged for review and never overwrites a permit.
 
+Permits are classified and scored by fixed rules to order research (added December 29, 2026; M20). It is not
+qualification: nothing is stored, and no score counts toward the guarantee. See `handoff.md`.
+
 Do not assume automated access to county permit databases is available or permitted.
 
 Each permit must contain:

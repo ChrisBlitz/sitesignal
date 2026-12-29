@@ -10,9 +10,11 @@ import { dayOf, formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { getConflicts } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
+import { opportunityFor } from "@/lib/permits/opportunity";
 import { getPermit, listCountyRecords, listPermitEdits } from "@/lib/permits/queries";
 import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { ConflictWarning } from "../../conflict-warning";
+import { OpportunityPanel } from "../../opportunity-panel";
 import { RemoveImported } from "../remove-imported";
 import { CountyRecords } from "./county-records";
 import { EditHistory } from "./history";
@@ -140,6 +142,11 @@ export default async function PermitPage({
           </div>
         </dl>
       </section>
+      {removed ? null : (
+        <div className="mt-6 max-w-2xl">
+          <OpportunityPanel opportunity={opportunityFor(permit, records)} />
+        </div>
+      )}
       {permit.import_id && isNew && !removed ? (
         <div className="mt-6 max-w-2xl">
           <RemoveImported target={{ permitId: permit.id }} label="Remove imported permit" />

@@ -146,3 +146,17 @@ export async function listOpenCountyChanges() {
   if (error) throw new Error("Could not load county changes", { cause: error });
   return { rows: data, total: count ?? 0 };
 }
+
+/** Rows of county files that were never imported, each file counted once. */
+export async function countCountyLeftOut() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("permit_imports")
+    .select("file_sha256, left_out_count")
+    .eq("format", "county")
+    .order("imported_at")
+    .limit(1000);
+  if (error) throw new Error("Could not load imports", { cause: error });
+  const perFile = new Map(data.map((row) => [row.file_sha256, row.left_out_count]));
+  return [...perFile.values()].reduce((sum, count) => sum + count, 0);
+}

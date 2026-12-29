@@ -345,8 +345,10 @@ Each notes when it is built.
   live payments are still not approved.
 - **M19 (county report import, responsive and accessibility QA) is complete.** The owner approved the implementation
   and asked for the QA and a real-file test before closing; both passed on December 29, 2026. See "County report
-  import (M19)" and "Responsive and accessibility QA (M19)". M20 has not been started. The security review and deploy
-  checklist that the first plan also put in its last milestone have not been done.
+  import (M19)" and "Responsive and accessibility QA (M19)". The security review and deploy checklist that the first
+  plan also put in its last milestone have not been done.
+- **M20 (permit classification and scoring) is built, awaiting the owner's approval to close.** See "Permit
+  classification (M20)". M21 has not been started.
 
 ## Known limitations carried forward
 
@@ -761,6 +763,36 @@ Tested with the county's October and November 1–15, 2026 files on a throwaway 
   no focus ring, invalid description lists, a skipped heading level, checkbox and button labels, and small targets.
 - The sweep was run by hand in Chromium and is not part of the test suite. Empty and error states were not audited
   separately. Safari, Firefox, real phones and screen readers are untested.
+
+## Permit classification (M20)
+
+Approved by the owner on December 29, 2026:
+
+1. Classification is worked out when an admin views it, not stored. No migration.
+2. Permits for business types not served are excluded but stay one filter away. The served types are unchanged.
+3. The owner uploads the county files to see real permits; nothing was loaded into their database.
+
+As built:
+
+- Every permit is Relevant, Potentially relevant, Insufficient information or Excluded, with a confidence, an
+  explanation that separates what the permit says from what is assumed, and what is missing.
+- Permits that aren't excluded have a score from 0 to 100. It only orders the research queue. Cost, applicant and age
+  aren't scored.
+- The research queue sorts by score and hides excluded permits that nobody has started on. A panel on the research and
+  permit pages explains each. "Permit summary" counts them by month, project type and reason.
+- The rules are in `src/lib/permits/classify.ts`. Change them there, with their tests.
+- Classification writes nothing. It never changes research status, qualifies a lead or counts toward the guarantee,
+  and customers see none of it.
+- On the October and November 1–15, 2026 county files: 3 relevant, 12 potentially relevant, 9 insufficient and 45
+  excluded. So 24 permits need research.
+
+Limitations:
+
+- It matches words. It will misread some descriptions, and the rules were written while looking at those 69 permits,
+  so no accuracy is known.
+- No history of past scores, and no way to override a class.
+- Every view classifies all the permits it covers. That is fine for thousands; far more would call for storing
+  results.
 
 ## Delivered leads
 

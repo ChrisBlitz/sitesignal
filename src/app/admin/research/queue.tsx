@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { StatusMark } from "@/components/status-mark";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import type { listQueue } from "@/lib/leads/queries";
+import { EXCLUSIONS, PERMIT_CLASSES } from "@/lib/permits/classify";
 import { RESEARCH_STATUSES, type ResearchStatus } from "@/lib/ui/statuses";
 
 type QueueRow = Awaited<ReturnType<typeof listQueue>>["rows"][number];
@@ -29,6 +30,11 @@ export function ResearchQueue({ rows, current }: { rows: QueueRow[]; current?: s
             </span>
             <span className="text-xs text-muted-on-tint">
               {PROJECT_TYPES[permit.project_type as ProjectType]}, {permit.city}
+            </span>
+            <span className="text-xs">
+              {permit.opportunity.exclusion
+                ? `Excluded: ${EXCLUSIONS[permit.opportunity.exclusion]}`
+                : `${PERMIT_CLASSES[permit.opportunity.class]}, score ${permit.opportunity.score}`}
             </span>
             <StatusMark
               className="text-xs"

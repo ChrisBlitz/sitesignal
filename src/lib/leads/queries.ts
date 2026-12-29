@@ -1,4 +1,5 @@
 import "server-only";
+import { loadOpportunities, selectQueue, type QueueFilters } from "@/lib/permits/opportunity";
 import { createClient } from "@/lib/supabase/server";
 import {
   BLANK_DRAFT,
@@ -16,30 +17,16 @@ import type { Database } from "@/types/database";
 export const QUEUE_PER_PAGE = 50;
 const OPEN_STATUSES = ["new", "in_research"];
 
-/** Permits still to be researched: New and In research, newest first. */
-export async function listQueue(page = 1) {
-  const supabase = await createClient();
+/** Permits still to be researched: New and In research, best prospects first. */
+export async function listQueue({ show = "", sort = "score", page = 1 }: Partial<QueueFilters> = {}) {
+  const open = await loadOpportunities(await createClient(), OPEN_STATUSES);
+  const rows = selectQueue(open, { show, sort });
   const from = (page - 1) * QUEUE_PER_PAGE;
-  const { data, count, error } = await supabase
-    .from("permits")
-    .select(
-      "id, permit_number, address, city, project_type, issue_date, research_status, link:lead_permits(lead:leads!lead_permits_lead_id_fkey(business_name))",
-      { count: "exact" },
-    )
-    .is("removed_at", null)
-    .in("research_status", OPEN_STATUSES)
-    .order("issue_date", { ascending: false })
-    .order("permit_number", { ascending: false })
-    .order("id")
-    .range(from, from + QUEUE_PER_PAGE - 1);
-  if (error?.code === "PGRST103") return { rows: [], total: 0 };
-  if (error) throw new Error("Could not load the research queue", { cause: error });
   return {
-    rows: data.map(({ link, ...permit }) => ({
-      ...permit,
-      businessName: link?.lead?.business_name ?? "",
-    })),
-    total: count ?? 0,
+    rows: rows.slice(from, from + QUEUE_PER_PAGE),
+    total: rows.length,
+    /** Excluded permits the default view leaves out. */
+    hidden: show ? 0 : open.length - rows.length,
   };
 }
 
