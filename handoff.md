@@ -328,8 +328,10 @@ Each notes when it is built.
 - **M10 (companies, onboarding, settings) is complete.** The owner approved it on December 28, 2026, subject to a
   migration-safety and blocking check. That check led to a follow-up migration
   (`20261229070000_companies_existing_records.sql`).
-- **M11 (matching) is built and awaits the owner's approval to close.** The plan and its three decisions were
-  approved on December 28, 2026 (`docs/m11-plan.md`). M12 is not started.
+- **M11 (matching) is complete.** The plan and its three decisions were approved on December 28, 2026
+  (`docs/m11-plan.md`), and the owner approved closing it the same day (commits `0040da5`, `b84b0d8`, `7703e08`).
+- M12 (customer leads) is **not started**. The owner has yet to decide whether a blocked company can see leads
+  already delivered to it.
 
 ## Known limitations carried forward
 

@@ -1,6 +1,6 @@
 # M11 plan: matching
 
-Status: **approved with the three recommendations below, and built on December 28, 2026. Awaiting approval to close.**
+Status: **approved with the three recommendations below, built, and closed by the owner on December 28, 2026.**
 
 Where the build differs from this plan:
 

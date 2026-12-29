@@ -6,7 +6,7 @@ Requirements, in order of priority: `handoff.md`, `SPEC.md`, `CLAUDE.md`. Visual
 
 ## Status
 
-M1 to M10 are complete. M11 (matching) is built and awaits the owner's approval. Details: "Milestone status" in `handoff.md`.
+M1 to M11 are complete. M12 is not started. Details: "Milestone status" in `handoff.md`.
 
 ## Run it
 
