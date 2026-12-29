@@ -202,8 +202,9 @@ business may have several locations; each stays a separate lead opportunity. Thi
 qualification: it verifies no contact and counts toward nothing. See `handoff.md`.
 
 For a confirmed business, administrators can record phones, emails and contact people with the source of each (added
-December 29, 2026; M22). A found detail is not verified. Verification remains the lead's: a real human response
-confirming the business identity and location. No outreach is sent. See `handoff.md`.
+December 29, 2026; M22, complete). A found detail is not verified. Verification remains the lead's: a real human response
+confirming the business identity and location. No outreach is sent. "Do not contact" currently warns the
+administrator only; any future outreach must enforce it before sending. See `handoff.md`.
 
 Do not assume automated access to county permit databases is available or permitted.
 

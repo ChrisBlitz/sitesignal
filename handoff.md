@@ -352,8 +352,9 @@ Each notes when it is built.
 - **M21 (business identification) is complete.** The owner approved closing it on December 29, 2026; the code is
   commit `21ce600`. It has not been tried on real county permits, and the alternate-name duplicate gap must be fixed
   before larger-scale lead creation. See "Business identification (M21)".
-- **M22 (contact research) is built and tested, and awaits the owner's closure.** Approved December 29, 2026. It has not
-  been tried on real businesses. See "Contact research (M22)". M23 has not been started.
+- **M22 (contact research) is complete.** The owner approved closing it on December 29, 2026; the code is commit
+  `b452bb5`. It has not been tried on real businesses. Any future outreach must enforce do-not-contact before
+  sending. See "Contact research (M22)". M23 has not been started.
 
 ## Known limitations carried forward
 
@@ -882,15 +883,30 @@ As built:
 - Admin only. No lead, qualification requirement, guarantee count, billing record or delivered report is changed.
 - Code: `src/lib/contacts/`, migration `20261229190000_contact_research.sql`.
 
-Limitations:
+Limitations recorded at closure (December 29, 2026):
 
-- **Not tried on real businesses.** How often a website, phone, email or person can be found, and how long it takes,
-  are unmeasured.
+1. **No real-business research trial has been done.** How often a website, phone, email or person can be found, and how
+   long it takes, are unmeasured.
+2. **Erasing doesn't remove copies.** A name or number already saved on a lead, or in a delivered report, stays there.
+3. **"Do not contact" warns but doesn't prevent delivery.** A lead holding that number can still be matched and
+   delivered.
+4. **The alternate-name duplicate gap is unresolved and must be fixed before larger-scale lead creation** (see
+   "Business identification (M21)"). M22's warning for the same number under another name looks only at leads at that
+   location and doesn't close it.
+
+**Requirement for any future outreach: enforce do-not-contact before sending.** Nothing may send or call until this is
+built and tested. Today's flag is not enough to enforce from:
+
+- It marks one recorded contact. The same value recorded for another business, or for one location only, isn't marked,
+  and flagging a person doesn't flag their direct phone or email. Enforcement has to match on the value itself.
+- Erasing a flagged contact removes the value, so the refusal is lost and the value can be added again. Enforcement
+  needs a suppression record that survives erasure.
+
+How to build it is not designed or approved.
+
+Smaller limits:
+
 - Source links are recorded, not opened or checked. "Source-supported" reflects what the admin said the source shows.
-- **Erase does not reach leads.** A name or number already saved on a lead, or in a delivered report, stays there.
-- "Do not contact" only warns. A lead holding that number can still be matched and delivered.
-- The warning for the same number under another name looks at leads at that location, not at every recorded contact.
-  It does not close the alternate-name duplicate gap.
 - Verification is read from the lead as it is now. The app records no separate date or history for it here.
 - A contact's value can't be edited: reject it and add the right one. To bring back an erased detail, add it again.
 - The contact queue reads up to 1,000 confirmed places and 5,000 contacts.
@@ -956,6 +972,7 @@ Limitations:
 
 ## Still required before launch
 
+- Before any outreach is sent: enforce do-not-contact (see "Contact research (M22)").
 - Before larger-scale lead creation: close the alternate-name duplicate gap (see "Business identification (M21)").
 - The registration test on hosted Supabase (`docs/hosted-registration-test.md`). Not yet run.
 - A verified email domain and Resend configuration.
