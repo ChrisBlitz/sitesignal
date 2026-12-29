@@ -197,7 +197,7 @@ describe("recording what Stripe says", () => {
     expect(access(c.id)).toBe("none");
   });
 
-  it("records a refund made in Stripe, and keeps the most it has seen", async () => {
+  it("records a refund made in Stripe", async () => {
     const { c, sync } = await subscribed();
     await sync();
     const [first] = await periods(c.id);

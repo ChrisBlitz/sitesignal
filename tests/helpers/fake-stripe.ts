@@ -48,6 +48,10 @@ export async function fakeStripe(port = 0) {
   const intents = new Map<string, Record_>();
   const charges = new Map<string, Record_>();
   const sessions = new Map<string, Record_>();
+  const refunds = new Map<string, Record_>();
+  const disputes: Record_[] = [];
+  /** How the next refunds behave. "lose": made, but the answer never arrives. */
+  let refundMode: "succeeded" | "pending" | "refuse" | "lose" = "succeeded";
   const replies = new Map<string, unknown>();
   const requests: { method: string; path: string; body: Record<string, string> }[] = [];
   let url = "";
@@ -87,9 +91,9 @@ export async function fakeStripe(port = 0) {
   }
 
   function collect(invoice: Record_) {
-    const charge = { id: id("ch"), customer: invoice.customer, amount_refunded: 0 };
+    const charge = { id: id("ch"), customer: invoice.customer, amount_refunded: 0, disputed: false };
     charges.set(charge.id, charge);
-    const intent = { id: id("pi"), latest_charge: charge.id };
+    const intent = { id: id("pi"), customer: invoice.customer, latest_charge: charge.id };
     intents.set(intent.id, intent);
     invoice.payment_intent_for_test = intent.id;
     invoice.charge_for_test = charge.id;
@@ -120,6 +124,20 @@ export async function fakeStripe(port = 0) {
     subscriptions.set(subscription.id, subscription);
     bill(subscription, at, session.discounted, true);
     return subscription;
+  }
+
+  function addRefund(intent: string, amount: number, metadata: Record_, status: string) {
+    const refund = {
+      id: id("re"),
+      object: "refund",
+      payment_intent: intent,
+      amount,
+      metadata,
+      status,
+      failure_reason: null as string | null,
+    };
+    refunds.set(refund.id, refund);
+    return refund;
   }
 
   function parse(text: string) {
@@ -165,6 +183,23 @@ export async function fakeStripe(port = 0) {
       return { ...intent, latest_charge: charges.get(intent.latest_charge) };
     }
     if (name === "charges") return charges.get(key!);
+    if (name === "disputes") {
+      return list(disputes.filter((d) => d.payment_intent === query.get("payment_intent")));
+    }
+    if (name === "refunds") {
+      if (method === "GET") {
+        const intent = query.get("payment_intent");
+        return list([...refunds.values()].filter((r) => r.payment_intent === intent).reverse());
+      }
+      if (refundMode === "refuse") return undefined;
+      const metadata = Object.fromEntries(
+        Object.entries(body)
+          .filter(([field]) => field.startsWith("metadata["))
+          .map(([field, value]) => [field.slice(9, -1), value]),
+      );
+      const status = refundMode === "pending" ? "pending" : "succeeded";
+      return addRefund(body.payment_intent, Number(body.amount), metadata, status);
+    }
     if (name === "checkout/sessions") {
       if (method === "GET") return list(of(sessions, customer));
       const session: Record_ = {
@@ -230,6 +265,9 @@ export async function fakeStripe(port = 0) {
     const result =
       (idempotency && replies.get(idempotency)) || answer(method, path, address.searchParams, body);
     if (idempotency && result) replies.set(idempotency, result);
+    if (refundMode === "lose" && method === "POST" && path === "/v1/refunds") {
+      return void response.socket?.destroy();
+    }
     response.writeHead(result ? 200 : 404, { "content-type": "application/json" });
     response.end(
       JSON.stringify(result ?? { error: { type: "invalid_request_error", message: "No such object" } }),
@@ -265,8 +303,20 @@ export async function fakeStripe(port = 0) {
       collect(invoice);
       subscriptions.get(invoice.parent.subscription_details.subscription)!.status = "active";
     },
+    /** A refund made by hand in Stripe's dashboard. */
     refund(invoiceId: string, cents: number) {
-      charges.get(invoices.get(invoiceId)!.charge_for_test)!.amount_refunded = cents;
+      addRefund(invoices.get(invoiceId)!.payment_intent_for_test, cents, {}, "succeeded");
+    },
+    refunds,
+    setRefundMode(mode: typeof refundMode) {
+      refundMode = mode;
+    },
+    /** As after 24 hours, when Stripe no longer remembers a key. */
+    forgetKeys: () => replies.clear(),
+    dispute(invoiceId: string, status = "needs_response") {
+      const invoice = invoices.get(invoiceId)!;
+      charges.get(invoice.charge_for_test)!.disputed = true;
+      disputes.push({ id: id("dp"), payment_intent: invoice.payment_intent_for_test, status });
     },
     close: () =>
       new Promise<void>((done) => {

@@ -62,6 +62,8 @@ async function company(name: string): Promise<Account> {
 
 const sendId = crypto.randomUUID();
 const eventId = `event-${sendId}`;
+const periodId = crypto.randomUUID();
+const refundId = crypto.randomUUID();
 
 beforeAll(async () => {
   const counties = await service.from("counties").select("id, name");
@@ -148,6 +150,28 @@ beforeAll(async () => {
     ],
     ["stripe_events", { event_id: eventId, type: "invoice.paid" }],
     ["billing_flags", { company_id: beta.companyId, kind: "dispute", ref: sendId }],
+    [
+      "billing_periods",
+      {
+        id: periodId,
+        company_id: beta.companyId,
+        starts_at: "2020-01-01T00:00:00Z",
+        ends_at: "2020-02-01T00:00:00Z",
+        plan_cents: 15000,
+        status: "paid",
+      },
+    ],
+    [
+      "guarantee_refunds",
+      {
+        id: refundId,
+        billing_period_id: periodId,
+        company_id: beta.companyId,
+        leads_delivered: 0,
+        amount_cents: 15000,
+        status: "approved",
+      },
+    ],
     ["report_send_items", { send_id: sendId, assignment_id: beta.companyId, lead_id: leadId, lead: {} }],
     ["email_events", { event_id: eventId, message_id: eventId, kind: "bounced", at: "2026-01-01T00:00:00Z" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
@@ -354,8 +378,8 @@ const TABLES: Record<
     update: { kind: "delivered" },
   },
   billing_periods: {
-    ownerColumn: "company_id",
-    owner: () => beta.companyId,
+    ownerColumn: "id",
+    owner: () => periodId,
     insert: () => ({
       company_id: alpha.companyId,
       starts_at: "2026-01-01T00:00:00Z",
@@ -364,6 +388,24 @@ const TABLES: Record<
       status: "paid",
     }),
     update: { charged_cents: 0 },
+  },
+  guarantee_refunds: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({
+      billing_period_id: periodId,
+      company_id: alpha.companyId,
+      leads_delivered: 0,
+      amount_cents: 15000,
+      status: "approved",
+    }),
+    update: { status: "succeeded" },
+  },
+  guarantee_refund_events: {
+    ownerColumn: "refund_id",
+    owner: () => refundId,
+    insert: () => ({ refund_id: refundId, status: "succeeded", attempt: 1 }),
+    update: { status: "succeeded" },
   },
   billing_flags: {
     ownerColumn: "company_id",
