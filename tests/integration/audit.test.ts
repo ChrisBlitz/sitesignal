@@ -271,8 +271,10 @@ describe("C2: adding a permit to a decided lead", () => {
       const first = await addPermit();
       await qualifyPermit(admin.client, first, named());
       const later = await addPermit(await addressOf(first));
+      // Both pages were opened before either acted.
+      const seen = (await leadOf(first))!.updated_at;
       const [added, marked] = await Promise.all([
-        attach(first, later, "qualified"),
+        attach(first, later, "qualified", seen),
         incorrect(first),
       ]);
       expect([added.data, marked.data].filter((r) => r === "saved")).toHaveLength(1);
