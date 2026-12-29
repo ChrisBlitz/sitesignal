@@ -1108,6 +1108,9 @@ recommendation.
 - Cards now show research and conflicts, and a typed duplicate name is refused (migration
   `20261229260000_candidate_same_name.sql`). Permit BLDC-2026-016701 still has two entries for one business, left for
   the owner to join with "Same business".
+- Unexplained intermittent failure, December 29: `research.spec.ts` "a draft can be completed and saved with the
+  keyboard" once showed no "Draft saved." within 5 seconds in a full run. That screen was not changed. It did not
+  recur in 112 repeats of the file, alone and under load. If it recurs, keep the trace before the copy is removed.
 
 ## Test data in the local database (checked December 29, 2026)
 
