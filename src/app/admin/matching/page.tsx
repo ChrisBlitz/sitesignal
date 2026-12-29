@@ -20,6 +20,7 @@ import {
 } from "@/lib/matching/eligibility";
 import { getMatching, getMatchingLead } from "@/lib/matching/queries";
 import { requireAdmin } from "@/lib/permissions";
+import { LEAD_STATUSES, type LeadStatus } from "@/lib/ui/statuses";
 import { parsePermitFilters } from "@/lib/validation/permit";
 import { MatchAction } from "./match-action";
 
@@ -165,7 +166,7 @@ export default async function MatchingPage({ searchParams }: PageProps<"/admin/m
 }
 
 async function Matching({ lead }: { lead: NonNullable<Awaited<ReturnType<typeof getMatchingLead>>> }) {
-  const { companies, removed } = await getMatching(lead.id);
+  const { companies, removed, statuses } = await getMatching(lead.id);
   const businessType = lead.business_type as BusinessType;
   const needed: Specialty = specialtyFor(businessType);
   const holders = companies
@@ -221,7 +222,9 @@ async function Matching({ lead }: { lead: NonNullable<Awaited<ReturnType<typeof 
                 <>
                   <span className="block font-medium wrap-anywhere">{holder.name}</span>
                   <span className="block text-xs">
-                    {holder.delivered_at ? `Sent ${day(holder.delivered_at)}` : "Assigned, not sent"}
+                    {holder.delivered_at
+                      ? `Sent ${day(holder.delivered_at)}. ${LEAD_STATUSES[(statuses.get(holder.assignment_id) ?? "not_contacted") as LeadStatus].label}`
+                      : "Assigned, not sent"}
                   </span>
                 </>
               ) : (

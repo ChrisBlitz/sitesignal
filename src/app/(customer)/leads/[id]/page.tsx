@@ -15,6 +15,8 @@ import { BUSINESS_TYPES, PROJECT_TYPES, type BusinessType, type ProjectType } fr
 import { requireCustomer } from "@/lib/permissions";
 import { PERMIT_STATUSES } from "@/lib/ui/statuses";
 import { DETAILS, DETAIL_KEYS, EVIDENCE_SOURCES, type EvidenceSource } from "@/lib/validation/lead";
+import { Dispute } from "./dispute";
+import { Tracking } from "./tracking";
 
 export const metadata: Metadata = { title: "Lead" };
 
@@ -40,7 +42,9 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   const { id } = await params;
   const found = z.uuid().safeParse(id).success ? await getMyLead(id) : null;
   if (!found) notFound();
-  const { lead, incorrect } = found;
+  const { lead, incorrect, dispute } = found;
+  // A lead found wrong, by us or through a dispute, offers no one to call.
+  const wrong = incorrect || dispute?.outcome === "confirmed";
 
   const phone = lead.contacts.find((c) => c.type === "phone");
   const email = lead.contacts.find((c) => c.type === "email");
@@ -50,7 +54,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
     contact ? dated(contact.checkedAt, "Verified") : { kind: "not_found" };
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <Link
         href="/leads"
         className="mb-3 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline phone:min-h-11"
@@ -61,7 +65,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
       <PageHeader
         title={lead.businessName}
         action={
-          incorrect ? undefined : (
+          wrong ? undefined : (
             <div className="flex flex-wrap gap-2">
               {email ? (
                 <Button asChild variant="outline">
@@ -100,7 +104,8 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         </p>
       ) : null}
 
-      <div className="grid gap-6">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="grid min-w-0 gap-6">
         <Facts title="Opportunity overview">
           <p className="mb-2 text-section wrap-anywhere">{lead.reason}</p>
           <FactRow
@@ -183,6 +188,25 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
             <span className="text-xs text-primary">Verified or Reviewed, with a date</span>
           </p>
         </section>
+
+          <Dispute
+            id={found.id}
+            dispute={
+              dispute && {
+                ...dispute,
+                openedOn: day(dispute.openedAt),
+              }
+            }
+            until={found.canDispute ? formatDay(found.disputeUntil) : null}
+          />
+        </div>
+
+        <Tracking
+          key={found.id}
+          id={found.id}
+          status={found.status}
+          notes={found.notes.map((note) => ({ id: note.id, body: note.body, on: day(note.at) }))}
+        />
       </div>
     </div>
   );

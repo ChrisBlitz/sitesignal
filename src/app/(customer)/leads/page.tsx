@@ -5,12 +5,14 @@ import { cn } from "cn";
 import { DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/states";
+import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
 import { leadsHref, parseLeadFilters } from "@/lib/customer-leads/filters";
 import { CUSTOMER_LEADS_PER_PAGE, getLeadSummary, listMyLeads } from "@/lib/customer-leads/queries";
 import { dayOf, formatDay } from "@/lib/dates";
 import { BUSINESS_TYPES, PROJECT_TYPES, type BusinessType, type ProjectType } from "@/lib/domain";
 import { requireCustomer } from "@/lib/permissions";
+import { LEAD_STATUSES, type LeadStatus } from "@/lib/ui/statuses";
 import { Filters } from "./filters";
 
 export const metadata: Metadata = { title: "Leads" };
@@ -39,7 +41,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
     getLeadSummary(),
     listMyLeads(filters),
   ]);
-  const filtered = Boolean(filters.q || filters.county || filters.type || filters.project);
+  const filtered = Boolean(filters.q || filters.county || filters.type || filters.project || filters.status);
   const pages = Math.max(1, Math.ceil(total / CUSTOMER_LEADS_PER_PAGE));
   const noun = (n: number) => (n === 1 ? "lead" : "leads");
 
@@ -93,8 +95,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
                       {lead.business_name}
                     </Link>
                     {lead.incorrect ? (
-                      <span className="block text-xs font-normal text-destructive">
-                        Incorrect
+                      <span className="block text-xs font-normal text-destructive">Incorrect</span>
+                    ) : lead.dispute_outcome ? (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {lead.dispute_outcome === "open"
+                          ? "Dispute being reviewed"
+                          : lead.dispute_outcome === "confirmed"
+                            ? "Dispute confirmed"
+                            : "Dispute not upheld"}
                       </span>
                     ) : null}
                   </>
@@ -126,6 +134,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
               {
                 key: "contact",
                 header: "Contact",
+                className: "compact:hidden phone:block",
                 cell: (lead) => (
                   <span className="inline-flex gap-2">
                     <Has icon={Phone} found={lead.has_phone} label="Phone" />
@@ -133,6 +142,11 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
                     <Has icon={User} found={lead.has_name} label="Named person" />
                   </span>
                 ),
+              },
+              {
+                key: "status",
+                header: "Outreach status",
+                cell: (lead) => <StatusMark status={LEAD_STATUSES[lead.status as LeadStatus]} />,
               },
             ]}
           />

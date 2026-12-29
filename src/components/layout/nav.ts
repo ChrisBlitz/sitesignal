@@ -1,6 +1,7 @@
 import {
   Building2,
   Clock,
+  Flag,
   CreditCard,
   FileText,
   House,
@@ -38,6 +39,7 @@ export const NAV: Record<AppVariant, NavItem[]> = {
     { href: "/admin/early-watch", label: "Early Watch", icon: Clock },
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/matching", label: "Matching", icon: Network },
+    { href: "/admin/disputes", label: "Disputes", icon: Flag },
     { href: "/admin/reports", label: "Reports", icon: FileText },
     { href: "/admin/billing", label: "Billing", icon: CreditCard },
   ],

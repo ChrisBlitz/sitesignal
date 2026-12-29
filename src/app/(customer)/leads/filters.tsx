@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { LeadFilters } from "@/lib/customer-leads/filters";
 import { BUSINESS_TYPES, PROJECT_TYPES } from "@/lib/domain";
+import { LEAD_STATUSES } from "@/lib/ui/statuses";
 
 /** A plain GET form, so filters live in the address and work with back and reload. */
 export function Filters({ filters, counties }: { filters: LeadFilters; counties: string[] }) {
@@ -16,7 +17,7 @@ export function Filters({ filters, counties }: { filters: LeadFilters; counties:
 
   // Follow the address when it changes from outside, without overwriting typing.
   useEffect(() => {
-    for (const name of ["q", "county", "type", "project"] as const) {
+    for (const name of ["q", "county", "type", "project", "status"] as const) {
       const field = form.current?.elements.namedItem(name) as HTMLInputElement | null;
       if (field && field !== document.activeElement) field.value = filters[name];
     }
@@ -45,6 +46,12 @@ export function Filters({ filters, counties }: { filters: LeadFilters; counties:
       label: "Project type",
       all: "All project types",
       options: Object.entries(PROJECT_TYPES),
+    },
+    {
+      name: "status",
+      label: "Outreach status",
+      all: "All statuses",
+      options: Object.entries(LEAD_STATUSES).map(([value, status]) => [value, status.label]),
     },
   ] as const;
 

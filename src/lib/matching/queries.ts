@@ -33,5 +33,14 @@ export async function getMatching(leadId: string) {
   if (companies.error || removed.error) {
     throw new Error("Could not load the companies", { cause: companies.error ?? removed.error });
   }
-  return { companies: companies.data, removed: removed.data };
+  // What each company that was sent this lead has done with it. Never their notes.
+  const sent = companies.data.flatMap((c) => (c.delivered_at ? [c.assignment_id] : []));
+  const events = await supabase
+    .from("lead_status_events")
+    .select("assignment_id, status")
+    .in("assignment_id", sent)
+    .order("id");
+  if (events.error) throw new Error("Could not load the companies", { cause: events.error });
+  const statuses = new Map(events.data.map((e) => [e.assignment_id, e.status]));
+  return { companies: companies.data, removed: removed.data, statuses };
 }
