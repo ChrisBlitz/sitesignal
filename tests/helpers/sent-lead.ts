@@ -59,8 +59,17 @@ export async function qualifiedLead(admin: Admin, number: string, name: string) 
   return { id, permitId: permit.data.id, name };
 }
 
-/** Assigns a lead and marks it sent, as reports will from M15. Returns the assignment's id. */
-export async function send(admin: Admin, leadId: string, companyId: string, at = new Date()) {
+/**
+ * Assigns a lead and marks it sent, as reports will from M15. Returns the
+ * assignment's id. The default is a moment ago: the database's clock can sit
+ * just behind this machine's, and a lead not yet delivered can't be disputed.
+ */
+export async function send(
+  admin: Admin,
+  leadId: string,
+  companyId: string,
+  at = new Date(Date.now() - 5000),
+) {
   const assigned = await admin.client.rpc("assign_lead", {
     p_lead_id: leadId,
     p_company_id: companyId,

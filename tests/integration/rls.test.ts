@@ -134,6 +134,7 @@ beforeAll(async () => {
     ["lead_assignments", { lead_id: leadId, company_id: beta.companyId, assigned_by: adminId }],
     ["assignment_events", { lead_id: leadId, company_id: beta.companyId, kind: "assigned" }],
     // Records about an assignment; no assignment is needed to protect them.
+    ["reports", { company_id: beta.companyId, intro: "Beta's" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
     ["lead_notes", { assignment_id: beta.companyId, company_id: beta.companyId, body: "Private" }],
     ["lead_disputes", { assignment_id: beta.companyId, company_id: beta.companyId, lead_id: leadId, reason: "Wrong" }],
@@ -312,6 +313,12 @@ const TABLES: Record<
     owner: () => beta.companyId,
     insert: () => ({ assignment_id: leadId, company_id: beta.companyId, lead_id: leadId, reason: "No" }),
     update: { outcome: "confirmed" },
+  },
+  reports: {
+    ownerColumn: "company_id",
+    owner: () => beta.companyId,
+    insert: () => ({ company_id: alpha.companyId, intro: "Planted" }),
+    update: { intro: "Hijacked" },
   },
   company_specialties: {
     ownerColumn: "company_id",

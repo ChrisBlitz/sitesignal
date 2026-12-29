@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(18);
+select plan(19);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -152,6 +152,11 @@ select ok(
     and not has_table_privilege('service_role', 'public.lead_notes', 'insert, update, delete, truncate')
     and not has_table_privilege('service_role', 'public.lead_disputes', 'insert, update, delete, truncate'),
   'the server key cannot write statuses, notes or disputes'
+);
+
+select ok(
+  not has_table_privilege('service_role', 'public.reports', 'insert, update, delete, truncate'),
+  'the server key cannot write reports'
 );
 
 select * from finish();

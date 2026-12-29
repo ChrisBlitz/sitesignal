@@ -491,6 +491,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"reports": {
+                  Row: {
+                    "company_id": string,"id": string,"intro": string | null,"updated_at": string,"updated_by": string | null,"updated_by_email": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"id"?: string,"intro"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"updated_by_email"?: string,"version"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"id"?: string,"intro"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"updated_by_email"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"users": {
                   Row: {
                     "created_at": string,"email": string,"id": string,"name": string,"report_emails": boolean,"updated_at": string
@@ -584,8 +604,21 @@ isOneToOne: true
 "reopen_research":
 { Args: { "p_permit_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
+"report_companies":
+{ Args: { "p_company_id"?: string }; Returns: {
+              "access": string,"anchor_date": string,"blocked": boolean,"company_id": string,"delivered_leads": number,"held_leads": number,"name": string,"onboarded": boolean,"ready_leads": number,"recipient_email": string,"recipient_name": string,"reports_sent": number
+            }[]
+                           },
+"report_items":
+{ Args: { "p_company_id": string }; Returns: {
+              "assignment_id": string,"lead": Json,"lead_id": string,"problem": string
+            }[]
+                           },
 "save_company_settings":
 { Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
+                           },
+"save_report_intro":
+{ Args: { "p_company_id": string,"p_intro": string,"p_version": number }; Returns: string
                            },
 "save_research":
 { Args: { "p_permit_id": string,"p_values": Json,"p_version": string }; Returns: Json

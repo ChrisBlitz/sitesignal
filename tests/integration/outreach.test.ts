@@ -255,7 +255,7 @@ describe("disputes", () => {
   it("can only be decided by an admin, with a message", async () => {
     const a = await company();
     const { ids } = await sentTo([a]);
-    await dispute(a, ids[0]);
+    expect(await dispute(a, ids[0])).toBe("opened");
     const id = await disputeId(ids[0]);
     for (const client of [a.client, anonClient()]) {
       const { error } = await client.rpc("decide_dispute", {
