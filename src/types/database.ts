@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"billing_periods": {
                   Row: {
-                    "as_of": string,"charged_cents": number,"company_id": string,"created_at": string,"ends_at": string,"id": string,"paid_at": string | null,"payment_intent_id": string | null,"plan_cents": number,"refunded_cents": number,"starts_at": string,"status": string,"stripe_invoice_id": string | null,"stripe_subscription_id": string | null
+                    "as_of": string,"charged_cents": number,"company_id": string,"created_at": string,"disputed": boolean,"ends_at": string,"id": string,"paid_at": string | null,"payment_intent_id": string | null,"plan_cents": number,"refunded_cents": number,"starts_at": string,"status": string,"stripe_invoice_id": string | null,"stripe_subscription_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "as_of"?: string,"charged_cents"?: number,"company_id": string,"created_at"?: string,"ends_at": string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents": number,"refunded_cents"?: number,"starts_at": string,"status": string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
+                    "as_of"?: string,"charged_cents"?: number,"company_id": string,"created_at"?: string,"disputed"?: boolean,"ends_at": string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents": number,"refunded_cents"?: number,"starts_at": string,"status": string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
                   }
                   Update: {
-                    "as_of"?: string,"charged_cents"?: number,"company_id"?: string,"created_at"?: string,"ends_at"?: string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents"?: number,"refunded_cents"?: number,"starts_at"?: string,"status"?: string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
+                    "as_of"?: string,"charged_cents"?: number,"company_id"?: string,"created_at"?: string,"disputed"?: boolean,"ends_at"?: string,"id"?: string,"paid_at"?: string | null,"payment_intent_id"?: string | null,"plan_cents"?: number,"refunded_cents"?: number,"starts_at"?: string,"status"?: string,"stripe_invoice_id"?: string | null,"stripe_subscription_id"?: string | null
                   }
                   Relationships: [
                     
@@ -246,6 +246,46 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"guarantee_refund_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"attempt": number,"detail": string,"id": number,"refund_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at"?: string,"attempt": number,"detail"?: string,"id"?: never,"refund_id": string,"status": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"attempt"?: number,"detail"?: string,"id"?: never,"refund_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guarantee_refund_events_refund_id_fkey"
+      columns: ["refund_id"]
+isOneToOne: false
+      referencedRelation: "guarantee_refunds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"guarantee_refunds": {
+                  Row: {
+                    "amount_cents": number,"approved_at": string,"approved_by": string | null,"approved_by_email": string,"as_of": string | null,"attempt": number,"billing_period_id": string,"company_id": string,"email_attempted_at": string | null,"failure_reason": string | null,"id": string,"leads_delivered": number,"note": string | null,"notified_at": string | null,"reference": string | null,"status": string,"stripe_refund_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"approved_at"?: string,"approved_by"?: string | null,"approved_by_email"?: string,"as_of"?: string | null,"attempt"?: number,"billing_period_id": string,"company_id": string,"email_attempted_at"?: string | null,"failure_reason"?: string | null,"id"?: string,"leads_delivered": number,"note"?: string | null,"notified_at"?: string | null,"reference"?: string | null,"status": string,"stripe_refund_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"approved_at"?: string,"approved_by"?: string | null,"approved_by_email"?: string,"as_of"?: string | null,"attempt"?: number,"billing_period_id"?: string,"company_id"?: string,"email_attempted_at"?: string | null,"failure_reason"?: string | null,"id"?: string,"leads_delivered"?: number,"note"?: string | null,"notified_at"?: string | null,"reference"?: string | null,"status"?: string,"stripe_refund_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guarantee_refunds_billing_period_id_fkey"
+      columns: ["billing_period_id"]
+isOneToOne: true
+      referencedRelation: "billing_periods"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"lead_assignments": {
                   Row: {
@@ -627,6 +667,9 @@ isOneToOne: true
 "add_lead_note":
 { Args: { "p_body": string,"p_id": string }; Returns: string
                            },
+"approve_refund":
+{ Args: { "p_period_id": string }; Returns: Json
+                           },
 "assign_lead":
 { Args: { "p_company_id": string,"p_lead_id": string,"p_version": string }; Returns: string
                            },
@@ -635,6 +678,11 @@ isOneToOne: true
                            },
 "begin_report_send":
 { Args: { "p_company_id": string,"p_fingerprint": string,"p_html": string,"p_subject": string,"p_text": string }; Returns: Json
+                           },
+"billing_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "access": string,"blocked": boolean,"cancel_at": string,"company_id": string,"company_name": string,"delivered": number,"ends_at": string,"plan_cents": number,"starts_at": string
+            }[]
                            },
 "claim_send":
 { Args: { "p_proof": string,"p_send_id": string }; Returns: Json
@@ -685,6 +733,11 @@ isOneToOne: true
               "access": string,"cancel_at": string,"card_brand": string,"card_exp_month": number,"card_exp_year": number,"card_last4": string,"delivered_leads": number,"period_ends_at": string,"period_starts_at": string,"reports_sent": number,"status": string
             }[]
                            },
+"my_refunds":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"delivered": number,"ends_at": string,"period_id": string,"starts_at": string,"status": string,"updated_at": string
+            }[]
+                           },
 "my_reports":
 { Args: Record<PropertyKey, never>; Returns: {
               "assignment_ids": (string)[],"id": string,"intro": string,"number": number,"period_leads": number,"period_next_starts_on": string,"period_starts_on": string,"sent_at": string
@@ -713,6 +766,16 @@ isOneToOne: true
 "record_send_failure":
 { Args: { "p_error": string,"p_proof": string,"p_rejected": boolean,"p_send_id": string }; Returns: string
                            },
+"refund_log":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"approved_by_email": string,"attempt": number,"company_id": string,"company_name": string,"delivered": number,"ends_at": string,"failure_reason": string,"hold": string,"id": string,"note": string,"period_id": string,"reference": string,"starts_at": string,"status": string,"updated_at": string
+            }[]
+                           },
+"refunds_due":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"company_id": string,"company_name": string,"delivered": number,"ends_at": string,"hold": string,"period_id": string,"starts_at": string
+            }[]
+                           },
 "remove_assignment":
 { Args: { "p_assignment_id": string }; Returns: string
                            },
@@ -737,6 +800,9 @@ isOneToOne: true
                            },
 "resolve_send":
 { Args: { "p_evidence": string,"p_note": string,"p_send_id": string,"p_sent": boolean }; Returns: string
+                           },
+"retry_refund":
+{ Args: { "p_refund_id": string }; Returns: string
                            },
 "save_company_settings":
 { Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
@@ -770,6 +836,9 @@ isOneToOne: true
                            },
 "set_sending_secret":
 { Args: { "p_secret": string }; Returns: undefined
+                           },
+"settle_refund":
+{ Args: { "p_note": string,"p_period_id": string,"p_reference": string }; Returns: string
                            },
 "similar_leads":
 { Args: { "p_permit_id": string }; Returns: {

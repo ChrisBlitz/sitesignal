@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(26);
 
 select is_empty(
   $$ select c.relname::text from pg_class c
@@ -197,6 +197,24 @@ select ok(
     and not has_table_privilege('authenticated', 'public.billing_periods', 'insert, update, delete')
     and not has_table_privilege('authenticated', 'public.billing_flags', 'insert, update, delete'),
   'signed-in users cannot write billing records or reach the billing secret'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.guarantee_refunds', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.guarantee_refund_events', 'insert, update, delete')
+    and not has_function_privilege('anon', 'public.approve_refund(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.settle_refund(uuid, text, text)', 'execute')
+    and not has_function_privilege('anon', 'public.my_refunds()', 'execute'),
+  'refunds are written only through the admin functions'
+);
+
+select is_empty(
+  $$ select f::text from unnest(array[
+       'private.refunds_due()', 'private.approve_refund(uuid)', 'private.retry_refund(uuid)',
+       'private.settle_refund(uuid, text, text)', 'private.refund_log()',
+       'private.billing_overview()']::regprocedure[]) f
+     where pg_get_functiondef(f) not like '%private.require_admin()%' $$,
+  'every refund function for admins checks for an admin'
 );
 
 select * from finish();
