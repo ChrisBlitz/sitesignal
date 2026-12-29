@@ -151,3 +151,18 @@ export async function removeImported(
   revalidatePath("/admin", "layout");
   return { removed: data };
 }
+
+/** Closes a flagged county change. The permit itself is changed only by editing it. */
+export async function reviewCountyChange(id: unknown): Promise<{ error: string } | { reviewed: true }> {
+  await requireAdmin();
+  const target = z.uuid().safeParse(id);
+  if (!target.success) return INVALID;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("review_county_change", { p_id: target.data });
+  if (error) return { error: "Not saved. Try again in a minute." };
+
+  revalidatePath("/admin", "layout");
+  // False means someone else got there first, which leaves it reviewed all the same.
+  return data ? { reviewed: true } : { error: "Someone already reviewed this." };
+}

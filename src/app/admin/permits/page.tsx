@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { requireAdmin } from "@/lib/permissions";
-import { listCounties, listPermits, PERMITS_PER_PAGE } from "@/lib/permits/queries";
+import { listCounties, listOpenCountyChanges, listPermits, PERMITS_PER_PAGE } from "@/lib/permits/queries";
 import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { parsePermitFilters, type PermitFilters } from "@/lib/validation/permit";
 import { Filters } from "./filters";
@@ -40,7 +40,7 @@ const headerActions = (
     <Button asChild variant="outline">
       <Link href="/admin/permits/import">
         <Upload aria-hidden="true" />
-        Import CSV
+        Import permits
       </Link>
     </Button>
     {addButton}
@@ -50,9 +50,10 @@ const headerActions = (
 export default async function PermitsPage({ searchParams }: PageProps<"/admin/permits">) {
   await requireAdmin();
   const filters = parsePermitFilters(await searchParams);
-  const [{ rows, total, pastEnd }, counties] = await Promise.all([
+  const [{ rows, total, pastEnd }, counties, changes] = await Promise.all([
     listPermits(filters),
     listCounties(),
+    listOpenCountyChanges(),
   ]);
   const filtered = Boolean(filters.q || filters.county || filters.status);
   const pages = Math.max(1, Math.ceil(total / PERMITS_PER_PAGE));
@@ -65,6 +66,16 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
           <span role="status">{filtered ? `${total} matching ${noun}` : `${total} ${noun}`}</span>
         )}
       </PageHeader>
+      {changes.total ? (
+        <p className="mb-4">
+          <Link
+            href="/admin/permits/changes"
+            className="inline-flex items-center text-primary underline underline-offset-2 phone:min-h-11"
+          >
+            {changes.total} county {changes.total === 1 ? "change" : "changes"} to review
+          </Link>
+        </p>
+      ) : null}
       <Filters filters={filters} counties={counties} />
 
       {pastEnd ? (
@@ -91,7 +102,7 @@ export default async function PermitsPage({ searchParams }: PageProps<"/admin/pe
         </EmptyState>
       ) : rows.length === 0 ? (
         <EmptyState title="No permits yet" action={headerActions}>
-          Add a permit or import a CSV to start researching leads.
+          Add a permit or import a file to start researching leads.
         </EmptyState>
       ) : (
         <DataTable

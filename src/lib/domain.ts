@@ -4,6 +4,7 @@ export const PROJECT_TYPES = {
   new_construction: "New construction",
   interior_alteration: "Interior alteration",
   change_of_use: "Change of use",
+  occupancy_only: "Occupancy only",
 } as const;
 
 export const BUSINESS_TYPES = {

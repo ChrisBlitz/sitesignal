@@ -100,7 +100,7 @@ Separate route group, admin role only.
 | Screen | What it does |
 |---|---|
 | Overview | Permits imported, leads researched, qualified, Early Watch, active customers, reports awaiting delivery. Things that need attention. |
-| Permits | Search and filter. Add one by hand or import a CSV. |
+| Permits | Search and filter. Add one by hand, import a CSV, or upload the county's Excel report. |
 | Lead research | Queue on the left, original permit and form in the middle, live nine-item checklist on the right. The Qualify button stays off until all nine pass. |
 | Qualified leads | List with how many of the three spots are used. |
 | Early Watch | Real prospects that are too early. Why it's waiting, estimated opening, date to check again. |
@@ -113,7 +113,7 @@ Permit research statuses: New, In research, Qualified, Early Watch, Not relevant
 
 CSV columns, in order: `permit_number, address, city, county, project_type, issue_date` (YYYY-MM-DD). Preview before importing. Skip and explain bad rows: missing value, duplicate permit number, unknown project type, bad date.
 
-Project types: Tenant improvement, New construction, Interior alteration, Change of use.
+Project types: Tenant improvement, New construction, Interior alteration, Change of use, Occupancy only (M19).
 Business types: Medical office, Dental office, Professional office, Business center.
 
 ## 6. Suggested stack
@@ -343,6 +343,9 @@ Each notes when it is built.
   verification in Stripe test mode; it is **not approved for live payments**.
 - **M18 (guarantee refunds) is complete.** The owner approved closing it on December 28, 2026. Test mode only;
   live payments are still not approved.
+- **M19 (county report import) is built, awaiting the owner's approval to close.** See "County report import (M19)".
+  M20 has not been started. The responsive, accessibility and final QA pass that the first plan called M19 is still
+  outstanding.
 
 ## Known limitations carried forward
 
@@ -696,6 +699,40 @@ Limitations:
 - A billing period older than a company's latest 24 invoices is no longer read from Stripe.
 - Each billing read now asks Stripe about every paid invoice, so it gets slower as a company's history grows (at most
   24 invoices).
+
+## County report import (M19)
+
+Approved by the owner on December 28, 2026:
+
+1. The county's monthly Excel report is downloaded by a person and uploaded by an admin. The app fetches nothing.
+2. "Occupancy only" is its own project type.
+3. Non-residential New Construction is kept.
+4. The New Business List is not imported.
+5. A county row that changed is flagged for an admin; the permit is never changed by an import.
+6. The county's original row is kept, with its file name and import.
+
+As built:
+
+- Imported: commercial permits that are Issued, Finaled or have a certificate of occupancy, with work class Tenant
+  Fit-Up, Alteration, Change of Use, Occupancy Only or New Construction. Data center, residential and temporary
+  structures are left out. On the October and November 1–15, 2026 files that is 39 of 632 and 30 of 285 rows.
+- One new table, `county_permit_records` (admins only, never rewritten). The design proposed a column on `permits`;
+  flagging changes needed a table.
+- Each row is compared with the last county row seen for that permit. A permit with none, such as one typed by hand,
+  is compared on address, city, project type, issue date, applicant and description.
+- A file already imported raises no new flags. A removed permit is not recreated by a county import.
+- `read-excel-file` is pinned at 9.3.30.
+
+Limitations:
+
+- A county import can't bring back a removed permit. Add it by hand or by CSV. (CSV import still allows re-importing
+  removed permits, as before.)
+- "Mark reviewed" only closes the flag. To apply a change, edit or correct the permit.
+- A later report that moves a permit from Issued to Finaled is flagged, so full-month files may raise routine flags.
+- Only rows kept or matched are stored, not the whole file. A change to a permit that drops out of the county's
+  reports altogether can't be seen.
+- The county gives no phone, email, contact role or business type. The applicant is often a contractor.
+- The county publishes no format guarantee. A renamed or missing column refuses the whole file.
 
 ## Delivered leads
 

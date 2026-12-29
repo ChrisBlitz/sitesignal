@@ -114,3 +114,35 @@ export async function listImports() {
   if (error) throw new Error("Could not load imports", { cause: error });
   return data.map(({ removable, ...row }) => ({ ...row, removable: removable[0]?.count ?? 0 }));
 }
+
+/** Every county row kept for a permit, newest first. */
+export async function listCountyRecords(permitId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("county_permit_records")
+    .select("*")
+    .eq("permit_id", permitId)
+    .order("seq", { ascending: false });
+  if (error) throw new Error("Could not load the county's records", { cause: error });
+  return data;
+}
+
+export const CHANGES_SHOWN = 100;
+
+/** County changes nobody has looked at yet, oldest first. */
+export async function listOpenCountyChanges() {
+  const supabase = await createClient();
+  const { data, count, error } = await supabase
+    .from("county_permit_records")
+    .select(
+      "id, file_name, created_at, differences, permit:permits!inner(id, permit_number, address, city)",
+      { count: "exact" },
+    )
+    .eq("needs_review", true)
+    .is("reviewed_at", null)
+    .is("permit.removed_at", null)
+    .order("seq")
+    .limit(CHANGES_SHOWN);
+  if (error) throw new Error("Could not load county changes", { cause: error });
+  return { rows: data, total: count ?? 0 };
+}

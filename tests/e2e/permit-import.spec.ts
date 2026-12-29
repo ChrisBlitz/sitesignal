@@ -56,7 +56,7 @@ const shot = async (page: Page, name: string) => {
 test("an admin previews a file, imports the good rows and sees what was skipped", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/permits");
-  await page.getByRole("link", { name: "Import CSV" }).first().click();
+  await page.getByRole("link", { name: "Import permits" }).first().click();
   const file = page.getByLabel("CSV file");
 
   await file.setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });

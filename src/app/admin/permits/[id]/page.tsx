@@ -10,10 +10,11 @@ import { dayOf, formatDay } from "@/lib/dates";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { getConflicts } from "@/lib/leads/queries";
 import { requireAdmin } from "@/lib/permissions";
-import { getPermit, listPermitEdits } from "@/lib/permits/queries";
+import { getPermit, listCountyRecords, listPermitEdits } from "@/lib/permits/queries";
 import { PERMIT_STATUSES, type PermitStatus } from "@/lib/ui/statuses";
 import { ConflictWarning } from "../../conflict-warning";
 import { RemoveImported } from "../remove-imported";
+import { CountyRecords } from "./county-records";
 import { EditHistory } from "./history";
 
 export const metadata: Metadata = { title: "Permit" };
@@ -35,8 +36,9 @@ export default async function PermitPage({
         : corrected === "1"
           ? "Correction saved."
           : null;
-  const [edits, conflicts] = await Promise.all([
+  const [edits, records, conflicts] = await Promise.all([
     listPermitEdits(permit.id),
+    listCountyRecords(permit.id),
     getConflicts(permit.id),
   ]);
   const removed = permit.removed_at !== null;
@@ -143,6 +145,7 @@ export default async function PermitPage({
           <RemoveImported target={{ permitId: permit.id }} label="Remove imported permit" />
         </div>
       ) : null}
+      <CountyRecords records={records} />
       <EditHistory edits={edits} />
     </>
   );

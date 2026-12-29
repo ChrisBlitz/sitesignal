@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../src/types/database";
 import {
@@ -34,6 +35,7 @@ let leadId: string;
 let waitingId: string;
 const leadPhone = `703-555-0143 ext. ${Date.now() % 100000}`;
 let importId: string;
+let countyRecordId: string;
 
 const permitRow = (number: string) => ({
   permit_number: number,
@@ -100,6 +102,19 @@ beforeAll(async () => {
   if (imported.error) throw imported.error;
   const record = await service.from("permit_imports").select("id").eq("file_name", `${RUN}.csv`).single();
   importId = record.data!.id;
+  // A county row for a permit already held is compared and kept.
+  const county = await admin.client.rpc("import_county_permits", {
+    p_rows: [{ row: 2, permit_number: RUN, kind: "left_out", record: { Address: "Planted" }, compare: {} }],
+    p_commit: true,
+    p_file_name: `${RUN}.xlsx`,
+    p_file_sha256: createHash("sha256").update(RUN).digest("hex"),
+    p_authority_id: authorityId,
+    p_source_url: "https://records.test.example/county",
+  });
+  if (county.error) throw county.error;
+  const kept = await service.from("county_permit_records").select("id").eq("permit_id", permitId).single();
+  if (kept.error) throw kept.error;
+  countyRecordId = kept.data.id;
 
   const research = await client.rpc("save_research", {
     p_permit_id: permitId,
@@ -255,6 +270,12 @@ const TABLES: Record<
     owner: () => importId,
     insert: () => ({ imported_count: 0, duplicate_count: 0, failed_count: 0, invalid_count: 0 }),
     update: { imported_count: 999 },
+  },
+  county_permit_records: {
+    ownerColumn: "id",
+    owner: () => countyRecordId,
+    insert: () => ({ permit_id: permitId, import_id: importId, file_name: "x", sheet_row: 2, record: {} }),
+    update: { reviewed_at: "2026-01-01T00:00:00Z" },
   },
   leads: {
     ownerColumn: "id",

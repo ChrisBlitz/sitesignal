@@ -33,7 +33,7 @@ export default async function ImportsPage() {
           title="No imports yet"
           action={
             <Button asChild variant="outline">
-              <Link href="/admin/permits/import">Import CSV</Link>
+              <Link href="/admin/permits/import">Import permits</Link>
             </Button>
           }
         >
@@ -51,6 +51,13 @@ export default async function ImportsPage() {
                 {item.imported_count} imported, {item.duplicate_count} duplicate, {item.invalid_count} needing
                 fixes, {item.failed_count} failed.
               </p>
+              {item.format === "county" ? (
+                <p className="text-muted-foreground wrap-anywhere">
+                  County report: {item.changed_count} changed, {item.removed_skipped_count} removed earlier,{" "}
+                  {item.left_out_count} left out. Import{" "}
+                  <span className="font-mono">{item.id.slice(0, 8)}</span>.
+                </p>
+              ) : null}
               {/* Always the same component, so its message survives the list refreshing. */}
               <RemoveImported
                 target={{ importId: item.id }}

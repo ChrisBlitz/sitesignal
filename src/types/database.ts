@@ -213,6 +213,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"county_permit_records": {
+                  Row: {
+                    "created_at": string,"differences": NonNullable<Json>,"file_name": string,"id": string,"import_id": string,"needs_review": boolean,"permit_id": string,"record": NonNullable<Json>,"reviewed_at": string | null,"reviewed_by": string | null,"reviewer_email": string,"seq": number,"sheet_row": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"differences"?: NonNullable<Json>,"file_name": string,"id"?: string,"import_id": string,"needs_review"?: boolean,"permit_id": string,"record": NonNullable<Json>,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewer_email"?: string,"seq"?: never,"sheet_row": number
+                  }
+                  Update: {
+                    "created_at"?: string,"differences"?: NonNullable<Json>,"file_name"?: string,"id"?: string,"import_id"?: string,"needs_review"?: boolean,"permit_id"?: string,"record"?: NonNullable<Json>,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewer_email"?: string,"seq"?: never,"sheet_row"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "county_permit_records_import_id_fkey"
+      columns: ["import_id"]
+isOneToOne: false
+      referencedRelation: "permit_imports"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "county_permit_records_permit_id_fkey"
+      columns: ["permit_id"]
+isOneToOne: false
+      referencedRelation: "permits"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"early_watch": {
                   Row: {
                     "created_by": string | null,"estimated_opening": string,"permit_id": string,"recheck_on": string,"updated_at": string,"waiting_reason": string
@@ -503,14 +529,14 @@ isOneToOne: false
                   ]
                 },"permit_imports": {
                   Row: {
-                    "duplicate_count": number,"failed_count": number,"file_name": string,"id": string,"imported_at": string,"imported_by": string | null,"imported_count": number,"importer_email": string,"invalid_count": number
+                    "changed_count": number,"duplicate_count": number,"failed_count": number,"file_name": string,"file_sha256": string | null,"format": string,"id": string,"imported_at": string,"imported_by": string | null,"imported_count": number,"importer_email": string,"invalid_count": number,"left_out_count": number,"removed_skipped_count": number,"source_url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "duplicate_count": number,"failed_count": number,"file_name"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count": number,"importer_email"?: string,"invalid_count": number
+                    "changed_count"?: number,"duplicate_count": number,"failed_count": number,"file_name"?: string,"file_sha256"?: string | null,"format"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count": number,"importer_email"?: string,"invalid_count": number,"left_out_count"?: number,"removed_skipped_count"?: number,"source_url"?: string
                   }
                   Update: {
-                    "duplicate_count"?: number,"failed_count"?: number,"file_name"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count"?: number,"importer_email"?: string,"invalid_count"?: number
+                    "changed_count"?: number,"duplicate_count"?: number,"failed_count"?: number,"file_name"?: string,"file_sha256"?: string | null,"format"?: string,"id"?: string,"imported_at"?: string,"imported_by"?: string | null,"imported_count"?: number,"importer_email"?: string,"invalid_count"?: number,"left_out_count"?: number,"removed_skipped_count"?: number,"source_url"?: string
                   }
                   Relationships: [
                     
@@ -705,6 +731,11 @@ isOneToOne: true
 "display_status":
 { Args: { "permit": Omit<Database["public"]['Tables']["permits"]['Row'], Database["public"]['Tables']["permits"]['ComputedFields']> }; Returns: string
                            },
+"import_county_permits":
+{ Args: { "p_authority_id": string,"p_commit": boolean,"p_file_name": string,"p_file_sha256": string,"p_rows": Json,"p_source_url": string }; Returns: {
+              "differences": Json,"outcome": string,"row_number": number
+            }[]
+                           },
 "import_permits":
 { Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
               "outcome": string,"row_number": number
@@ -803,6 +834,9 @@ isOneToOne: true
                            },
 "retry_refund":
 { Args: { "p_refund_id": string }; Returns: string
+                           },
+"review_county_change":
+{ Args: { "p_id": string }; Returns: boolean
                            },
 "save_company_settings":
 { Args: { "p_counties": (string)[],"p_employee_range": string,"p_name": string,"p_phone": string,"p_specialties": (string)[],"p_version": string,"p_waitlist": (string)[],"p_website": string }; Returns: string
