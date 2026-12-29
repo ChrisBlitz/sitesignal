@@ -1111,6 +1111,8 @@ recommendation.
 - Unexplained intermittent failure, December 29: `research.spec.ts` "a draft can be completed and saved with the
   keyboard" once showed no "Draft saved." within 5 seconds in a full run. That screen was not changed. It did not
   recur in 112 repeats of the file, alone and under load. If it recurs, keep the trace before the copy is removed.
+  A later full run had four more failures, all waits over 5 seconds, with the Mac at a load of about 9. All 148
+  browser tests then passed on the same commit with `--workers=2`, so load is the likely cause, not proven.
 
 ## Test data in the local database (checked December 29, 2026)
 
