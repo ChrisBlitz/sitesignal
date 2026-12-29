@@ -88,6 +88,8 @@ Nothing about price, Stripe, billing periods, the guarantee calculation or past 
 results to real cleaning companies using [the feedback sheet](pilot/customer-feedback.md). Decide pricing after
 that. Any pricing change needs your approval.
 
+The step-by-step checklist is [m27-verification-execution.md](m27-verification-execution.md).
+
 ## To finish M27 (manual)
 
 For an adult you authorise to speak for the business:
@@ -104,7 +106,7 @@ M27 is complete when the sample has been meaningfully examined. A negative resul
 ## Limits
 
 - The workflow has not been used by a real researcher.
-- The role of whoever answered is typed by the admin and cannot be checked.
-- Notes are refused if they hold a phone number or email address. A person's name cannot be detected, and records
-  cannot be erased, so names must be left out by hand.
+- The role of whoever answered is chosen by the admin and cannot be checked.
+- Notes are refused if they hold a phone number, email address or titled name. Other names cannot be detected, and
+  records cannot be erased, so names must be left out by hand.
 - A record is tied to the permit, not to one business. If a permit has two candidates, record the one confirmed.

@@ -597,7 +597,7 @@ const TABLES: Record<
     owner: () => verificationId,
     insert: () => ({
       permit_id: permitId, dimension: "business", outcome: "confirmed", method: "phone_conversation",
-      spoke_with: "Front desk", name_seen: "Forged", checked_address: "x", observed_on: "2026-01-05",
+      spoke_with: "front_desk", name_seen: "Forged", checked_address: "x", observed_on: "2026-01-05",
     }),
     update: { outcome: "confirmed" },
   },

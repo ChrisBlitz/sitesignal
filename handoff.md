@@ -1098,16 +1098,23 @@ recommendation.
 - Selected: 20 candidates, in a private worksheet outside the repository.
 - Researched: M25 and M26 only. No new web research.
 - Human verification: none. Qualified: 0. Assignable: 0.
-- Manual task: an authorised adult calls or writes to each business and records the answer.
+- Manual task: an authorised adult calls or writes to each business and records the answer. Follow
+  [docs/m27-verification-execution.md](docs/m27-verification-execution.md).
+- Follow-up (migration `20261229250000_verification_attempts.sql`): unanswered attempts, a fixed list of roles,
+  titled names refused in notes, and public sources no longer clearing a warning.
+- Rehearsed in a throwaway database: the 11 county files import 755 permits and all 20 numbers queue once.
 - Unchanged: guarantee, price, Stripe, billing, the nine requirements. Automatic delivery stays off. No outreach.
 
 ## Test data in the local database (checked December 29, 2026)
 
-- The local development database holds 1,740 test permits. All are marked removed, so the permit list, research
-  queue and permit summary leave them out. It holds no companies, leads, assignments, reports or accounts.
-- M27 integration tests run against this database left 15 verification records on removed test permits and one
-  fictional business. The records cannot be deleted. The business can appear in the business picker.
-- Removed permits can still be opened by their address, and 127 test CSV imports show under Past imports.
+- The local development database holds 1,709 test permits from milestones before M27. All are marked removed, so
+  the permit list, research queue and permit summary leave them out. It holds no companies, leads, accounts,
+  businesses or verification records.
+- A test run on December 29 during M27 had written 118 rows here, across 32 tables. After a backup to
+  `~/sitesignal-pilot/backups/before-m27-cleanup.sql`, exactly those rows were deleted. Supabase's own sign-in log
+  keeps a few entries for that run's test accounts.
+- Integration and browser tests now refuse to run unless the database is marked disposable.
+- Removed permits can still be opened by their address, and 127 test imports show under Past imports.
 - No hosted database or deployment is connected, and no migration or seed file inserts permits. Nothing in the
   project copies local rows anywhere. Someone with the database password could still copy them by hand.
 - A production database must be built from the migrations only, never from a copy of a development one.

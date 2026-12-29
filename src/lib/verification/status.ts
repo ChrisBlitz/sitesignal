@@ -32,6 +32,25 @@ export const METHODS = {
 } as const;
 export type Method = keyof typeof METHODS;
 
+/** Ways of trying that got no answer. They find nothing out, so they settle nothing. */
+export const ATTEMPTS = {
+  no_phone_answer: "Called: no answer or voicemail",
+  no_email_reply: "Wrote: no reply or automated reply",
+  visit_nobody: "Visited: nobody to ask",
+} as const;
+export type Attempt = keyof typeof ATTEMPTS;
+
+/** Who answered, by role only. A list, so that no name is typed. */
+export const ROLES_ANSWERING = {
+  front_desk: "Front desk or reception",
+  office_manager: "Office manager",
+  practice_manager: "Practice manager",
+  facilities: "Facilities or operations",
+  owner: "Owner or principal",
+  other_staff: "Other staff member",
+} as const;
+export type AnsweringRole = keyof typeof ROLES_ANSWERING;
+
 export const VERIFICATION_STATUSES = {
   not_started: { label: "Not started", shape: "hollow", tone: "neutral" },
   researching: { label: "Researching", shape: "half", tone: "navy" },
@@ -51,6 +70,7 @@ export interface Checked {
   dimension: string;
   outcome: string;
   checked_address: string;
+  method?: string;
 }
 
 /** A street address that names a space within a building. */
@@ -60,15 +80,18 @@ export type Latest<T> = Partial<Record<Dimension, T>>;
 
 /**
  * The newest record of each dimension. One made against an address the permit
- * no longer has doesn't count.
+ * no longer has doesn't count, and a website or listing never replaces what a
+ * person said.
  */
 export function latestOf<T extends Checked>(records: T[], address: string): Latest<T> {
   const latest: Latest<T> = {};
   for (const record of records.toSorted((a, b) => a.seq - b.seq)) {
-    if (record.dimension === "queued") continue;
+    if (record.dimension === "queued" || record.dimension === "attempt") continue;
     const dimension = record.dimension as Dimension;
-    if (record.checked_address === address) latest[dimension] = record;
-    else delete latest[dimension];
+    const held = latest[dimension];
+    const source = record.method === "public_source" && (record.outcome === "supported" || record.outcome === "unable");
+    if (record.checked_address !== address) delete latest[dimension];
+    else if (!source || !held || held.method === "public_source") latest[dimension] = record;
   }
   return latest;
 }
@@ -85,7 +108,7 @@ export const locationConfirmed = <T extends Checked>(latest: Latest<T>, address:
 export function statusOf<T extends Checked>(records: T[], address: string): VerificationStatus {
   const latest = latestOf(records, address);
   const outcomes = Object.values(latest).map((r) => r.outcome);
-  if (!outcomes.length) return "not_started";
+  if (!outcomes.length) return attempts(records) ? "researching" : "not_started";
   if (is(latest, "business", "rejected") || is(latest, "occupancy", "rejected")) return "rejected";
   if (outcomes.includes("conflicting")) return "conflicting";
 
@@ -101,6 +124,27 @@ export function statusOf<T extends Checked>(records: T[], address: string): Veri
   if (business && location) return "location_confirmed";
   if (business && outcomes.filter((o) => o === "confirmed").length === 1) return "business_confirmed";
   return "partially_confirmed";
+}
+
+export const attempts = <T extends Checked>(records: T[]): number =>
+  records.filter((r) => r.dimension === "attempt").length;
+
+/** How much is actually known about one thing, keeping research apart from a person's answer. */
+export const KNOWLEDGE = {
+  confirmed: { label: "Confirmed by a person", shape: "solid", tone: "success" },
+  research: { label: "Found in research, not confirmed", shape: "half", tone: "navy" },
+  conflicting: { label: "Conflicting", shape: "solid", tone: "warning" },
+  rejected: { label: "Rejected", shape: "hollow", tone: "error" },
+  unknown: { label: "Unknown", shape: "dashed", tone: "neutral" },
+} as const satisfies Record<string, MarkStyle>;
+export type Knowledge = keyof typeof KNOWLEDGE;
+
+/** `found` says whether research holds anything on it, when nothing is recorded. */
+export function knowledgeOf(record: Checked | undefined, found: boolean): Knowledge {
+  if (record?.outcome === "confirmed") return "confirmed";
+  if (record?.outcome === "conflicting") return "conflicting";
+  if (record?.outcome === "rejected") return "rejected";
+  return record?.outcome === "supported" || found ? "research" : "unknown";
 }
 
 /** What no person has confirmed yet. */

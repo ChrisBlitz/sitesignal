@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { holdsContact } from "@/lib/validation/verification";
+import { holdsContact, holdsTitledName } from "@/lib/validation/verification";
 import { ownerDelete, ownerUpdate, ownerWrite } from "../helpers/database";
 import {
   cleanUp,
@@ -58,7 +58,7 @@ const check = (permitId: string, values: Record<string, string>, client = admin.
       dimension: "business",
       outcome: "confirmed",
       method: "phone_conversation",
-      spokeWith: "Front desk",
+      spokeWith: "front_desk",
       nameSeen: "Test Dental",
       observedOn: "2026-01-05",
       ...values,
@@ -94,6 +94,8 @@ describe("a record", () => {
   it.each([
     ["a website confirming", { method: "public_source", sourceUrl: "https://example.com" }],
     ["nobody who answered", { spokeWith: "" }],
+    ["a typed name for the role", { spokeWith: "Jo Sample" }],
+    ["a titled name in the note", { note: "Ask for Mr. Sample" }],
     ["a phone number in the note", { note: "Reach them on 703-555-0112" }],
     ["an email in a name", { nameSeen: "desk@example.com" }],
     ["a conflict without saying what", { outcome: "conflicting" }],
@@ -106,9 +108,9 @@ describe("a record", () => {
 
   it("is read as holding a contact by the database and the form alike", async () => {
     const id = await permit("alike");
-    for (const note of ["703.555.0112", "+1 (703) 555-0112", "a@b.co", "Suite 100, 43000 Test Drive", "BLDC-2001-000001"]) {
+    for (const note of ["703.555.0112", "+1 (703) 555-0112", "a@b.co", "Suite 100, 43000 Test Drive", "BLDC-2001-000001", "ask for dr. Sample", "Test Dr Suite 4", "Dr. Sample owns it"]) {
       const refused = Boolean((await check(id, { note })).error);
-      expect(refused, note).toBe(holdsContact(note));
+      expect(refused, note).toBe(holdsContact(note) || holdsTitledName(note));
     }
   });
 
@@ -181,8 +183,21 @@ describe("what verification changes", () => {
     const lead = await draftLead(id, `${RUN} Conflict Dental`);
     await check(id, { dimension: "suite", outcome: "conflicting", note: "The website gives another suite." });
     expect(JSON.stringify((await review(lead)).concerns)).toContain("recorded the suite as conflicting");
+    await check(id, { dimension: "suite", outcome: "supported", method: "public_source", spokeWith: "", sourceUrl: "https://example.com" });
+    expect(JSON.stringify((await review(lead)).concerns)).toContain("recorded the suite as conflicting");
     await check(id, { dimension: "suite", suiteSeen: "100" });
     expect(JSON.stringify((await review(lead)).concerns)).not.toContain("recorded the suite");
+  });
+});
+
+describe("trying and getting no answer", () => {
+  it("is kept, and is only ever an unanswered attempt", async () => {
+    const id = await permit("attempt");
+    const tried = { dimension: "attempt", outcome: "unable", method: "no_phone_answer", spokeWith: "", nameSeen: "" };
+    expect((await check(id, tried)).data).toBe("saved");
+    expect((await check(id, { ...tried, outcome: "rejected", note: "x" })).error?.code).toBe("23514");
+    expect((await check(id, { method: "no_email_reply" })).error?.code).toBe("23514");
+    expect(await history(id)).toHaveLength(1);
   });
 });
 

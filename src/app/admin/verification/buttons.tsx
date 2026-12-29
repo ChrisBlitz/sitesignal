@@ -2,8 +2,16 @@
 
 import { DecisionDialog, type DecisionField } from "@/components/decision-dialog";
 import { Button } from "@/components/ui/button";
-import { DIMENSIONS, METHODS, OUTCOMES, VALUE_TAGS, type Dimension } from "@/lib/verification/status";
-import { assessValue, queuePermits, recordCheck } from "./actions";
+import {
+  ATTEMPTS,
+  DIMENSIONS,
+  METHODS,
+  OUTCOMES,
+  ROLES_ANSWERING,
+  VALUE_TAGS,
+  type Dimension,
+} from "@/lib/verification/status";
+import { assessValue, queuePermits, recordAttempt, recordCheck } from "./actions";
 
 const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -45,18 +53,40 @@ export function RecordButton({ permitId, dimension, today }: { permitId: string;
           options: [{ value: "", label: "Choose" }, ...options(OUTCOMES)],
         },
         { name: "method", label: "How you checked", type: "select", options: [{ value: "", label: "Choose" }, ...options(METHODS)] },
-        { name: "spokeWith", label: "Role of the person who answered", type: "text", hint: "Their role, not their name." },
+        {
+          name: "spokeWith",
+          label: "Role of the person who answered",
+          type: "select",
+          options: [{ value: "", label: "Nobody answered" }, ...options(ROLES_ANSWERING)],
+        },
         ...(seen ? [seen] : []),
         { name: "sourceUrl", label: "Link to the source", type: "text" },
         {
           name: "note",
           label: "What was learned, and what is still uncertain",
           type: "textarea",
-          hint: "No names, phone numbers or email addresses. These records can't be edited or erased.",
+          hint: "About the business only. No names of people, phone numbers, email addresses, or anything personal. Not every name is caught, and this can't be edited or erased.",
         },
         { name: "observedOn", label: "Date of the check", type: "date", defaultValue: today },
       ]}
       action={(values) => recordCheck(permitId, { ...values, dimension })}
+    />
+  );
+}
+
+export function AttemptButton({ permitId, today }: { permitId: string; today: string }) {
+  return (
+    <DecisionDialog
+      trigger={<Button variant="outline">Record no answer</Button>}
+      title="Tried, but got no answer"
+      description="Keeps a note that you tried. It confirms and rejects nothing."
+      confirmLabel="Save attempt"
+      fields={[
+        { name: "method", label: "What happened", type: "select", options: [{ value: "", label: "Choose" }, ...options(ATTEMPTS)] },
+        { name: "note", label: "Note (optional)", type: "textarea", hint: "No names of people, phone numbers or email addresses." },
+        { name: "observedOn", label: "Date you tried", type: "date", defaultValue: today },
+      ]}
+      action={(values) => recordAttempt(permitId, values)}
     />
   );
 }
@@ -74,7 +104,7 @@ export function AssessButton({ permitId }: { permitId: string }) {
           name: "rationale",
           label: "What this rests on",
           type: "textarea",
-          hint: "No names, phone numbers or email addresses. This can't be edited or erased.",
+          hint: "About the business only. No names of people, phone numbers or email addresses. This can't be edited or erased.",
         },
         {
           name: "source",

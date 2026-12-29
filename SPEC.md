@@ -446,7 +446,13 @@ address, suite or unit, occupancy, business contact and cleaning opportunity.
 
 - Each record holds the result, method, role of the person who answered, date, source link, note, the previous
   result, and who recorded it. Records are never edited or removed.
-- "Confirmed" needs a real person's answer. A website, listing or search can only support.
+- "Confirmed" needs a real person's answer. A website, listing or search can only support, and never replaces
+  what a person recorded or clears a warning.
+- An unanswered call, message or visit is recorded as an attempt. It confirms and rejects nothing.
+- The role of the person who answered is chosen from a list. Notes and value judgements refuse phone numbers, email
+  addresses and titled names ("Mr. X"). Not every name can be detected.
+- Each thing shows as confirmed by a person, found in research, conflicting, rejected or unknown. A published
+  contact shows as not verified unless a person's answer verified it on the lead.
 - Records hold no phone numbers or email addresses, and should hold no personal names.
 - One status is worked out from the newest record of each thing: Not started, Researching, Business confirmed,
   Location confirmed, Contact confirmed, Opportunity confirmed, Partially confirmed, Conflicting information,

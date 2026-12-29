@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { assessmentSchema, holdsContact, numbersSchema, recordSchema } from "@/lib/validation/verification";
+import { assessmentSchema, holdsContact, holdsTitledName, numbersSchema, recordSchema } from "@/lib/validation/verification";
 import {
   isRelevant,
+  knowledgeOf,
   latestOf,
   measures,
   missing,
@@ -83,6 +84,30 @@ describe("verification status", () => {
   });
 });
 
+describe("research beside a person's answer", () => {
+  const said = (outcome: Outcome, method: string) => ({ ...record("suite", outcome), method });
+
+  it("never lets a website replace what a person said", () => {
+    const rows = [said("conflicting", "phone_conversation"), said("supported", "public_source")];
+    expect(latestOf(rows, PLAIN).suite?.outcome).toBe("conflicting");
+    expect(latestOf([...rows, said("confirmed", "in_person")], PLAIN).suite?.outcome).toBe("confirmed");
+  });
+
+  it("counts an unanswered attempt as nothing found out", () => {
+    const attempt = { seq: 999, dimension: "attempt", outcome: "unable", checked_address: PLAIN };
+    expect(statusOf([attempt], PLAIN)).toBe("researching");
+    expect(statusOf([...confirmed(PLAIN, "business"), attempt], PLAIN)).toBe("business_confirmed");
+  });
+
+  it("shows research as research", () => {
+    expect(knowledgeOf(undefined, true)).toBe("research");
+    expect(knowledgeOf(undefined, false)).toBe("unknown");
+    expect(knowledgeOf(said("supported", "public_source"), false)).toBe("research");
+    expect(knowledgeOf(said("unable", "phone_conversation"), false)).toBe("unknown");
+    expect(knowledgeOf(said("confirmed", "email_reply"), true)).toBe("confirmed");
+  });
+});
+
 describe("sample results", () => {
   it("counts only what is recorded", () => {
     const rows = [
@@ -118,7 +143,7 @@ describe("sample results", () => {
 });
 
 describe("what may be recorded", () => {
-  const base = { dimension: "business", outcome: "confirmed", method: "phone_conversation", spokeWith: "Front desk", nameSeen: "Test Dental", observedOn: "2026-01-05" };
+  const base = { dimension: "business", outcome: "confirmed", method: "phone_conversation", spokeWith: "front_desk", nameSeen: "Test Dental", observedOn: "2026-01-05" };
   const failing = (change: object) =>
     recordSchema.safeParse({ ...base, ...change }).error?.issues.map((i) => String(i.path[0]));
 
@@ -135,7 +160,8 @@ describe("what may be recorded", () => {
     [{ nameSeen: "" }, "nameSeen"],
     [{ dimension: "contact" }, "contactType"],
     [{ note: "Call (703) 555-0112" }, "note"],
-    [{ spokeWith: "jo@example.com" }, "spokeWith"],
+    [{ spokeWith: "Jo Sample" }, "spokeWith"],
+    [{ note: "Ask for Mr. Sample" }, "note"],
   ])("refuses %j", (change, field) => {
     expect(failing(change)).toContain(field);
   });
@@ -146,6 +172,15 @@ describe("what may be recorded", () => {
     }
     for (const text of ["43000 Test Drive, Suite 100", "2026-01-05", "BLDC-2001-000001", "https://example.com/article/123456789"]) {
       expect(holdsContact(text), text).toBe(false);
+    }
+  });
+
+  it("spots a titled name without tripping on a street", () => {
+    for (const text of ["Mr. Sample", "ask for dr. Sample", "Ms Sample answered", "Dr. Sample owns it"]) {
+      expect(holdsTitledName(text), text).toBe(true);
+    }
+    for (const text of ["43000 Test Dr Suite 100", "Test Dr. Unit 2", "Dr Suite 4", "Moving in next month"]) {
+      expect(holdsTitledName(text), text).toBe(false);
     }
   });
 

@@ -11,33 +11,45 @@ import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { loadVerification, type VerificationRecord } from "@/lib/verification/load";
 import {
+  ATTEMPTS,
   DIMENSIONS,
   hasUnit,
+  isRelevant,
+  KNOWLEDGE,
+  knowledgeOf,
+  ROLES_ANSWERING,
   METHODS,
   nextAction,
   OUTCOMES,
   VALUE_TAGS,
   VERIFICATION_STATUSES,
+  type AnsweringRole,
+  type Attempt,
   type Dimension,
   type Method,
   type Outcome,
   type ValueTag,
 } from "@/lib/verification/status";
-import { AssessButton, RecordButton } from "../buttons";
+import { AssessButton, AttemptButton, RecordButton } from "../buttons";
 
 export const metadata: Metadata = { title: "Verify candidate" };
 
 const dayAt = (at: string) => formatDay(dayOf(new Date(at)));
 
+const by = (r: VerificationRecord) =>
+  r.dimension === "attempt" ? ATTEMPTS[r.method as Attempt] : METHODS[r.method as Method];
+
 /** One record in words. */
 const said = (r: VerificationRecord) =>
   r.dimension === "queued"
     ? "Added to the verification list"
-    : [
+    : r.dimension === "attempt"
+      ? ATTEMPTS[r.method as Attempt]
+      : [
         `${DIMENSIONS[r.dimension as Dimension]}: ${OUTCOMES[r.outcome as Outcome]}`,
         r.previous_outcome ? `was ${OUTCOMES[r.previous_outcome as Outcome]}` : "",
         METHODS[r.method as Method],
-        r.spoke_with ? `answered by: ${r.spoke_with}` : "",
+        r.spoke_with ? `answered by: ${ROLES_ANSWERING[r.spoke_with as AnsweringRole] ?? r.spoke_with}` : "",
       ]
         .filter(Boolean)
         .join(" · ");
@@ -50,6 +62,22 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
   if (!c) notFound();
   const today = dayOf(new Date());
   const dimensions = (Object.keys(DIMENSIONS) as Dimension[]).filter((d) => d !== "suite" || hasUnit(c.address));
+
+  // What research holds on each thing, which is never a confirmation.
+  const found: Record<Dimension, boolean> = {
+    business: c.names.length > 0,
+    address: c.evidence.some((e) => e.namesAddress),
+    suite: c.evidence.some((e) => e.namesUnit),
+    occupancy: false,
+    contact: c.contacts.length > 0,
+    opportunity: false,
+  };
+  const relevance = c.tags.length
+    ? isRelevant(c.tags)
+      ? "Judged a likely prospect"
+      : "Not judged a prospect"
+    : "Unknown";
+  const kinds = c.tags.filter((t) => ["post_construction", "recurring_office", "medical_office"].includes(t));
 
   // What each source says, set side by side. Disagreements are for a person to settle.
   const sources = [
@@ -65,7 +93,7 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
     ...c.records
       .filter((r) => r.name_seen || r.address_seen || r.suite_seen)
       .map((r) => ({
-        from: `${METHODS[r.method as Method]}, ${formatDay(r.observed_on)}`,
+        from: `${by(r)}, ${formatDay(r.observed_on)}`,
         name: r.name_seen,
         address: r.address_seen,
         suite: r.suite_seen,
@@ -110,10 +138,13 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
                   <li key={dimension} className="flex items-start justify-between gap-3 p-3">
                     <div className="min-w-0">
                       <p className="font-medium">{DIMENSIONS[dimension]}</p>
-                      <p className="wrap-anywhere">{r ? OUTCOMES[r.outcome as Outcome] : "Not yet verified"}</p>
+                      <p>
+                        <StatusMark status={KNOWLEDGE[knowledgeOf(r, found[dimension])]} />
+                      </p>
                       {r ? (
                         <p className="text-xs text-muted-foreground wrap-anywhere">
-                          {METHODS[r.method as Method]}, {formatDay(r.observed_on)}, recorded by {r.actor_email}
+                          {OUTCOMES[r.outcome as Outcome]}. {METHODS[r.method as Method]}, {formatDay(r.observed_on)}, recorded by{" "}
+                          {r.actor_email}
                           {r.note ? `. ${r.note}` : ""}
                         </p>
                       ) : null}
@@ -123,6 +154,10 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
                 );
               })}
             </ul>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <AttemptButton permitId={c.permitId} today={today} />
+              <p className="text-muted-foreground">If an answer contradicts research, record it as conflicting or rejected.</p>
+            </div>
           </section>
 
           <section aria-labelledby="sources">
@@ -167,7 +202,9 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
                 {c.contacts.map((contact) => (
                   <li key={contact.value} className="wrap-anywhere">
                     <span className="font-mono">{contact.value}</span>{" "}
-                    <span className="text-muted-foreground">{contact.from}</span>
+                    <span className="text-muted-foreground">
+                      {contact.from} · {contact.verified ? "Verified on the lead" : "Not verified"}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -183,6 +220,18 @@ export default async function VerifyPage({ params }: PageProps<"/admin/verificat
               </h2>
               <AssessButton permitId={c.permitId} />
             </div>
+            <dl className="mb-2 grid gap-1">
+              <div>
+                <dt className="inline font-medium">Commercial cleaning relevance: </dt>
+                <dd className="inline">{relevance}</dd>
+              </div>
+              <div>
+                <dt className="inline font-medium">Post-construction or recurring work: </dt>
+                <dd className="inline">
+                  {kinds.length ? kinds.map((t) => VALUE_TAGS[t as ValueTag]).join(", ") : "Unknown"}
+                </dd>
+              </div>
+            </dl>
             {c.assessments.length ? (
               <ul className="divide-y rounded-lg border">
                 {c.assessments.toReversed().map((a) => (

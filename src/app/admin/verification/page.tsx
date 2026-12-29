@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { loadVerification, type VerificationCase } from "@/lib/verification/load";
 import {
+  attempts,
   measures,
   missing,
   nextAction,
@@ -110,7 +111,9 @@ function Card({ candidate: c }: { candidate: VerificationCase }) {
       </div>
       <dl className="grid gap-1.5">
         <Row label="Contacts">
-          {c.contacts.length ? c.contacts.map((contact) => `${contact.value} (${contact.from})`).join(", ") : "None recorded"}
+          {c.contacts.length ? c.contacts
+                .map((contact) => `${contact.value} (${contact.verified ? "verified on the lead" : "not verified"})`)
+                .join(", ") : "None recorded"}
         </Row>
         <Row label="Evidence">
           <span className="flex flex-wrap gap-x-3">
@@ -131,6 +134,11 @@ function Card({ candidate: c }: { candidate: VerificationCase }) {
         </Row>
         <Row label="Not confirmed">{gaps.length ? gaps.join(", ") : "Nothing"}</Row>
         {c.tags.length ? <Row label="Value">{c.tags.map((t) => VALUE_TAGS[t as ValueTag]).join(", ")}</Row> : null}
+        {attempts(c.records) ? (
+          <Row label="No answer">
+            {attempts(c.records)} {attempts(c.records) === 1 ? "attempt" : "attempts"}
+          </Row>
+        ) : null}
         <Row label="Lead">{c.qualified ? (c.assignable ? "Qualified and assignable" : "Qualified") : "Not qualified"}</Row>
         <Row label="Next">{nextAction(c.records, c.address, c.hasContact)}</Row>
       </dl>

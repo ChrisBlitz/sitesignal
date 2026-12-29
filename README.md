@@ -79,8 +79,6 @@ Admin > Verification records what a real person confirmed about each candidate. 
 contacts nobody. `node scripts/verification-sample.mjs <permits.json> <research.json> <out.md>` rebuilds the M27
 sample from private research files; keep its output out of the repository.
 
-Integration tests write permanent records. Run them with `pnpm test:isolated`, not against a database you keep.
-
 ## Check it
 
 ```sh
@@ -88,15 +86,13 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm exec playwright install chromium   # first time only
-pnpm test:e2e
 pnpm build
 pnpm test:isolated                             # database, integration and browser tests
 ```
 
 `pnpm test:isolated` is the full run. It builds a second local database from the migrations, tests against it and
-removes it, so yours is neither read nor changed. `pnpm test:e2e` and `pnpm test:integration` on their own use your
-local database and leave retired test records in it. The one test that changes database permissions is skipped
-there and runs only in the isolated database.
+removes it, so yours is neither read nor changed. `pnpm test:e2e` and `pnpm test:integration` refuse to run on their
+own: what they write includes history that can't be deleted.
 
 ## Local database
 
@@ -108,7 +104,6 @@ pnpm exec supabase status                      # keys for .env.local
 pnpm db:reset                                  # rebuild from migrations
 pnpm db:types                                  # after any schema change
 pnpm test:db                                   # database security checks
-pnpm test:integration                          # access rules through the real API
 pnpm db:stop && colima stop                    # when you're done
 ```
 

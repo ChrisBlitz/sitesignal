@@ -35,7 +35,8 @@ export interface VerificationCase extends Measured {
   assessments: ValueAssessment[];
   /** Names from the lead, identity research and verification, newest use first. */
   names: string[];
-  contacts: { type: string; value: string; from: string }[];
+  /** Verified only if a person's answer verified it on the lead. */
+  contacts: { type: string; value: string; from: string; verified: boolean }[];
   links: { url: string; label: string }[];
   evidence: { kind: string; statement: string; namesAddress: boolean; namesUnit: boolean; url: string }[];
 }
@@ -116,7 +117,12 @@ export async function loadVerification(
     ].filter((name): name is string => Boolean(name?.trim()));
 
     const contacts = [
-      ...(lead?.facts.contacts ?? []).map((c) => ({ type: c.type, value: c.value, from: "Lead" })),
+      ...(lead?.facts.contacts ?? []).map((c) => ({
+        type: c.type,
+        value: c.value,
+        from: "Lead",
+        verified: c.state === "verified",
+      })),
       ...known
         .filter(
           (k) =>
@@ -124,7 +130,7 @@ export async function loadVerification(
             (!k.permit_id || k.permit_id === permit.id) &&
             mine.some((c) => c.business!.id === k.business_id),
         )
-        .map((k) => ({ type: k.kind, value: k.value, from: "Contact research" })),
+        .map((k) => ({ type: k.kind, value: k.value, from: "Contact research", verified: false })),
     ].filter((c, i, all) => c.value.trim() && all.findIndex((o) => o.value === c.value) === i);
 
     const evidence = mine.flatMap((c) =>

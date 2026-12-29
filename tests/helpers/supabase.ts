@@ -16,6 +16,11 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {
   throw new Error("Integration tests need the local Supabase URL in .env.local");
 }
 
+// What they write includes history nothing can delete, so never to a database anyone keeps.
+if (process.env.TEST_DATABASE_DISPOSABLE !== "1") {
+  throw new Error("Run these with `pnpm test:isolated`: they leave permanent records behind");
+}
+
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
 export const PASSWORD = "test-password-123";

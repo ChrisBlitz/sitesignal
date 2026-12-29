@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { assessmentSchema, numbersSchema, recordSchema } from "@/lib/validation/verification";
+import { assessmentSchema, attemptSchema, numbersSchema, recordSchema } from "@/lib/validation/verification";
 import { VALUE_TAGS } from "@/lib/verification/status";
 import { BAD, FAILED, fieldProblems, FUTURE, outcome, type Problem } from "../research/action-results";
 
@@ -19,6 +19,21 @@ export async function recordCheck(permitId: unknown, values: unknown): Promise<P
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("record_verification", { p_permit_id: id.data, p_values: parsed.data });
   // Everything else the database refuses is checked above, apart from the date.
+  if (error?.code === "23514") return FUTURE;
+  return outcome(error, data, REASONS);
+}
+
+export async function recordAttempt(permitId: unknown, values: unknown): Promise<Problem | undefined> {
+  await requireAdmin();
+  const id = z.uuid().safeParse(permitId);
+  const parsed = attemptSchema.safeParse(values);
+  if (!id.success) return BAD;
+  if (!parsed.success) return fieldProblems(parsed.error);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_verification", {
+    p_permit_id: id.data,
+    p_values: { ...parsed.data, dimension: "attempt", outcome: "unable" },
+  });
   if (error?.code === "23514") return FUTURE;
   return outcome(error, data, REASONS);
 }
