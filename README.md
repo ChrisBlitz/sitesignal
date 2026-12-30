@@ -90,6 +90,25 @@ likely businesses under Admin > Auto research. It needs an internet connection a
 proposes businesses only: nothing is confirmed, verified or qualified, and nobody is contacted. Results and limits:
 `docs/m28-results.md`.
 
+## Run the pipeline
+
+```sh
+pnpm pipeline:run        # collect, research, check, match; safe to run again
+```
+
+It reads the county's public map service, then researches as above. It verifies no contact, qualifies no lead and
+contacts nobody. Admin > Operations shows what it did and what is left for you.
+
+**To run it daily without you** (not set up yet):
+
+1. Host the database and apply the migrations.
+2. In the GitHub repository, add the secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (and, optionally,
+   `PIPELINE_HEARTBEAT_URL`), then the variable `PIPELINE_ENABLED` = `true`.
+3. `.github/workflows/pipeline.yml` then runs it at 10:30 UTC. GitHub emails you when a run fails.
+
+Reports keep their own schedule (`vercel.json`). Automatic matching and automatic delivery are both off until you
+turn them on in the app. Stop the pipeline by deleting the variable.
+
 ## Check it
 
 ```sh

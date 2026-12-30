@@ -1199,6 +1199,21 @@ recommendation.
 - Vercel Pro (Hobby is non-commercial), and preferably Supabase Pro (Free pauses and has no backups).
 - The four decisions in `docs/m25-pilot-readiness.md`: the guarantee, pilot access, do-not-contact and erased copies.
 
+## Pipeline (M29)
+
+- `scripts/pipeline-run.mjs`: collect, research, evaluate, match, reports. Three attempts a stage; a failure is
+  recorded and the rest still run; exit 1. One run at a time; an unfinished one stops counting after two hours.
+- Options: `--remote`, `--schedule`. Settings: `PIPELINE_DAYS` (180), `PIPELINE_REPORTS_URL` with `CRON_SECRET`
+  (only if the host has no report schedule), `HEARTBEAT_URL`, `RESEARCH_CACHE`. `COUNTY_SERVICE_URL` is for tests
+  and accepts only this machine.
+- Code: `src/lib/pipeline/`, screen `/admin/operations`, workflow `.github/workflows/pipeline.yml`.
+- Migration `20261229280000_pipeline.sql`: run records, the matching switch, `auto_assign`, and collection through the
+  existing county import. `lead_assignments.assigned_by` may now be empty (automatic). Apply before deployment.
+- The county service is the county's, undocumented for this use and could change. A changed or empty answer fails the
+  stage; it is never recorded as "no new permits".
+- Description rules replace the missing structure type (`county-service.ts`). Review them if apartments appear.
+- Results, costs and the open policy decision: `docs/m29-results.md`.
+
 ## Automated research (M28)
 
 - Run `pnpm research:run` after importing permits, and monthly. Options: `--skip-download`, `--force` (accept a source

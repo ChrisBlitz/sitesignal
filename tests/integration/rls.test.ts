@@ -272,6 +272,10 @@ beforeAll(async () => {
       { id: jobRunId, enabled: false, finished_at: "2026-01-01T00:00:00Z" },
     ],
     ["report_job_results", { run_id: jobRunId, company_id: beta.companyId, outcome: "sent" }],
+    // Finished, so it never looks like a pipeline run that is under way.
+    ["pipeline_runs", { id: jobRunId, trigger: "manual", finished_at: "2026-01-01T00:00:00Z" }],
+    ["pipeline_steps", { run_id: jobRunId, stage: "collect", outcome: "skipped" }],
+    ["pipeline_setting_events", { auto_matching: false, reason: "Seeded" }],
     ["report_send_items", { send_id: sendId, assignment_id: beta.companyId, lead_id: leadId, lead: {} }],
     ["email_events", { event_id: eventId, message_id: eventId, kind: "bounced", at: "2026-01-01T00:00:00Z" }],
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
@@ -302,6 +306,30 @@ const TABLES: Record<
     update: Record<string, unknown>;
   }
 > = {
+  pipeline_runs: {
+    ownerColumn: "id",
+    owner: () => jobRunId,
+    insert: () => ({ trigger: "manual" }),
+    update: { trigger: "schedule" },
+  },
+  pipeline_steps: {
+    ownerColumn: "run_id",
+    owner: () => jobRunId,
+    insert: () => ({ run_id: jobRunId, stage: "match", outcome: "ok" }),
+    update: { detail: "Hijacked" },
+  },
+  pipeline_settings: {
+    ownerColumn: "one",
+    owner: () => "true",
+    insert: () => ({ one: true }),
+    update: { auto_matching: true },
+  },
+  pipeline_setting_events: {
+    ownerColumn: "reason",
+    owner: () => "Seeded",
+    insert: () => ({ auto_matching: true, reason: "Planted" }),
+    update: { reason: "Hijacked" },
+  },
   report_automation: {
     ownerColumn: "one",
     owner: () => "true",

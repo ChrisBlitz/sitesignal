@@ -1,0 +1,42 @@
+# Runs the pipeline once a day. It does nothing until the repository variable
+# PIPELINE_ENABLED is "true" and the two database secrets are set: see README.
+# A failed run makes GitHub email the repository owner. Keep the time in step
+# with src/lib/pipeline/schedule.ts.
+name: Pipeline
+
+on:
+  schedule:
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: vars.PIPELINE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Downloaded listings are kept for a week, so the sources aren't asked daily.
+      - uses: actions/cache@v4
+        with:
+          path: .research
+          key: research-${{ github.run_id }}
+          restore-keys: research-
+      - run: node scripts/pipeline-run.mjs --remote --schedule
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          HEARTBEAT_URL: ${{ secrets.PIPELINE_HEARTBEAT_URL }}

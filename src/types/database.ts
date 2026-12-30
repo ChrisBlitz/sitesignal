@@ -505,14 +505,14 @@ isOneToOne: true
                   ]
                 },"lead_assignments": {
                   Row: {
-                    "assigned_at": string,"assigned_by": string,"assigned_by_email": string,"company_id": string,"delivered": Json | null,"delivered_at": string | null,"id": string,"lead_id": string
+                    "assigned_at": string,"assigned_by": string | null,"assigned_by_email": string,"company_id": string,"delivered": Json | null,"delivered_at": string | null,"id": string,"lead_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_at"?: string,"assigned_by": string,"assigned_by_email"?: string,"company_id": string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id": string
+                    "assigned_at"?: string,"assigned_by"?: string | null,"assigned_by_email"?: string,"company_id": string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id": string
                   }
                   Update: {
-                    "assigned_at"?: string,"assigned_by"?: string,"assigned_by_email"?: string,"company_id"?: string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id"?: string
+                    "assigned_at"?: string,"assigned_by"?: string | null,"assigned_by_email"?: string,"company_id"?: string,"delivered"?: Json | null,"delivered_at"?: string | null,"id"?: string,"lead_id"?: string
                   }
                   Relationships: [
                     {
@@ -780,6 +780,68 @@ isOneToOne: false
       columns: ["issuing_authority_id"]
 isOneToOne: false
       referencedRelation: "permit_authorities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pipeline_runs": {
+                  Row: {
+                    "finished_at": string | null,"id": string,"seq": number,"started_at": string,"trigger": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "finished_at"?: string | null,"id"?: string,"seq"?: never,"started_at"?: string,"trigger": string
+                  }
+                  Update: {
+                    "finished_at"?: string | null,"id"?: string,"seq"?: never,"started_at"?: string,"trigger"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pipeline_setting_events": {
+                  Row: {
+                    "actor_email": string,"actor_id": string | null,"at": string,"auto_matching": boolean,"id": number,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"auto_matching": boolean,"id"?: never,"reason": string
+                  }
+                  Update: {
+                    "actor_email"?: string,"actor_id"?: string | null,"at"?: string,"auto_matching"?: boolean,"id"?: never,"reason"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pipeline_settings": {
+                  Row: {
+                    "auto_matching": boolean,"one": boolean,"updated_at": string,"updated_by_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_matching"?: boolean,"one"?: boolean,"updated_at"?: string,"updated_by_email"?: string
+                  }
+                  Update: {
+                    "auto_matching"?: boolean,"one"?: boolean,"updated_at"?: string,"updated_by_email"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pipeline_steps": {
+                  Row: {
+                    "at": string,"attempts": number,"counts": NonNullable<Json>,"detail": string,"duration_ms": number,"id": number,"outcome": string,"run_id": string,"stage": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"attempts"?: number,"counts"?: NonNullable<Json>,"detail"?: string,"duration_ms"?: number,"id"?: never,"outcome": string,"run_id": string,"stage": string
+                  }
+                  Update: {
+                    "at"?: string,"attempts"?: number,"counts"?: NonNullable<Json>,"detail"?: string,"duration_ms"?: number,"id"?: never,"outcome"?: string,"run_id"?: string,"stage"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pipeline_steps_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "pipeline_runs"
       referencedColumns: ["id"]
     }
                   ]
@@ -1132,6 +1194,9 @@ isOneToOne: false
 "attach_permit":
 { Args: { "p_confirmed_status"?: string,"p_lead_id": string,"p_permit_id": string,"p_version": string }; Returns: string
                            },
+"auto_assign":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "begin_report_send":
 { Args: { "p_company_id": string,"p_fingerprint": string,"p_html": string,"p_subject": string,"p_text": string }; Returns: Json
                            },
@@ -1237,6 +1302,11 @@ isOneToOne: false
 "mark_lead_incorrect":
 { Args: { "p_lead_id": string,"p_reason": string,"p_version": string }; Returns: string
                            },
+"match_conflicts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "business_name": string,"eligible": number,"lead_id": string,"spots": number
+            }[]
+                           },
 "matching_companies":
 { Args: { "p_lead_id": string }; Returns: {
               "assigned_at": string,"assignment_id": string,"company_id": string,"counties": (string)[],"days_left": number,"delivered_at": string,"delivered_leads": number,"name": string,"problem": string,"specialties": (string)[],"waiting_leads": number
@@ -1272,6 +1342,15 @@ isOneToOne: false
 { Args: { "p_permit_id": string }; Returns: {
               "address": string,"city": string,"permit_id": string,"permit_number": string
             }[]
+                           },
+"pipeline_finish":
+{ Args: { "p_run_id": string }; Returns: undefined
+                           },
+"pipeline_start":
+{ Args: { "p_trigger": string }; Returns: Json
+                           },
+"pipeline_step":
+{ Args: { "p_attempts": number,"p_counts": Json,"p_detail": string,"p_duration_ms": number,"p_outcome": string,"p_run_id": string,"p_stage": string }; Returns: undefined
                            },
 "qualify_lead":
 { Args: { "p_lead_id": string,"p_version": string }; Returns: Json
@@ -1355,6 +1434,9 @@ isOneToOne: false
                            },
 "sending_ready":
 { Args: { "p_proof": string }; Returns: boolean
+                           },
+"set_auto_matching":
+{ Args: { "p_enabled": boolean,"p_reason": string }; Returns: string
                            },
 "set_billing_secret":
 { Args: { "p_secret": string }; Returns: undefined

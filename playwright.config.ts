@@ -21,7 +21,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /-faults\.spec\.ts/,
+      testIgnore: [/-faults\.spec\.ts/, /pipeline\.spec\.ts/],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     // Tests that disturb shared state run by themselves once the others finish.
@@ -29,6 +29,13 @@ export default defineConfig({
       name: "faults",
       testMatch: /-faults\.spec\.ts/,
       dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    // Switches matching and delivery on for everyone, so it runs last and alone.
+    {
+      name: "pipeline",
+      testMatch: /pipeline\.spec\.ts/,
+      dependencies: ["faults"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
   ],

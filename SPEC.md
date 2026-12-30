@@ -211,6 +211,18 @@ administrator only; any future outreach must enforce it before sending. See `han
 
 Do not assume automated access to county permit databases is available or permitted.
 
+### Automatic collection and matching (M29)
+
+Requested by the owner on December 29, 2026.
+
+- Permits are collected daily from Loudoun County's public map service (LandMARC Permits Issued), which needs no
+  login. The county's website file list is not read: it loads through an area its robots rules close.
+- The service holds permits in "Issued" status and no structure type or applicant. The monthly spreadsheet upload
+  stays as the fuller record. Collected rows follow the same import rules; a change is flagged, never applied.
+- Automatic matching is **off until an administrator turns it on**. It assigns a qualified lead only when every
+  eligible company fits in its open spots; otherwise an administrator chooses. Every other distribution rule holds.
+- Qualification is unchanged. The pipeline reports how far each permit gets and never qualifies one.
+
 Each permit must contain:
 
 - Permit number.
@@ -356,7 +368,7 @@ Additional rules:
 
 Lead distribution is limited, not exclusive.
 
-The system suggests companies for a qualified lead's open spots; an administrator approves each assignment.
+The system suggests companies for a qualified lead's open spots; an administrator approves each assignment, or the daily run assigns it when automatic matching is on (M29).
 Eligibility is decided by the database, the same way whether one company or several are assigned (M23).
 
 ### Before Any Outreach Is Sent
@@ -1070,7 +1082,7 @@ Do not trust client-provided organization IDs without membership verification.
 
 ## Explicitly Excluded
 
-- Automated permit scraping.
+- Automated permit scraping. (Collection from the county's public map service, 4.2, is not scraping.)
 - Automated cold calling.
 - Automated sales emails.
 - AI-generated unverified leads.

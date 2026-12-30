@@ -32,14 +32,14 @@ export const MAX_COUNTY_ROWS = 5000;
 const MAX_UNPACKED_BYTES = 20_000_000;
 const MAX_CELL_CHARACTERS = 10_000;
 
-const WORK_CLASSES: Record<string, ProjectType> = {
+export const WORK_CLASSES: Record<string, ProjectType> = {
   "Tenant Fit-Up": "tenant_improvement",
   Alteration: "interior_alteration",
   "Change of Use": "change_of_use",
   "Occupancy Only": "occupancy_only",
   "New Construction": "new_construction",
 };
-const STATUSES = ["Issued", "Finaled", "Issued Certificate of Occupancy"];
+export const STATUSES = ["Issued", "Finaled", "Issued Certificate of Occupancy"];
 const EXCLUDED_STRUCTURES = /^(multi-family|single-family|other - residential|data center|temporary)/i;
 
 export interface CountyRow {
@@ -70,8 +70,8 @@ export type CountyResult =
   | { ok: true; rows: CountyRow[]; extraColumns: string[] };
 
 const fail = (error: string): CountyResult => ({ ok: false, error });
-const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
-const titleCase = (value: string) =>
+export const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
+export const titleCase = (value: string) =>
   value.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase());
 
 /** The total size the zip's own directory says its files unpack to. Null when it isn't a zip. */

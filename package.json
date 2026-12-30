@@ -21,6 +21,7 @@
     "stripe:setup": "node --env-file=.env.local scripts/stripe-setup.mjs",
     "test:db": "supabase test db",
     "research:run": "node --env-file=.env.local scripts/research-run.mjs",
+    "pipeline:run": "node --env-file=.env.local scripts/pipeline-run.mjs",
     "test:isolated": "node scripts/test-isolated.mjs"
   },
   "dependencies": {

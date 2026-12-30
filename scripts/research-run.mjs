@@ -12,24 +12,12 @@
  */
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import "./lib/typescript.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const src = join(root, "src");
-registerHooks({
-  resolve(specifier, context, next) {
-    const local = specifier.startsWith("@/")
-      ? pathToFileURL(join(src, specifier.slice(2))).href
-      : /^\.\.?\//.test(specifier) && context.parentURL?.startsWith(pathToFileURL(src).href)
-        ? new URL(specifier, context.parentURL).href
-        : null;
-    return next(local && !local.endsWith(".ts") ? `${local}.ts` : specifier, context);
-  },
-});
 const { loadPermits, nearPermits, runResearch } = await import("../src/lib/enrichment/pipeline.ts");
 const { overtureListing, nppesListings } = await import("../src/lib/enrichment/sources.ts");
 
