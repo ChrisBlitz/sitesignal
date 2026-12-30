@@ -40,14 +40,15 @@ describe("reading the county's business list", () => {
     expect(servedByName(name)).toBe(served);
   });
 
-  it("stores one listing an account, under its trade name, marking new ones", () => {
+  it("lists an account under its trade name, and its legal name when that differs", () => {
     const accounts = accountsFromLines(page);
     const listings = accountListings(accounts, accounts.slice(1), { release: "2026-10-02", retrievedOn: "2026-10-05" });
-    expect(listings).toHaveLength(2);
     expect(listings.map((l) => [l.name, l.category, l.phone])).toEqual([
       ["FERN TEST LAW PLLC", "New business account", ""],
       ["LANTERN DENTAL", "", ""],
+      ["LANTERN TEST HOLDINGS LLC", "", ""],
     ]);
+    expect(listings[2].recordId).toBe(`${listings[1].recordId}-legal`);
   });
 });
 

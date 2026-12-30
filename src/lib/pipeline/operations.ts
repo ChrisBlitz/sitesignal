@@ -4,6 +4,7 @@ import { periodDays } from "@/lib/billing/summary";
 import { loadFindings, loadRun } from "@/lib/enrichment/report";
 import { EXCLUSIONS } from "@/lib/permits/classify";
 import { loadOpportunities } from "@/lib/permits/opportunity";
+import { assessOccupancy, type Occupancy } from "@/lib/research/occupancy";
 import type { Database } from "@/types/database";
 import { evaluate, type Decision, type Evaluation } from "./evaluate";
 import { STAGES, type Stage } from "./schedule";
@@ -19,6 +20,7 @@ export interface Opportunity extends Evaluation {
   businessName: string;
   phone: string;
   month: string;
+  occupancy: Occupancy;
 }
 
 /** Every permit held, with how far it gets without a person. */
@@ -56,6 +58,7 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
       month: permit.issue_date.slice(0, 7),
       businessName: permit.businessName || found?.businessName || "",
       phone: match?.phones[0] ?? "",
+      occupancy: assessOccupancy(found?.grade ?? null, match).status,
       ...evaluate({
         permitNumber: permit.permit_number,
         address: permit.address,

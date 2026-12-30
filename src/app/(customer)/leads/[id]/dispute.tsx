@@ -2,6 +2,7 @@
 
 import { DecisionDialog } from "@/components/decision-dialog";
 import { Button } from "@/components/ui/button";
+import { PROBLEMS } from "@/lib/validation/outreach";
 import { openDispute } from "../actions";
 
 /** Reporting a lead as wrong, and what came of it. */
@@ -53,7 +54,16 @@ export function Dispute({
               title="Report a problem"
               description="We check every report. If the lead is materially wrong, it stops counting toward your guarantee. You can report a lead once."
               confirmLabel="Send report"
-              fields={[{ name: "reason", label: "What is wrong", type: "textarea" }]}
+              fields={[
+                {
+                  name: "problem",
+                  label: "Kind of problem",
+                  type: "select",
+                  defaultValue: "other",
+                  options: Object.entries(PROBLEMS).map(([value, label]) => ({ value, label })),
+                },
+                { name: "reason", label: "What is wrong", type: "textarea" },
+              ]}
               action={(values) => openDispute(id, values)}
             />
           </div>

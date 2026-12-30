@@ -146,6 +146,30 @@ export function fillContact(draft: LeadDraft, type: ContactType, value: string, 
 }
 
 /**
+ * Fills only what is still empty from research. Nothing is confirmed and no
+ * contact is verified: those stay the admin's to do.
+ */
+export function fillSuggestion(
+  draft: LeadDraft,
+  s: {
+    businessName: string; businessType: BusinessType | ""; askForTitle: string; reason: string;
+    evidenceDetail: string; phone: string; phoneSource: string; email: string; emailSource: string;
+  },
+): LeadDraft {
+  let next = draft.businessName.trim() ? draft : renameBusiness(draft, s.businessName);
+  // A different business typed by hand: research is about another one, so nothing is filled.
+  if (!sameText(next.businessName, s.businessName)) return draft;
+  next = { ...next, businessType: next.businessType || s.businessType, askForTitle: next.askForTitle || s.askForTitle };
+  if (!next.reason.trim() && !next.evidenceDetail.trim() && !next.evidenceSource) {
+    next = editEvidence(next, { reason: s.reason, evidenceSource: "other_public_source", evidenceDetail: s.evidenceDetail });
+  }
+  for (const [type, value, source] of [["phone", s.phone, s.phoneSource], ["email", s.email, s.emailSource]] as const) {
+    if (value && !next.contacts[type].value.trim()) next = fillContact(next, type, value, source);
+  }
+  return next;
+}
+
+/**
  * The draft as it will be saved: a saved confirmation does not apply once what
  * it was about has changed. `saved` is what the database holds.
  */

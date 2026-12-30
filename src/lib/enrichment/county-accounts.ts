@@ -86,14 +86,16 @@ export function accountListings(
 ): Listing[] {
   const isNew = new Set(added.map(key));
   const all = new Map([...added, ...active].map((account) => [key(account), account]));
-  return [...all].map(([id, account]) => ({
+  return [...all].flatMap(([id, account]) => {
+    const traded = account.tradeName && account.tradeName !== "N/A" ? account.tradeName : "";
+    const listing: Listing = {
     provider: "loudoun" as const,
     origin: "loudoun_business_accounts",
     license: "Loudoun County published list",
     recordId: id,
     release: read.release,
     retrievedOn: read.retrievedOn,
-    name: (account.tradeName && account.tradeName !== "N/A" ? account.tradeName : account.legalName).slice(0, 200),
+    name: (traded || account.legalName).slice(0, 200),
     street: account.address.slice(0, 300),
     city: account.city.slice(0, 100),
     zip: account.zip,
@@ -103,7 +105,12 @@ export function accountListings(
     website: "",
     email: "",
     updatedOn: read.release,
-  }));
+    };
+    // Directories may use either name, so both are matched. They are one account.
+    return traded && traded.toLowerCase() !== account.legalName.toLowerCase()
+      ? [listing, { ...listing, recordId: `${id}-legal`, name: account.legalName.slice(0, 200) }]
+      : [listing];
+  });
 }
 
 export const NEW_ACCOUNT = "New business account";

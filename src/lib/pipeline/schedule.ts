@@ -4,6 +4,7 @@ export const STAGES = {
   research: "Business research",
   evaluate: "Qualification check",
   match: "Customer matching",
+  billing: "Subscription check",
   reports: "Report delivery",
 } as const;
 export type Stage = keyof typeof STAGES;

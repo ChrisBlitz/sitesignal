@@ -375,6 +375,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contact_suppressions": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"kind": string,"reason": string,"value_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"reason"?: string,"value_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"reason"?: string,"value_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"counties": {
                   Row: {
                     "id": string,"is_live": boolean,"name": string,"state": string
@@ -1261,6 +1275,9 @@ isOneToOne: false
 { Args: { "p_commit": boolean,"p_file_name"?: string,"p_invalid"?: number,"p_rows": Json }; Returns: {
               "outcome": string,"row_number": number
             }[]
+                           },
+"is_suppressed":
+{ Args: { "p_kind": string,"p_value": string }; Returns: boolean
                            },
 "job_accepted":
 { Args: { "p_at": number,"p_job_proof": string,"p_message_id": string,"p_proof": string,"p_send_id": string }; Returns: string

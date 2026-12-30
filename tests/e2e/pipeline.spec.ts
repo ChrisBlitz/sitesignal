@@ -168,6 +168,25 @@ test("a new permit goes from the county service to a customer's report", async (
 
   await test.step("shows what is left for a person", async () => {
     await signIn(page, ui.email);
+    await expect(page.getByRole("list", { name: "Tasks" })).toContainText("to call or email");
+
+    // Research fills the form; it confirms and verifies nothing.
+    await page.goto(`/admin/research/${await permitId("DENTAL")}`);
+    await page.getByRole("button", { name: "Fill empty fields from research" }).click();
+    await expect(page.getByLabel("Business name")).toHaveValue("Lantern Test Dental");
+    await expect(page.getByLabel("Business phone")).toHaveValue("703-555-0161");
+    await expect(page.getByLabel("Phone status")).toHaveValue("not_researched");
+    for (const [name, path] of [["research", page.url()], ["overview", "/admin"]]) {
+      for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        // Leaving with the filled, unsaved form asks first.
+        page.once("dialog", (dialog) => void dialog.accept());
+        await page.goto(path);
+        expect(await overflow(page), `${name} at ${width}`).toBeLessThanOrEqual(0);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/m31-${name}-${width}.png`, fullPage: true });
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/admin/operations");
     const calls = page.getByRole("table", { name: "Ready for a phone call" });
     await expect(calls.getByText("703-555-0161")).toBeVisible();

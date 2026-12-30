@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../src/types/database";
@@ -281,6 +282,7 @@ beforeAll(async () => {
     ["lead_status_events", { assignment_id: beta.companyId, company_id: beta.companyId, status: "won" }],
     ["lead_notes", { assignment_id: beta.companyId, company_id: beta.companyId, body: "Private" }],
     ["lead_disputes", { assignment_id: beta.companyId, company_id: beta.companyId, lead_id: leadId, reason: "Wrong" }],
+    ["contact_suppressions", { kind: "email", value_hash: randomBytes(32).toString("hex"), reason: "Seeded" }],
   ] as const) {
     const added = ownerInsert(table, row);
     if (added.error) throw new Error(added.error.message);
@@ -306,6 +308,12 @@ const TABLES: Record<
     update: Record<string, unknown>;
   }
 > = {
+  contact_suppressions: {
+    ownerColumn: "reason",
+    owner: () => "Seeded",
+    insert: () => ({ kind: "phone", value_hash: randomBytes(32).toString("hex") }),
+    update: { reason: "Hijacked" },
+  },
   pipeline_runs: {
     ownerColumn: "id",
     owner: () => jobRunId,

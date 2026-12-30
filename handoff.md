@@ -1232,3 +1232,10 @@ recommendation.
 
 See `docs/m30-supply-expansion-results.md`. Loudoun business accounts are the third research source (`src/lib/enrichment/county-accounts.ts`, rules m30.1). Measured: 0 qualified leads, 7 locations worth a call in about six months. Open for the owner: call those 7 and resolve the 12 conflicts; ask Loudoun and Fairfax in writing about commercial use; decide whether to keep selling a six-lead guarantee.
 If browser waits time out on this Mac, check its load and run `playwright test --workers=2`.
+
+## Automation (M31)
+
+- `docs/m31-launch-readiness.md` (verdict, scorecard, what is off) and `docs/source-permissions.md`.
+- New: `src/lib/research/`, `src/lib/operations/`, `src/lib/review/auto-approval.ts`, `src/lib/enrichment/website.ts`, `scripts/watchdog.mjs`; migration `20261230000000`. Apply it before any deployment.
+- The alternate-name duplicate protection already refuses qualification with an admin override; do not turn it into a hard duplicate, which removes the override and was slow.
+- Open: written data permissions, the guarantee decision, real calls, hosting.

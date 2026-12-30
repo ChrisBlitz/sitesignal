@@ -34,6 +34,9 @@ import { ResearchHistory } from "../history";
 import { IdentityPanel } from "../identity-panel";
 import { ResearchQueue } from "../queue";
 import { ResearchForm } from "../research-form";
+import { SuggestionPanel } from "../suggestion-panel";
+import { loadFindings } from "@/lib/enrichment/report";
+import { suggestionFor } from "@/lib/research/suggest";
 
 export const metadata: Metadata = { title: "Lead research" };
 
@@ -99,6 +102,21 @@ export default async function ResearchPermitPage({
   // What research says against this permit's lead, if it has one.
   const [review] = research ? await loadReview(supabase, research.id) : [];
 
+  const [finding] = open && !permit.removed_at ? await loadFindings(supabase, new Date(), permit.id) : [];
+  const suggestion = finding
+    ? suggestionFor(
+        {
+          number: permit.permit_number,
+          address: permit.address,
+          city: permit.city,
+          projectType: permit.project_type as ProjectType,
+          issueDate: permit.issue_date,
+          description: permit.description,
+        },
+        finding,
+      )
+    : null;
+
   const record = (
     <>
         {review ? <Concerns lead={review} /> : null}
@@ -110,6 +128,7 @@ export default async function ResearchPermitPage({
           </p>
         ) : null}
         <OpportunityPanel opportunity={opportunity} />
+        {suggestion ? <SuggestionPanel suggestion={suggestion} /> : null}
         {identity ? <IdentityPanel permit={permit} identity={identity} contacts={contacts} queue={contactQueue} /> : null}
         <section aria-labelledby="record">
           <h2 id="record" className="mb-2 text-section font-semibold">

@@ -1,6 +1,7 @@
 /**
  * The whole routine pipeline, with nobody signed in:
- * collect permits → research them → check qualification → match → reports.
+ * collect permits → research them → check qualification → match →
+ * check subscriptions → reports.
  *
  *   pnpm pipeline:run              one run now
  *   pnpm pipeline:run --remote     allow a database that is not on this machine
@@ -21,6 +22,9 @@ const root = resolve(import.meta.dirname, "..");
 const { fetchFeatures, rowsFromFeatures, SERVICE_URL, SOURCE_NAME } = await import("../src/lib/pipeline/county-service.ts");
 const { countDecisions, loadEvaluations } = await import("../src/lib/pipeline/operations.ts");
 const { pingHeartbeat } = await import("../src/lib/reports/heartbeat.ts");
+const { stripeClient } = await import("../src/lib/stripe/client.ts");
+const { stripeSettings } = await import("../src/lib/stripe/rules.ts");
+const { syncCompany } = await import("../src/lib/stripe/sync.ts");
 
 const flags = new Set(process.argv.slice(2));
 const env = process.env;
@@ -93,6 +97,7 @@ async function research() {
   const args = [join(root, "scripts/research-run.mjs")];
   if (flags.has("--remote")) args.push("--remote");
   const held = ["overture.geojsonl", "nppes.json", "loudoun-business.json"];
+  if (env.RESEARCH_WEBSITES === "1") held.push("websites.json");
   if (held.every((file) => recent(join(cache, file)))) args.push("--skip-download");
   const child = spawnSync(process.execPath, args, { encoding: "utf8", env, timeout: 20 * 60_000 });
   process.stdout.write(child.stdout ?? "");
@@ -116,6 +121,38 @@ async function match() {
   return counts.enabled ? { counts } : { outcome: "skipped", detail: "Automatic matching is off.", counts };
 }
 
+/**
+ * Reads each customer's subscription from Stripe, in case a notification was
+ * lost. It sends no email. Test keys only, like the rest of billing.
+ */
+async function billing() {
+  const settings = stripeSettings(env);
+  const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!settings || !key) return { outcome: "skipped", detail: "Billing isn't set up." };
+  const companies = await ask(
+    "Could not read the customers",
+    supabase.from("companies").select("id, stripe_customer_id").not("stripe_customer_id", "is", null),
+  );
+  // The same signed path the webhook uses, so the server key writes nothing here.
+  const database = createClient(url, key, { auth: { persistSession: false } });
+  const stripe = stripeClient(settings);
+  const counts = { checked: 0, failed: 0 };
+  for (const company of companies) {
+    try {
+      const result = await syncCompany(stripe, database, settings, {
+        companyId: company.id, customerId: company.stripe_customer_id, email: null,
+      });
+      if (result === "not_set_up") return { outcome: "skipped", detail: "Billing isn't set up in the database.", counts };
+      counts.checked += 1;
+    } catch (error) {
+      console.error(`Subscription check: ${error.message}`);
+      counts.failed += 1;
+    }
+  }
+  if (counts.failed) throw new Error(`${counts.failed} customers could not be checked.`);
+  return { counts };
+}
+
 /** The reports job has its own schedule on the host; this calls it only when asked to. */
 async function reports() {
   const target = env.PIPELINE_REPORTS_URL?.trim();
@@ -137,7 +174,7 @@ if (started.result === "busy") {
 }
 
 let failures = 0;
-for (const [stage, work] of Object.entries({ collect, research, evaluate: check, match, reports })) {
+for (const [stage, work] of Object.entries({ collect, research, evaluate: check, match, billing, reports })) {
   const begun = Date.now();
   let attempts = 0;
   let result;

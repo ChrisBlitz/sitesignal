@@ -1148,6 +1148,10 @@ Do not trust client-provided organization IDs without membership verification.
 
 **The initial product is a focused lead intelligence service, not a general-purpose CRM or sales automation platform.**
 
+### Automation and readiness (M31)
+
+Research may fill empty fields of the lead form, including a drafted cleaning reason; it confirms nothing and verifies no contact. Occupancy is reported separately from identity and is advisory. A proposed automatic-approval rule is displayed and is not in force: only an admin qualifies a lead. Business websites may be read only when `RESEARCH_WEBSITES=1`. Do-not-contact entries are permanent. The public pages are off until `PUBLIC_SITE=1`. No qualification, matching, guarantee, pricing, refund or billing rule changed. See `docs/m31-launch-readiness.md`.
+
 ### County business accounts (M30)
 
 Automated research also reads Loudoun County's published Active and New Business Accounts lists. An account is evidence of who occupies an address, never verification, contact information or a lead. Accounts are stored only for permit buildings and are visible to admins only. The nine requirements, the guarantee, pricing and billing are unchanged. No other county is collected: Fairfax's terms do not permit this use. Commercial use of the Loudoun lists is unconfirmed. See `docs/m30-supply-expansion-results.md`.

@@ -21,6 +21,7 @@ import {
   DETAILS,
   editContactValue,
   fillContact,
+  fillSuggestion,
   editEvidence,
   effectiveDraft,
   EVIDENCE_SOURCES,
@@ -219,6 +220,7 @@ export function ResearchForm({
           value={{
             useName: (name) => setDraft((now) => renameBusiness(now, name)),
             useContact: (type, value, sourceUrl) => setDraft((now) => fillContact(now, type, value, sourceUrl)),
+            fill: (suggestion) => setDraft((now) => fillSuggestion(now, suggestion)),
           }}
         >
           {children}

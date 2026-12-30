@@ -22,6 +22,7 @@
     "test:db": "supabase test db",
     "research:run": "node --env-file=.env.local scripts/research-run.mjs",
     "pipeline:run": "node --env-file=.env.local scripts/pipeline-run.mjs",
+    "watchdog": "node --env-file=.env.local scripts/watchdog.mjs",
     "test:isolated": "node scripts/test-isolated.mjs"
   },
   "dependencies": {

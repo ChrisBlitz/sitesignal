@@ -8,7 +8,8 @@
  *   pnpm research:run --remote        allow a database that is not on this machine
  *
  * It reads Overture Maps, the NPPES registry and Loudoun County's published
- * business accounts, and nothing else. It confirms no
+ * business accounts, and nothing else. With RESEARCH_WEBSITES=1 it also reads
+ * the home and contact pages of the businesses those name at permit addresses. It confirms no
  * business, verifies no contact, qualifies no lead and contacts nobody.
  */
 import { createHash } from "node:crypto";
@@ -22,6 +23,7 @@ const root = resolve(import.meta.dirname, "..");
 const { loadPermits, nearPermits, runResearch } = await import("../src/lib/enrichment/pipeline.ts");
 const { overtureListing, nppesListings } = await import("../src/lib/enrichment/sources.ts");
 const { accountListings, accountsFromLines, asOfDay, COUNTY_LISTS } = await import("../src/lib/enrichment/county-accounts.ts");
+const { checkSite, targetsFrom } = await import("../src/lib/enrichment/website.ts");
 
 const flags = new Set(process.argv.slice(2));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -46,7 +48,10 @@ const files = {
   overture: join(cache, "overture.geojsonl"),
   nppes: join(cache, "nppes.json"),
   loudoun: join(cache, "loudoun-business.json"),
+  website: join(cache, "websites.json"),
 };
+/** Off unless asked for: see docs/source-permissions.md. */
+const WEBSITES = process.env.RESEARCH_WEBSITES === "1";
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 /**
@@ -149,6 +154,30 @@ function readLoudoun() {
   return { release, license: "Loudoun County published list", raw: data.active.length, listings };
 }
 
+/** The websites of businesses the other sources place at permits, one at a time. */
+async function downloadWebsites() {
+  const targets = targetsFrom(others, permits, Number(process.env.RESEARCH_WEBSITE_LIMIT) || 250);
+  const found = [];
+  let unread = 0;
+  for (const target of targets) {
+    try {
+      const listing = await checkSite(target, new Date().toISOString().slice(0, 10));
+      if (listing) found.push(listing);
+    } catch {
+      unread += 1;
+    }
+    await new Promise((done) => setTimeout(done, 1_000));
+  }
+  console.log(`websites: ${targets.length} tried, ${found.length} state the address, ${unread} could not be read.`);
+  writeFileSync(`${files.website}.part`, JSON.stringify({ tried: targets.length, found }));
+  renameSync(`${files.website}.part`, files.website);
+}
+
+function readWebsites() {
+  const { tried, found } = JSON.parse(readFileSync(files.website, "utf8"));
+  return { release: day(files.website), license: "Each business’s own website", raw: tried, listings: found };
+}
+
 const day = (file) => statSync(file).mtime.toISOString().slice(0, 10);
 
 async function readOverture() {
@@ -183,7 +212,10 @@ const sources = {
   overture: [downloadOverture, readOverture],
   nppes: [downloadNppes, readNppes],
   loudoun: [downloadLoudoun, readLoudoun],
+  // Last: it reads the sites the others found.
+  ...(WEBSITES ? { website: [downloadWebsites, readWebsites] } : {}),
 };
+const others = [];
 for (const [provider, [download, read]] of Object.entries(sources)) {
   try {
     if (!flags.has("--skip-download") || !existsSync(files[provider])) {
@@ -192,6 +224,7 @@ for (const [provider, [download, read]] of Object.entries(sources)) {
     }
     const { release, license, raw, listings } = await read();
     const kept = nearPermits(listings, permits);
+    others.push(...kept);
     // The same facts give the same checksum, whatever day they were read.
     const checksum = createHash("sha256")
       .update(JSON.stringify(kept.toSorted((a, b) => a.recordId.localeCompare(b.recordId)), (key, value) => (key === "release" || key === "retrievedOn" ? undefined : value)))

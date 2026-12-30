@@ -99,6 +99,10 @@ pnpm pipeline:run        # collect, research, check, match; safe to run again
 It reads the county's public map service, then researches as above. It verifies no contact, qualifies no lead and
 contacts nobody. Admin > Operations shows what it did and what is left for you.
 
+Admin > Overview lists what is waiting for you. `pnpm watchdog` says whether runs are healthy. Optional switches,
+all off: `RESEARCH_WEBSITES=1`, `PUBLIC_SITE=1`, `ALERT_WEBHOOK_URL` (see `.env.example` and
+`docs/m31-launch-readiness.md`).
+
 **To run it daily without you** (not set up yet):
 
 1. Host the database and apply the migrations.

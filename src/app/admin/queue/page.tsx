@@ -8,7 +8,10 @@ import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { BUSINESS_TYPES, specialtyFor, SPECIALTIES } from "@/lib/domain";
 import { ineligibilityText } from "@/lib/matching/eligibility";
+import { loadFindings } from "@/lib/enrichment/report";
 import { requireAdmin } from "@/lib/permissions";
+import { assessOccupancy, type Occupancy } from "@/lib/research/occupancy";
+import { approvalBlockers } from "@/lib/review/auto-approval";
 import { loadReview } from "@/lib/review/load";
 import {
   openConcerns,
@@ -46,7 +49,11 @@ const EMPTY: Record<View, string> = {
 export default async function QueuePage({ searchParams }: PageProps<"/admin/queue">) {
   await requireAdmin();
   const params = await searchParams;
-  const leads = await loadReview(await createClient());
+  const supabase = await createClient();
+  const [leads, findings] = await Promise.all([loadReview(supabase), loadFindings(supabase, new Date())]);
+  const occupancy = new Map(
+    findings.map((f) => [f.permitId, assessOccupancy(f.grade, f.matches.find((m) => m.name === f.businessName)).status]),
+  );
   const lists = Object.fromEntries(
     Object.keys(VIEWS).map((view) => [view, leads.filter((lead) => viewOf(lead) === view)]),
   ) as Record<View, ReviewLead[]>;
@@ -77,7 +84,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/admin/queu
         <ul aria-label={VIEWS[view]} className="grid max-w-3xl gap-3">
           {rows.map((lead) => (
             <li key={lead.leadId}>
-              <Card lead={lead} view={view} />
+              <Card lead={lead} view={view} occupancy={occupancy.get(lead.permitId) ?? null} />
             </li>
           ))}
         </ul>
@@ -104,7 +111,8 @@ export default async function QueuePage({ searchParams }: PageProps<"/admin/queu
   );
 }
 
-function Card({ lead, view }: { lead: ReviewLead; view: View }) {
+function Card({ lead, view, occupancy }: { lead: ReviewLead; view: View; occupancy: Occupancy | null }) {
+  const blockers = view === "ready" ? approvalBlockers(lead, occupancy) : [];
   const { facts } = lead;
   const name = facts.businessName || `${facts.address}, ${facts.city}`;
   const checks = requirements(lead);
@@ -140,6 +148,14 @@ function Card({ lead, view }: { lead: ReviewLead; view: View }) {
       </div>
 
       <Concerns lead={lead} />
+
+      {view === "ready" ? (
+        <p className="text-xs text-muted-foreground">
+          {blockers.length
+            ? `Proposed automatic approval (off) would not cover this: ${blockers.join(" ")}`
+            : "Proposed automatic approval (off) would cover this. It still needs your approval."}
+        </p>
+      ) : null}
 
       {view === "missing" ? (
         <ul aria-label={`Missing: ${name}`} className="grid gap-1">

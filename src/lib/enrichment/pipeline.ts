@@ -105,7 +105,7 @@ export function proposalFor(result: Result, permit: ResearchPermit) {
     name: chosen.name,
     website: chosen.websites[0] ?? "",
     evidence: chosen.sources.slice(0, 3).map((source) => ({
-      kind: source.provider === "nppes" ? "public_registry" : "other_public_source",
+      kind: source.provider === "nppes" ? "public_registry" : source.provider === "website" ? "business_website" : "other_public_source",
       sourceUrl: source.url,
       // No phone or email here: evidence is permanent, and a contact must stay erasable.
       statement:

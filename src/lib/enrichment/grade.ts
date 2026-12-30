@@ -25,6 +25,7 @@ export const PROVIDERS = {
   overture: "Overture Maps places",
   nppes: "NPPES registry",
   loudoun: "Loudoun County business accounts",
+  website: "Business’s own website",
 } as const;
 export type Provider = keyof typeof PROVIDERS;
 
@@ -96,7 +97,8 @@ export interface Result {
   matches: Match[];
 }
 
-export const sourceUrl = (listing: Pick<Listing, "provider" | "recordId">) => {
+export const sourceUrl = (listing: Pick<Listing, "provider" | "recordId"> & { website?: string }) => {
+  if (listing.provider === "website") return listing.website ?? "";
   if (listing.provider === "loudoun") return COUNTY_LISTS.active.url;
   return listing.provider === "nppes"
     ? `https://npiregistry.cms.hhs.gov/provider-view/${encodeURIComponent(listing.recordId.split("-")[0])}`
@@ -126,11 +128,15 @@ interface Placed {
 function same(a: Placed, b: Placed): boolean {
   if (a.address.unit && b.address.unit && a.address.unit !== b.address.unit) return false;
   if (nameKey(a.listing.name) === nameKey(b.listing.name)) return true;
+  // The county's trade and legal names for one account.
+  if (a.listing.provider === "loudoun" && b.listing.provider === "loudoun" && accountOf(a.listing) === accountOf(b.listing)) return true;
   const phone = digits(a.listing.phone);
   const site = host(a.listing.website);
   const linked = (phone && phone === digits(b.listing.phone)) || (site && site === host(b.listing.website));
   return Boolean(linked) && sharesName(a.listing.name, b.listing.name);
 }
+
+const accountOf = (listing: Listing) => listing.recordId.replace(/-legal$/, "");
 
 const RANK: UnitMatch[] = ["suite", "building", "other_suite"];
 

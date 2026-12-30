@@ -2,12 +2,14 @@
 
 import { createContext, useContext } from "react";
 import { Button } from "@/components/ui/button";
+import type { Suggestion } from "@/lib/research/suggest";
 import type { ContactType } from "@/lib/validation/contact";
 
 /** Provided by the research form, so what was researched can be put into it. */
 export const LeadForm = createContext<{
   useName: (name: string) => void;
   useContact: (type: ContactType, value: string, sourceUrl: string) => void;
+  fill: (suggestion: Suggestion) => void;
 } | null>(null);
 
 /** Fills in the name only. Address, contacts and evidence are still confirmed by hand. */
