@@ -82,7 +82,7 @@ describe("county map service", () => {
 const input: EvaluateInput = {
   permitNumber: "P", address: "1 A St", projectType: "tenant_improvement", issueDate: "2026-01-01",
   excluded: null, notRelevant: false, qualified: false, confirmed: false,
-  finding: { grade: "A", served: "medical", businessName: "Invented Dental", phone: "703-555-0100", email: "", failed: false, sources: 1, countyAtSuite: false },
+  finding: { grade: "A", served: "medical", businessName: "Invented Dental", phone: "703-555-0100", email: "", failed: false, outdated: false, sources: 1, countyAtSuite: false },
 };
 const found = (over: Partial<NonNullable<EvaluateInput["finding"]>>) => ({ ...input, finding: { ...input.finding!, ...over } });
 
@@ -125,7 +125,7 @@ describe("schedule", () => {
 });
 
 describe("how far the evidence goes", () => {
-  const base = { grade: "B" as const, served: "medical" as const, businessName: "Invented Dental", phone: "", email: "", failed: false, sources: 1, countyAtSuite: false };
+  const base = { grade: "B" as const, served: "medical" as const, businessName: "Invented Dental", phone: "", email: "", failed: false, outdated: false, sources: 1, countyAtSuite: false };
   const support = (over: Partial<NonNullable<EvaluateInput["finding"]>>) => evaluate({ ...input, finding: { ...base, ...over } }).support;
 
   it("keeps identity, occupancy and contact apart", () => {

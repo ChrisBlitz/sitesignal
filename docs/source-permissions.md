@@ -11,6 +11,7 @@ Checked December 30, 2026. Not legal advice. "Unconfirmed" means nothing found f
 | NPPES NPI Registry | Medical listings | **Unconfirmed**. No terms found on the [API page](https://npiregistry.cms.hhs.gov/api-page) (it did not render) or the [download page](https://download.cms.gov/nppes/NPI_Files.html) | None stated | Queried per ZIP, weekly | In use | Confirm with CMS |
 | Businesses' own websites | Address, phone, email | **Unconfirmed**, and each site has its own terms, which are not read | Source link kept | robots.txt obeyed; 3 pages a site; 1 s between sites | **Off** (`RESEARCH_WEBSITES=1` turns it on) | Decide whether to use it at all: it added little |
 | Fairfax County permits | Nothing | **Not permitted**: "internal or personal use" | — | — | Not integrated | Written permission |
-| Prince William, Arlington | Nothing | Terms not readable | — | — | Not integrated | — |
+| Prince William permits | Nothing | **Unconfirmed**. Disclaimer says nothing on reuse; terms page and permit portal refused access | — | — | Not integrated; no dataset found | — |
+| Arlington permits | Nothing | **Not permitted** by the website terms without written permission; API coverage unclear | — | No address field | Not integrated | Written permission |
 
 Customer reports carry business names and contacts that an admin put on a lead. Overture's attribution is shown on the admin research screens only, so add it to customer reports before using an Overture-derived fact there.

@@ -1,12 +1,12 @@
 # SiteSignal: product requirements (current product)
 
-As built on December 30, 2026 (through M32). This describes what the code does today, not the original plan. `SPEC.md` holds the business rules. "SiteSignal" is a temporary name.
+As built on December 30, 2026 (through M33). This describes what the code does today, not the original plan. `SPEC.md` holds the business rules. "SiteSignal" is a temporary name.
 
 ## 1. Status at a glance
 
 - **Not live.** Nothing is deployed, no hosted database, no real email has been sent and no real money has moved.
-- **No qualified leads yet.** About six months of Loudoun permits give 7 locations the software calls worth a call and 11 with conflicting sources; desk checks (M32) support 2 of the 7 (one weakly), leave 1 uncertain and rule out 4; nobody has been contacted (`m32-lead-supply-validation.md`).
-- **The six-lead guarantee is not supported by supply** (`m31-launch-readiness.md`).
+- **No qualified leads yet.** About six months of Loudoun permits give 3 locations worth a call and 14 needing review. Before M33 it was 7 and 11; desk checks (M32) had ruled out 4 of the 7 (`m33-results.md`). Nobody has been contacted.
+- **The six-lead guarantee is not supported by supply**, even with another county and more business types assumed (`m33-county-and-category-supply.md`). No county or category was added.
 - Built and tested: the customer app, the admin app, permit collection, research, matching, reports, billing (Stripe test mode).
 - Built but switched off: public website (home, pricing, FAQ, privacy, terms), drafts awaiting legal review.
 - Not built: outreach of any kind, a second county.
@@ -52,8 +52,8 @@ As built on December 30, 2026 (through M32). This describes what the code does t
 | Permit collection | Loudoun's public map service, last 180 days; repeats skipped; changes flagged, never overwritten | Needs the daily run scheduled (not set up). The service has no applicant or structure type, and returned 83% of the spreadsheet's permits in one comparison |
 | Removing irrelevant permits | Homes, data centers, work with no tenant space, unserved business types | Rules not validated by independent review |
 | Listing download | Overture Maps, NPPES, Loudoun business accounts; refreshed weekly | Loudoun only |
-| Business research | Matches address and suite (county legal and trade names too), groups duplicates, grades the evidence, proposes a business | Never confirms. Names a business at 29 of 213 locations |
-| Occupancy status | Strongly supported, likely, conflicting, outdated or unknown, with reasons | Advisory. 6 likely, none strong, of 115 in play |
+| Business research | Matches address and suite (county legal and trade names too), groups duplicates, grades the evidence, proposes a business | Never confirms. Names a business at 28 of 213 locations |
+| Occupancy status | Strongly supported, likely, conflicting, outdated or unknown, with reasons | 6 likely, none strong, of 114 in play. Outdated evidence goes to review, not the call list; otherwise advisory |
 | Lead form and cleaning reason | "Fill from research" enters name, type, who to ask for, reason, evidence note and published contact | Fills empty fields only; confirms and verifies nothing. 12 locations |
 | Task list | Admin → Overview shows everything waiting for you, urgent first | |
 | Readiness check | Shows which of the nine requirements each lead lacks | Qualifies nothing |
@@ -84,7 +84,7 @@ As built on December 30, 2026 (through M32). This describes what the code does t
 | Run research or the pipeline | `pnpm research:run`, `pnpm pipeline:run`, until scheduled |
 | Upload the county spreadsheet | The app does not download it |
 | Accept or reject proposed businesses | |
-| Settle conflicting sources | 11 locations today |
+| Review doubtful locations | 14 today: conflicting sources, outdated evidence or a doubtful business type |
 | Find contacts beyond published listings | Each with its source |
 | **Call or email to verify** | A website or directory listing never counts |
 | Write the cleaning reason and confirm the evidence | Editing either clears the confirmation |
@@ -165,7 +165,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase, Stripe, Resend, Zod, Vitest,
 
 ## 7. Before launch
 
-1. Show supply: call the supported and uncertain locations from M32, settle the 11 conflicts, measure how many qualify.
+1. Show supply: call the 3 locations on the list, review the 14, measure how many qualify.
 2. Decide the guarantee.
 3. Get written permission for commercial use of the Loudoun business lists; Fairfax if it is wanted.
 4. Any future outreach must check the do-not-contact list before every send.

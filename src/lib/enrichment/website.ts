@@ -122,6 +122,8 @@ export function statesAddress(html: string, street: string, city: string): "suit
   let found: "building" | null = null;
   for (const hit of text.matchAll(new RegExp(`\\b${wanted.number}\\s+[A-Za-z]`, "g"))) {
     const stated = text.slice(hit.index, hit.index + 90).replace(/\b(\d{5})(-\d{4})?.*$/, "");
+    // The same number and street in another town is another place.
+    if (!new RegExp(`\\b${city}\\b`, "i").test(stated)) continue;
     // Another suite named right there is another tenant's address.
     const unit = /(?:\b(?:suite|ste\.?|unit)\b|#)\s*:?\s*([\w-]+)/i.exec(stated)?.[1];
     if (wanted.unit && unit && unit.toLowerCase() !== wanted.unit.toLowerCase()) continue;

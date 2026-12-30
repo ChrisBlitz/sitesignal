@@ -95,7 +95,7 @@ Reaching 3 customers means qualifying about **6 of the 19** open locations every
 
 ## Next recommended software task
 
-Send locations with an "Outdated" occupancy status to the exception list instead of "worth a call". Not implemented. It rests on three cases, and needs its own change with tests.
+Send locations with an "Outdated" occupancy status to the exception list instead of "worth a call". Done in M33: see [m33-results.md](m33-results.md).
 
 ## Next
 

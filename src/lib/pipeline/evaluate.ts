@@ -56,6 +56,8 @@ export interface EvaluateInput {
     phone: string;
     email: string;
     failed: boolean;
+    /** Every listing for the business is over a year old, and the county has no account for it. */
+    outdated: boolean;
     /** Separate sources that list the business, and whether the county has its account at the suite. */
     sources: number;
     countyAtSuite: boolean;
@@ -81,6 +83,9 @@ export const SUPPORT = {
   occupancy: "Current occupancy supported by evidence",
   contact: "Contact found, not verified",
 } as const;
+
+/** Veterinary and pet businesses are not served, whatever category a directory gives them. */
+const ANIMAL_CARE = /\b(pets?|veterinar\w*|animals?)\b/i;
 
 export function evaluate(input: EvaluateInput): Evaluation {
   const found = input.finding;
@@ -123,6 +128,13 @@ export function evaluate(input: EvaluateInput): Evaluation {
   if (found.grade === "C") return answer("exception", "The sources disagree or several businesses fit.");
   if (found.served === "not_served") return answer("rejected", "The business there is of a kind SiteSignal does not serve.");
   const worthCalling = found.grade === "A" || (found.grade === "B" && servedByListing);
+  // Doubtful evidence is reviewed by a person before anyone is called.
+  if (worthCalling && published && found.outdated) {
+    return answer("exception", "Every listing for it is over a year old. Check it is still there before calling.");
+  }
+  if (worthCalling && published && found.served === "medical" && ANIMAL_CARE.test(found.businessName)) {
+    return answer("exception", "Its name suggests animal care, but a source files it as medical. Check what it is.");
+  }
   if (worthCalling && published) {
     return answer("call", "A published contact exists. A call or a reply must confirm it.");
   }

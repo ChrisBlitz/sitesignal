@@ -50,6 +50,7 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
     const found = byPermit.get(permit.id);
     const match = found?.matches.find((m) => m.name === found.businessName);
     const excluded = permit.opportunity.exclusion;
+    const occupancy = assessOccupancy(found?.grade ?? null, match).status;
     return {
       permitId: permit.id,
       permitNumber: permit.permit_number,
@@ -58,7 +59,7 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
       month: permit.issue_date.slice(0, 7),
       businessName: permit.businessName || found?.businessName || "",
       phone: match?.phones[0] ?? "",
-      occupancy: assessOccupancy(found?.grade ?? null, match).status,
+      occupancy,
       ...evaluate({
         permitNumber: permit.permit_number,
         address: permit.address,
@@ -76,6 +77,7 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
               phone: match?.phones[0] ?? "",
               email: match?.emails[0] ?? "",
               failed: Boolean(found.failure),
+              outdated: occupancy === "outdated",
               sources: new Set(match?.sources.map((s) => s.origin)).size,
               countyAtSuite: Boolean(match?.countyAccount && match.unitMatch === "suite"),
             }

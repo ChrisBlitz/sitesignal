@@ -96,9 +96,9 @@ export function tasksFrom(input: TaskInput): Task[] {
   });
   add(input.identityDecisions, {
     id: "identity", urgency: "later",
-    title: many(input.identityDecisions, "location with conflicting sources", "locations with conflicting sources"),
-    why: "The evidence does not settle which business is there.", action: "Choose, or leave unknown",
-    href: "/admin/auto-research?view=conflicts",
+    title: many(input.identityDecisions, "location to review", "locations to review"),
+    why: "The evidence conflicts, is out of date or may be the wrong kind of business.", action: "Review each, or leave it",
+    href: "/admin/operations",
   });
   add(input.countyChanges, {
     id: "county", urgency: "later", title: many(input.countyChanges, "county change to review", "county changes to review"),
