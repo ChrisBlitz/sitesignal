@@ -55,6 +55,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "supabase": "^3.8.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

@@ -1147,3 +1147,7 @@ Do not trust client-provided organization IDs without membership verification.
 10. Build only what supports research, qualification, delivery, and retention.
 
 **The initial product is a focused lead intelligence service, not a general-purpose CRM or sales automation platform.**
+
+### County business accounts (M30)
+
+Automated research also reads Loudoun County's published Active and New Business Accounts lists. An account is evidence of who occupies an address, never verification, contact information or a lead. Accounts are stored only for permit buildings and are visible to admins only. The nine requirements, the guarantee, pricing and billing are unchanged. No other county is collected: Fairfax's terms do not permit this use. Commercial use of the Loudoun lists is unconfirmed. See `docs/m30-supply-expansion-results.md`.

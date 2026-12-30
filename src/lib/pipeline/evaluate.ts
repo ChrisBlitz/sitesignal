@@ -56,6 +56,9 @@ export interface EvaluateInput {
     phone: string;
     email: string;
     failed: boolean;
+    /** Separate sources that list the business, and whether the county has its account at the suite. */
+    sources: number;
+    countyAtSuite: boolean;
   } | null;
 }
 
@@ -68,7 +71,16 @@ export interface Evaluation {
    * force: this only counts what it would change.
    */
   publishedOnly: boolean;
+  /** How far the evidence goes, short of a person. */
+  support: Record<keyof typeof SUPPORT, boolean>;
 }
+
+export const SUPPORT = {
+  identified: "Business identified",
+  identity: "Identity supported by evidence",
+  occupancy: "Current occupancy supported by evidence",
+  contact: "Contact found, not verified",
+} as const;
 
 export function evaluate(input: EvaluateInput): Evaluation {
   const found = input.finding;
@@ -93,7 +105,16 @@ export function evaluate(input: EvaluateInput): Evaluation {
     !input.qualified && !input.excluded && !input.notRelevant && !!found && !found.failed &&
     found.grade === "A" && servedByListing && published;
 
-  const answer = (decision: Decision, why: string): Evaluation => ({ decision, why, requirements, publishedOnly });
+  const identified = Boolean(found?.businessName);
+  const support = {
+    identified,
+    // Two sources agreeing, or the county's own record. Directories repeating each other are still not proof.
+    identity: identified && (found!.sources > 1 || found!.countyAtSuite),
+    // The county's account at the suite, or the permit itself naming the business there.
+    occupancy: identified && (found!.countyAtSuite || found!.grade === "A"),
+    contact: published,
+  };
+  const answer = (decision: Decision, why: string): Evaluation => ({ decision, why, requirements, publishedOnly, support });
   if (input.qualified) return answer("qualified", "An admin approved the lead.");
   if (input.notRelevant) return answer("rejected", "An admin set the permit aside.");
   if (input.excluded) return answer("rejected", input.excluded);
@@ -106,5 +127,6 @@ export function evaluate(input: EvaluateInput): Evaluation {
     return answer("call", "A published contact exists. A call or a reply must confirm it.");
   }
   if (worthCalling) return answer("waiting", "A business was found, with no published contact.");
+  if (identified) return answer("waiting", "A business is listed there, of a type the sources don't state.");
   return answer("waiting", "No source settles which business is there. Tried again when listings change.");
 }

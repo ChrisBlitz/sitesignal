@@ -7,7 +7,8 @@
  *   pnpm research:run --force         accept a source that has shrunk sharply
  *   pnpm research:run --remote        allow a database that is not on this machine
  *
- * It reads Overture Maps and the NPPES registry and nothing else. It confirms no
+ * It reads Overture Maps, the NPPES registry and Loudoun County's published
+ * business accounts, and nothing else. It confirms no
  * business, verifies no contact, qualifies no lead and contacts nobody.
  */
 import { createHash } from "node:crypto";
@@ -20,6 +21,7 @@ import "./lib/typescript.mjs";
 const root = resolve(import.meta.dirname, "..");
 const { loadPermits, nearPermits, runResearch } = await import("../src/lib/enrichment/pipeline.ts");
 const { overtureListing, nppesListings } = await import("../src/lib/enrichment/sources.ts");
+const { accountListings, accountsFromLines, asOfDay, COUNTY_LISTS } = await import("../src/lib/enrichment/county-accounts.ts");
 
 const flags = new Set(process.argv.slice(2));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -40,7 +42,11 @@ const ZIPS = "20105 20117 20129 20132 20135 20141 20147 20148 20152 20158 20164 
 
 const cache = resolve(process.env.RESEARCH_CACHE || join(root, ".research"));
 mkdirSync(cache, { recursive: true });
-const files = { overture: join(cache, "overture.geojsonl"), nppes: join(cache, "nppes.json") };
+const files = {
+  overture: join(cache, "overture.geojsonl"),
+  nppes: join(cache, "nppes.json"),
+  loudoun: join(cache, "loudoun-business.json"),
+};
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 /**
@@ -102,6 +108,47 @@ async function downloadNppes() {
   renameSync(`${files.nppes}.part`, files.nppes);
 }
 
+/**
+ * The county's two business lists, as published PDFs. Its robots.txt allows
+ * these files and asks for ten seconds between requests.
+ */
+async function downloadLoudoun() {
+  const { getDocument, VerbosityLevel } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const read = {};
+  for (const [key, list] of Object.entries(COUNTY_LISTS)) {
+    if (key !== "active") await new Promise((done) => setTimeout(done, 10_000));
+    const response = await fetch(list.url, { headers: { "User-Agent": "research-client" }, signal: AbortSignal.timeout(120_000) });
+    if (!response.ok) throw new Error(`The county answered ${response.status} for its ${key} business list`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > 30_000_000) throw new Error("The county's business list is far larger than expected");
+    const pdf = await getDocument({ data: bytes, verbosity: VerbosityLevel.ERRORS }).promise;
+    const accounts = [];
+    let first = "";
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      const lines = (await (await pdf.getPage(number)).getTextContent()).items.map((item) => item.str ?? "");
+      if (number === 1) first = lines.join(" ");
+      accounts.push(...accountsFromLines(lines));
+    }
+    await pdf.loadingTask.destroy();
+    // The same link could one day hold a different document.
+    if (!first.replace(/\s+/g, " ").includes(list.title) || !accounts.length) {
+      throw new Error(`The county's ${key} business list has changed form`);
+    }
+    read[key] = accounts;
+    read[`${key}AsOf`] = asOfDay(first);
+  }
+  writeFileSync(`${files.loudoun}.part`, JSON.stringify(read));
+  renameSync(`${files.loudoun}.part`, files.loudoun);
+}
+
+function readLoudoun() {
+  const data = JSON.parse(readFileSync(files.loudoun, "utf8"));
+  const release = data.activeAsOf ?? day(files.loudoun);
+  const listings = accountListings(data.active, data.new, { release, retrievedOn: day(files.loudoun) });
+  if (!listings.length) throw new Error("No usable county business accounts");
+  return { release, license: "Loudoun County published list", raw: data.active.length, listings };
+}
+
 const day = (file) => statSync(file).mtime.toISOString().slice(0, 10);
 
 async function readOverture() {
@@ -132,7 +179,11 @@ if (!permits.length) fail("No permits are held. Import the county reports first.
 
 const errors = [];
 const counts = {};
-const sources = { overture: [downloadOverture, readOverture], nppes: [downloadNppes, readNppes] };
+const sources = {
+  overture: [downloadOverture, readOverture],
+  nppes: [downloadNppes, readNppes],
+  loudoun: [downloadLoudoun, readLoudoun],
+};
 for (const [provider, [download, read]] of Object.entries(sources)) {
   try {
     if (!flags.has("--skip-download") || !existsSync(files[provider])) {

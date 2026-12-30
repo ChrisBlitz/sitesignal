@@ -79,8 +79,16 @@ test.beforeAll(async () => {
       },
     ]),
   );
+  writeFileSync(
+    join(cache, "loudoun-business.json"),
+    JSON.stringify({
+      activeAsOf: "2026-01-01",
+      active: [{ legalName: "LANTERN TEST DENTAL PLLC", tradeName: "", address: `${STREET} STE 10`, city: "ASHBURN", zip: "20147" }],
+      new: [],
+    }),
+  );
   // Earlier specs' listings would make these small files look like a shrunken source.
-  for (const provider of ["overture", "nppes"]) {
+  for (const provider of ["overture", "nppes", "loudoun"]) {
     const cleared = await service.rpc("load_source_snapshot", {
       p_provider: provider, p_release: "test", p_license: "test", p_raw_count: 0, p_rows: [], p_force: true,
       p_checksum: "0".repeat(64),

@@ -152,6 +152,33 @@ export default async function OperationsPage() {
       </Section>
 
       <Section
+        id="months"
+        title="Loudoun supply by month"
+        note="Locations by the month their permit was issued. Only “Qualified” counts toward the guarantee."
+      >
+        {data.months.length ? (
+          <DataTable
+            label="Loudoun supply by month"
+            rows={data.months}
+            rowKey={(row) => row.month}
+            columns={[
+              { key: "month", header: "Month", cell: (row) => row.month },
+              { key: "locations", header: "Locations", align: "right", cell: (row) => row.locations },
+              { key: "relevant", header: "Not rejected", align: "right", cell: (row) => row.relevant },
+              { key: "identified", header: "Business named", align: "right", cell: (row) => row.identified },
+              { key: "identity", header: "Identity supported", align: "right", cell: (row) => row.identity },
+              { key: "occupancy", header: "Occupancy supported", align: "right", cell: (row) => row.occupancy },
+              { key: "contact", header: "Contact found", align: "right", cell: (row) => row.contact },
+              { key: "call", header: "Worth a call", align: "right", cell: (row) => row.call },
+              { key: "qualified", header: "Qualified", align: "right", cell: (row) => row.qualified },
+            ]}
+          />
+        ) : (
+          <p>No permits yet.</p>
+        )}
+      </Section>
+
+      <Section
         id="calls"
         title={`Ready for a phone call (${calls.length})`}
         note="These have a business and a published contact. A lead is qualified only after a call or a reply confirms the contact and you approve it."

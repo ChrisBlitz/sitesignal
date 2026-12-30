@@ -18,6 +18,7 @@ export interface Opportunity extends Evaluation {
   city: string;
   businessName: string;
   phone: string;
+  month: string;
 }
 
 /** Every permit held, with how far it gets without a person. */
@@ -52,6 +53,7 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
       permitNumber: permit.permit_number,
       address: permit.address,
       city: permit.city,
+      month: permit.issue_date.slice(0, 7),
       businessName: permit.businessName || found?.businessName || "",
       phone: match?.phones[0] ?? "",
       ...evaluate({
@@ -71,11 +73,47 @@ export async function loadEvaluations(supabase: Client, now = new Date()): Promi
               phone: match?.phones[0] ?? "",
               email: match?.emails[0] ?? "",
               failed: Boolean(found.failure),
+              sources: new Set(match?.sources.map((s) => s.origin)).size,
+              countyAtSuite: Boolean(match?.countyAccount && match.unitMatch === "suite"),
             }
           : null,
       }),
     };
   });
+}
+
+/** One row a location (address and suite), its furthest permit standing for it. */
+export function byLocation(rows: Opportunity[]): Opportunity[] {
+  const rank: Decision[] = ["rejected", "waiting", "exception", "call", "qualified"];
+  // Between permits with the same outcome, the better evidenced one, whatever order they come in.
+  const weight = (row: Opportunity) => rank.indexOf(row.decision) * 10 + Object.values(row.support).filter(Boolean).length;
+  const places = new Map<string, Opportunity>();
+  for (const row of rows) {
+    const place = `${row.address}|${row.city}`.toLowerCase().replace(/\s+/g, " ");
+    const held = places.get(place);
+    if (!held || weight(row) > weight(held) || (weight(row) === weight(held) && row.month > held.month)) places.set(place, row);
+  }
+  return [...places.values()];
+}
+
+/** Supply by the month the permit was issued, newest first. Loudoun is the only county collected. */
+export function monthlySupply(rows: Opportunity[]) {
+  return [...Map.groupBy(byLocation(rows), (row) => row.month)]
+    .toSorted(([a], [b]) => b.localeCompare(a))
+    .map(([month, group]) => {
+      const count = (test: (row: Opportunity) => boolean) => group.filter(test).length;
+      return {
+        month,
+        locations: group.length,
+        relevant: count((row) => row.decision !== "rejected"),
+        identified: count((row) => row.support.identified),
+        identity: count((row) => row.support.identity),
+        occupancy: count((row) => row.support.occupancy),
+        contact: count((row) => row.support.contact),
+        call: count((row) => row.decision === "call"),
+        qualified: count((row) => row.decision === "qualified"),
+      };
+    });
 }
 
 export function countDecisions(rows: Opportunity[]) {
@@ -137,6 +175,7 @@ export async function loadOperations(supabase: Client, now = new Date()) {
   return {
     rows,
     counts: countDecisions(rows),
+    months: monthlySupply(rows),
     research,
     matching: settings.data,
     runs: runs.data ?? [],

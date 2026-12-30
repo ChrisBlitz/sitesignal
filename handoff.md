@@ -1227,3 +1227,8 @@ recommendation.
   stored, so run the command again after importing new permits.
 - The county is fixed to Loudoun in the script (bounding box and ZIP codes). Adding one is a deliberate change.
 - Not checked: the NPPES API's terms page would not load. No person has reviewed the matches.
+
+## Supply (M30)
+
+See `docs/m30-supply-expansion-results.md`. Loudoun business accounts are the third research source (`src/lib/enrichment/county-accounts.ts`, rules m30.1). Measured: 0 qualified leads, 7 locations worth a call in about six months. Open for the owner: call those 7 and resolve the 12 conflicts; ask Loudoun and Fairfax in writing about commercial use; decide whether to keep selling a six-lead guarantee.
+If browser waits time out on this Mac, check its load and run `playwright test --workers=2`.

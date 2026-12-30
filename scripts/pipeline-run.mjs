@@ -92,7 +92,8 @@ async function research() {
   const cache = resolve(env.RESEARCH_CACHE || join(root, ".research"));
   const args = [join(root, "scripts/research-run.mjs")];
   if (flags.has("--remote")) args.push("--remote");
-  if (recent(join(cache, "overture.geojsonl")) && recent(join(cache, "nppes.json"))) args.push("--skip-download");
+  const held = ["overture.geojsonl", "nppes.json", "loudoun-business.json"];
+  if (held.every((file) => recent(join(cache, file)))) args.push("--skip-download");
   const child = spawnSync(process.execPath, args, { encoding: "utf8", env, timeout: 20 * 60_000 });
   process.stdout.write(child.stdout ?? "");
   if (child.status !== 0) {

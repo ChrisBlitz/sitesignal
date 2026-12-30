@@ -179,7 +179,8 @@ export default async function AutoResearchPage({ searchParams }: PageProps<"/adm
         ))}
         <p>
           Contains data from Overture Maps Foundation (overturemaps.org), including Meta, Microsoft and Foursquare
-          contributions, and from the CMS National Plan and Provider Enumeration System.
+          contributions, from the CMS National Plan and Provider Enumeration System, and from Loudoun County’s
+          published business accounts.
         </p>
         <p>To load newer listings, run <code>pnpm research:run</code>.</p>
       </section>

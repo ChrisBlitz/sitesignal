@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fetchFeatures, queryFor, rowsFromFeatures, type Feature } from "@/lib/pipeline/county-service";
-import { evaluate, type EvaluateInput } from "@/lib/pipeline/evaluate";
+import { evaluate, type Decision, type EvaluateInput } from "@/lib/pipeline/evaluate";
+import { monthlySupply, type Opportunity } from "@/lib/pipeline/operations";
 import { nextPipelineRun } from "@/lib/pipeline/schedule";
 
 const authority = { id: "00000000-0000-4000-8000-000000000001", countyId: "00000000-0000-4000-8000-000000000002" };
@@ -81,7 +82,7 @@ describe("county map service", () => {
 const input: EvaluateInput = {
   permitNumber: "P", address: "1 A St", projectType: "tenant_improvement", issueDate: "2026-01-01",
   excluded: null, notRelevant: false, qualified: false, confirmed: false,
-  finding: { grade: "A", served: "medical", businessName: "Invented Dental", phone: "703-555-0100", email: "", failed: false },
+  finding: { grade: "A", served: "medical", businessName: "Invented Dental", phone: "703-555-0100", email: "", failed: false, sources: 1, countyAtSuite: false },
 };
 const found = (over: Partial<NonNullable<EvaluateInput["finding"]>>) => ({ ...input, finding: { ...input.finding!, ...over } });
 
@@ -120,5 +121,38 @@ describe("schedule", () => {
   it("runs daily at 10:30 UTC", () => {
     expect(nextPipelineRun(new Date("2026-03-01T09:00:00Z")).toISOString()).toBe("2026-03-01T10:30:00.000Z");
     expect(nextPipelineRun(new Date("2026-03-01T10:30:00Z")).toISOString()).toBe("2026-03-02T10:30:00.000Z");
+  });
+});
+
+describe("how far the evidence goes", () => {
+  const base = { grade: "B" as const, served: "medical" as const, businessName: "Invented Dental", phone: "", email: "", failed: false, sources: 1, countyAtSuite: false };
+  const support = (over: Partial<NonNullable<EvaluateInput["finding"]>>) => evaluate({ ...input, finding: { ...base, ...over } }).support;
+
+  it("keeps identity, occupancy and contact apart", () => {
+    expect(support({})).toEqual({ identified: true, identity: false, occupancy: false, contact: false });
+    expect(support({ sources: 2 })).toEqual({ identified: true, identity: true, occupancy: false, contact: false });
+    expect(support({ countyAtSuite: true })).toEqual({ identified: true, identity: true, occupancy: true, contact: false });
+    expect(support({ phone: "703-555-0100" }).contact).toBe(true);
+    expect(support({ businessName: "" })).toEqual({ identified: false, identity: false, occupancy: false, contact: false });
+  });
+});
+
+describe("supply by month", () => {
+  it("counts an address once, by its furthest permit", () => {
+    const none = { identified: false, identity: false, occupancy: false, contact: false };
+    const row = (decision: Decision, address: string, month: string) =>
+      ({ decision, address, city: "Ashburn", month, support: none }) as Opportunity;
+    const months = monthlySupply([
+      row("rejected", "1 A St", "2026-09"),
+      row("call", "1 A  st", "2026-10"),
+      row("waiting", "2 B St", "2026-10"),
+    ]);
+    const named = { ...row("call", "1 A St", "2026-10"), support: { ...none, identified: true } };
+    const plain = row("call", "1 A St", "2026-10");
+    expect(monthlySupply([plain, named])[0].identified).toBe(1);
+    expect(monthlySupply([named, plain])[0].identified).toBe(1);
+    expect(months).toEqual([
+      { month: "2026-10", locations: 2, relevant: 2, identified: 0, identity: 0, occupancy: 0, contact: 0, call: 1, qualified: 0 },
+    ]);
   });
 });

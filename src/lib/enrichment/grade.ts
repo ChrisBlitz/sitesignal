@@ -6,9 +6,10 @@ import { nameKey, SHARED_HOSTS } from "@/lib/identity/duplicates";
 import { namesInDescription } from "@/lib/identity/suggest";
 import { compareAddresses, parseAddress, suiteInText, type Address, type UnitMatch } from "./address";
 import { servedOf, type Served } from "./category";
+import { COUNTY_LISTS, NEW_ACCOUNT } from "./county-accounts";
 import { distinctive, namedInText, sharesName } from "./names";
 
-export const RULES_VERSION = "m28.2";
+export const RULES_VERSION = "m30.1";
 const STALE_AFTER_MONTHS = 12;
 const MAX_MATCHES = 12;
 
@@ -20,7 +21,11 @@ export const GRADES = {
 } as const;
 export type Grade = keyof typeof GRADES;
 
-export const PROVIDERS = { overture: "Overture Maps places", nppes: "NPPES registry" } as const;
+export const PROVIDERS = {
+  overture: "Overture Maps places",
+  nppes: "NPPES registry",
+  loudoun: "Loudoun County business accounts",
+} as const;
 export type Provider = keyof typeof PROVIDERS;
 
 export interface Listing {
@@ -68,6 +73,10 @@ export interface Match {
   phones: string[];
   websites: string[];
   emails: string[];
+  /** The county holds a business account for it at the permit's own suite (or address, if there is no suite). */
+  countyAccount?: boolean;
+  /** ...one that the newest quarterly list of new accounts also has. */
+  newAccount?: boolean;
   sources: Source[];
 }
 
@@ -87,10 +96,12 @@ export interface Result {
   matches: Match[];
 }
 
-export const sourceUrl = (listing: Pick<Listing, "provider" | "recordId">) =>
-  listing.provider === "nppes"
+export const sourceUrl = (listing: Pick<Listing, "provider" | "recordId">) => {
+  if (listing.provider === "loudoun") return COUNTY_LISTS.active.url;
+  return listing.provider === "nppes"
     ? `https://npiregistry.cms.hhs.gov/provider-view/${encodeURIComponent(listing.recordId.split("-")[0])}`
     : "https://docs.overturemaps.org/guides/places";
+};
 
 const digits = (phone: string) => phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
 const host = (website: string) => {
@@ -128,7 +139,8 @@ function toMatch(group: Placed[], text: string, today: string): Match {
   cutoff.setUTCMonth(cutoff.getUTCMonth() - STALE_AFTER_MONTHS);
   const listings = group.map((p) => p.listing);
   return {
-    name: listings[0].name,
+    // The county's list gives legal names in capitals. A directory's name reads better when there is one.
+    name: (listings.find((l) => l.provider !== "loudoun") ?? listings[0]).name,
     unitMatch: RANK.find((match) => group.some((p) => p.unitMatch === match))!,
     namedByPermit: listings.some((l) => namedInText(l.name, text)),
     served: listings.some((l) => PUBLIC_BODY.test(l.name)) ? "not_served" : servedOf(listings.map((l) => l.served)),
@@ -136,6 +148,8 @@ function toMatch(group: Placed[], text: string, today: string): Match {
     phones: unique(listings.map((l) => l.phone), digits),
     websites: unique(listings.map((l) => l.website), (w) => host(w) || w),
     emails: unique(listings.map((l) => l.email)),
+    countyAccount: group.some((p) => p.listing.provider === "loudoun" && p.unitMatch === "suite"),
+    newAccount: listings.some((l) => l.provider === "loudoun" && l.category === NEW_ACCOUNT),
     sources: listings.map((l) => ({
       provider: l.provider,
       origin: l.origin,
@@ -240,6 +254,17 @@ export function gradePermit(permit: ResearchPermit, listings: Listing[], today: 
   }
 
   const atSuite = matches.filter((m) => m.unitMatch === "suite");
+  // Old listings linger after a business moves out. The county's account says who is there now.
+  const accounts = atSuite.filter((m) => m.countyAccount);
+  if (atSuite.length > 1 && accounts.length === 1) {
+    const [chosen] = accounts;
+    const other = namedBusinesses(permit).find((name) => distinctive(name).length > 0 && !sharesName(name, chosen.name));
+    if (other) return result("C", chosen, matches, ["The permit appears to name a different business."]);
+    return result("B", chosen, [chosen, ...matches.filter((m) => m !== chosen)], [
+      `${atSuite.length} businesses are listed at this suite; only this one has a county business account.`,
+      "The permit does not name it. It may be the previous tenant.",
+    ]);
+  }
   if (atSuite.length > 1) return result("C", undefined, matches, [`${atSuite.length} different businesses are listed at this suite.`]);
   if (atSuite.length === 1) {
     const [chosen] = atSuite;
@@ -249,6 +274,7 @@ export function gradePermit(permit: ResearchPermit, listings: Listing[], today: 
     if (other) return result("C", chosen, matches, ["The permit appears to name a different business."]);
     return result("B", chosen, matches, [
       "Listed at this suite, but the permit does not name it. It may be the previous tenant.",
+      ...(chosen.countyAccount ? ["The county holds a business account for it here."] : []),
       ...stale(chosen),
     ]);
   }
