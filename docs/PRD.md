@@ -1,11 +1,11 @@
 # SiteSignal: product requirements (current product)
 
-As built on December 30, 2026 (through M31). This describes what the code does today, not the original plan. `SPEC.md` holds the business rules. "SiteSignal" is a temporary name.
+As built on December 30, 2026 (through M32). This describes what the code does today, not the original plan. `SPEC.md` holds the business rules. "SiteSignal" is a temporary name.
 
 ## 1. Status at a glance
 
 - **Not live.** Nothing is deployed, no hosted database, no real email has been sent and no real money has moved.
-- **No qualified leads yet.** About six months of Loudoun permits give 7 locations worth a call and 11 with conflicting sources.
+- **No qualified leads yet.** About six months of Loudoun permits give 7 locations the software calls worth a call and 11 with conflicting sources; desk checks (M32) support 2 of the 7 (one weakly), leave 1 uncertain and rule out 4; nobody has been contacted (`m32-lead-supply-validation.md`).
 - **The six-lead guarantee is not supported by supply** (`m31-launch-readiness.md`).
 - Built and tested: the customer app, the admin app, permit collection, research, matching, reports, billing (Stripe test mode).
 - Built but switched off: public website (home, pricing, FAQ, privacy, terms), drafts awaiting legal review.
@@ -165,7 +165,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase, Stripe, Resend, Zod, Vitest,
 
 ## 7. Before launch
 
-1. Show supply: call the 7 locations, settle the 11 conflicts, measure how many qualify.
+1. Show supply: call the supported and uncertain locations from M32, settle the 11 conflicts, measure how many qualify.
 2. Decide the guarantee.
 3. Get written permission for commercial use of the Loudoun business lists; Fairfax if it is wanted.
 4. Any future outreach must check the do-not-contact list before every send.

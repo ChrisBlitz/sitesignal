@@ -1239,3 +1239,7 @@ If browser waits time out on this Mac, check its load and run `playwright test -
 - New: `src/lib/research/`, `src/lib/operations/`, `src/lib/review/auto-approval.ts`, `src/lib/enrichment/website.ts`, `scripts/watchdog.mjs`; migration `20261230000000`. Apply it before any deployment.
 - The alternate-name duplicate protection already refuses qualification with an admin override; do not turn it into a hard duplicate, which removes the override and was slow.
 - Open: written data permissions, the guarantee decision, real calls, hosting.
+
+## Lead supply validation (M32)
+
+Desk research only, no code change. Of the 7 "worth a call" locations the desk evidence supports 2 (one weakly), leaves 1 uncertain and rules out 4; nothing is verified and nobody was contacted; capacity supports no customer yet. Next software task, not done: send "Outdated" occupancy to exceptions, not calls. See `docs/m32-lead-supply-validation.md`; permission letters are drafted, not sent.
