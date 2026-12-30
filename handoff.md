@@ -1249,3 +1249,7 @@ Desk research only, no code change. Of the 7 "worth a call" locations the desk e
 Outdated evidence and pet or animal businesses filed as medical now go to review, not the call list; "worship" permits are excluded; a business website must name the permit's town. On the M32 sample: calls 7 to 3, review 11 to 14, rejected 98 to 99, qualified 0. The rules were fitted to those cases, so this is not an accuracy figure. See `docs/m33-results.md`. Next is validating a broader niche and lead supply, not more features.
 
 County and category research: Fairfax is the county to add if it gives written permission; Prince William has no usable source; Arlington is restricted and has no addresses. Of 65 locations excluded by business type, childcare and schools, fitness, and personal care and wellness deserve a test. Nothing was added. See `docs/m33-county-and-category-supply.md`.
+
+## Demand and Fairfax (M34)
+
+Documents only. Demand is unmeasured: no interview has happened. Interview guide and blank results template are ready, a Fairfax permission draft is ready and not sent, and supply needed is max(6, 2 x customers) qualified leads a month against 0 today. Viability cannot be concluded yet. Next: run the interviews and the 3 calls, send the requests; no new features. See `docs/m34-customer-demand-validation.md`.

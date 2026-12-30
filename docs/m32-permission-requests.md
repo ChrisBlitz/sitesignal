@@ -26,24 +26,7 @@ Subject: Permission for commercial use of published permit and business account 
 
 ## 2. Fairfax County
 
-SiteSignal does not use Fairfax data. The county's terms authorise reproduction for "internal or personal use" only ([disclaimer](https://www.fairfaxcounty.gov/maps/disclaimer)).
-
-To: GIS and Mapping Services through <https://www.fairfaxcounty.gov/contact/MailForm.aspx?agId=100879> (703-324-2712), copying Land Development Services records, `LDSFOIA@fairfaxcounty.gov`.
-
-Subject: Written permission for commercial use of Building Records (PLUS) data
-
-> Hello,
->
-> I am building [company name], a small service that helps commercial cleaning companies find local businesses that may be moving into or remodelling a space. Your GIS disclaimer authorises reproduction for internal or personal use, so I am asking for written permission for commercial use before using any of it.
->
-> The data: the public Building Records PLUS feature service, limited to commercial certificates of occupancy and commercial alterations.
->
-> The use: identifying commercial projects, which a person then checks. Paying customers would receive the record number, date, address, project type and business name, naming the county as the source. We would not resell the dataset.
->
-> Is this permitted, and under what licence, fee, attribution and query limits? If another office decides, please forward this or tell me whom to ask.
->
-> Thank you,
-> [name], [company], [email], [phone]
+Replaced by the fuller, verified draft in [m34-customer-demand-validation.md](m34-customer-demand-validation.md#3-fairfax-commercial-use-permission). Use that one.
 
 ## 3. CMS (NPPES)
 
