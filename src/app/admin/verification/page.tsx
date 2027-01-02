@@ -38,7 +38,7 @@ export default async function VerificationPage({ searchParams }: PageProps<"/adm
   return (
     <>
       <PageHeader title="Verification" action={<QueueButton />}>
-        What a real person has confirmed about each candidate. Nothing is contacted from here.
+        What a person has confirmed.
       </PageHeader>
 
       {all.length ? (

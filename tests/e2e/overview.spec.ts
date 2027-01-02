@@ -55,7 +55,7 @@ const fits = async (page: Page) => {
 test("the overview shows the period, the guarantee and the latest work", async ({ page }) => {
   await signIn(page, customer.email, "/dashboard");
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Dana\.$/ })).toBeVisible();
   await expect(page.getByText("Subscription active")).toBeVisible();
   await expect(page.getByText("3 of 6 guaranteed leads delivered")).toBeVisible();
   await expect(page.getByText("3 more to meet this period's guarantee")).toBeVisible();
@@ -135,5 +135,5 @@ test("a customer can change their name", async ({ page }) => {
   await expect(page.getByText("Saved.")).toBeVisible();
   await shot(page, "account");
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Robin" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Robin\.$/ })).toBeVisible();
 });

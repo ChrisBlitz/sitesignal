@@ -56,7 +56,7 @@ export function IdentityPanel({
           Business identity
         </h2>
         <p className="text-xs text-muted-foreground">
-          Who occupies the address. Confirming it doesn&apos;t qualify the lead.
+          Confirming doesn&apos;t qualify the lead.
         </p>
       </div>
 

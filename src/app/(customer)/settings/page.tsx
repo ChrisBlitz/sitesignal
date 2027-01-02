@@ -12,7 +12,7 @@ export default async function CompanySettingsPage() {
   return (
     <>
       <PageHeader title="Company settings">
-        We match leads to the areas and specialties you choose here.
+        Areas and specialties we match on.
       </PageHeader>
       <CompanyForm mode="settings" {...data} />
     </>

@@ -93,7 +93,7 @@ export default async function OperationsPage() {
   return (
     <>
       <PageHeader title="Operations" action={<MatchingSwitch enabled={matching.auto_matching} />}>
-        What the daily pipeline did, and what only you can do. Automatic matching is{" "}
+        Automatic matching is{" "}
         {matching.auto_matching ? "on" : "off"}.
       </PageHeader>
 
@@ -295,14 +295,20 @@ export default async function OperationsPage() {
       </Section>
 
       <Section id="costs" title="Operating costs">
-        <p>
+        <details>
+<summary className="cursor-pointer text-primary phone:flex phone:min-h-11 phone:items-center">Running costs</summary>
+<p>
           Pipeline time this month: {data.minutesThisMonth} {data.minutesThisMonth === 1 ? "minute" : "minutes"} of
           about 2,000 free on GitHub. The data sources cost nothing.
         </p>
-        <p className="text-muted-foreground">
+</details>
+        <details>
+<summary className="cursor-pointer text-primary phone:flex phone:min-h-11 phone:items-center">Hosting</summary>
+<p className="text-muted-foreground">
           Hosting is billed by Vercel and Supabase and is not measured here. Selling a subscription needs their paid
           plans, roughly $45 a month together. Check current prices.
         </p>
+</details>
       </Section>
     </>
   );

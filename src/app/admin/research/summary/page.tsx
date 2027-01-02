@@ -72,8 +72,7 @@ export default async function PermitSummaryPage() {
       </Link>
       <PageHeader title="Permit summary">
         <span>
-          Permit activity, not leads. None of these counts are qualified leads or count toward the
-          guarantee.
+          Permit activity, not leads.
         </span>
       </PageHeader>
 

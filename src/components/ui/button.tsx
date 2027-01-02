@@ -15,9 +15,9 @@ const buttonVariants = cva(
       },
       // Phones get 44px touch targets.
       size: {
-        default: "h-[34px] px-4 phone:h-11",
+        default: "h-9 px-4 text-sm font-semibold phone:h-11",
         sm: "h-7 px-3 text-xs phone:h-11 phone:text-sm",
-        icon: "size-[34px] phone:size-11",
+        icon: "size-9 phone:size-11",
       },
     },
     defaultVariants: {

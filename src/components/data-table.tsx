@@ -27,7 +27,7 @@ export function DataTable<Row>({
   rowKey: (row: Row) => string;
 }) {
   return (
-    <div className="rounded-lg border">
+    <div className="overflow-hidden rounded-lg border bg-background">
       <table role="table" aria-label={label} className="w-full border-collapse text-left phone:block">
         <thead role="rowgroup" className="bg-surface phone:sr-only">
           <tr role="row">
@@ -37,7 +37,7 @@ export function DataTable<Row>({
                 role="columnheader"
                 scope="col"
                 className={cn(
-                  "h-8 px-3 text-xs font-normal text-muted-on-tint",
+                  "h-10 px-4 font-mono text-[10px] font-medium uppercase tracking-widest text-muted-on-tint",
                   column.align === "right" && "text-right",
                   column.className,
                 )}
@@ -59,7 +59,7 @@ export function DataTable<Row>({
                   key={column.key}
                   role="cell"
                   className={cn(
-                    "px-3 py-2 align-middle phone:p-0",
+                    "px-4 py-3 align-middle phone:p-0",
                     column.align === "right" && "text-right",
                     index === 0
                       ? "font-medium phone:basis-full phone:text-section"

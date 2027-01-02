@@ -192,12 +192,15 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
               <span className="sr-only">(opens in a new tab)</span>
             </a>
           ) : null}
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          <details>
+<summary className="cursor-pointer text-primary phone:flex phone:min-h-11 phone:items-center">How we label facts</summary>
+<p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <span className="text-xs text-muted-foreground">How we label facts:</span>
             <EvidenceMark evidence={{ kind: "permit" }} />
             <EvidenceMark evidence={{ kind: "estimate" }} />
             <span className="text-xs text-primary">Verified or Reviewed, with a date</span>
           </p>
+</details>
         </section>
 
           <Dispute

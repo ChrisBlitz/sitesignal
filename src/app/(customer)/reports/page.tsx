@@ -24,8 +24,7 @@ export default async function ReportsPage() {
   return (
     <>
       <PageHeader title="Reports">
-        Two reports a period. Both count toward the same six-lead guarantee, in the period
-        they&apos;re delivered. Each period is judged on its own.
+        Two reports a period.
       </PageHeader>
       {next ? (
         <p className="mb-3 flex flex-wrap items-center gap-x-3">
@@ -99,7 +98,7 @@ export default async function ReportsPage() {
         />
       ) : (
         <EmptyState title="No reports yet">
-          Your reports are kept here once we send them, along with the leads in each.
+          Reports appear here once sent.
         </EmptyState>
       )}
     </>

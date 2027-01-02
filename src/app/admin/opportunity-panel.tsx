@@ -54,7 +54,7 @@ export function OpportunityPanel({ opportunity }: { opportunity: Opportunity }) 
           </p>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          Worked out from the permit&apos;s wording. It doesn&apos;t qualify the lead or verify anything.
+          An estimate. It doesn&apos;t qualify the lead or verify anything.
         </p>
       </div>
     </section>

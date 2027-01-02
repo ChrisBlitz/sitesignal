@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { BillingBand } from "@/components/dashboard/billing-band";
+import { LeadTarget } from "@/components/dashboard/lead-target";
+import { MetricCards } from "@/components/dashboard/metric-cards";
+import { RecentReports } from "@/components/dashboard/recent-reports";
 import { DataTable } from "@/components/data-table";
-import { PageHeader, StatStrip } from "@/components/page";
-import { GuaranteeMeter } from "@/components/slot-meter";
+import { PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/states";
 import { StatusMark } from "@/components/status-mark";
 import { Button } from "@/components/ui/button";
-import { GUARANTEED_LEADS, TARGET_LEADS } from "@/lib/billing/plan";
+import { TARGET_LEADS } from "@/lib/billing/plan";
 import { getLeadSummary } from "@/lib/customer-leads/queries";
 import { dayOf, formatDay } from "@/lib/dates";
-import { BUSINESS_TYPES, PROJECT_TYPES, type BusinessType, type ProjectType } from "@/lib/domain";
+import { PROJECT_TYPES, type ProjectType } from "@/lib/domain";
 import { requireCustomer } from "@/lib/permissions";
 import {
   dateOf,
@@ -28,7 +30,6 @@ type Lead = Awaited<ReturnType<typeof listRecentLeads>>[number];
 
 const month = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long" });
 
-const heading = "flex items-baseline justify-between gap-3 text-section font-semibold";
 const allLink =
   "font-normal text-primary underline-offset-2 hover:underline phone:inline-flex phone:min-h-11 phone:items-center";
 
@@ -46,12 +47,15 @@ export default async function DashboardPage() {
   const since = summary.since
     ? `since ${month.format(new Date(`${dayOf(new Date(summary.since))}T00:00:00Z`))}`
     : "so far";
-  const met = delivered >= GUARANTEED_LEADS;
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()),
+  );
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <>
       <PageHeader
-        title={firstName ? `Hello, ${firstName}` : "Hello"}
+        title={firstName ? `${greeting}, ${firstName}.` : "Overview"}
         action={
           counts.toContact ? (
             <Button asChild>
@@ -62,19 +66,17 @@ export default async function DashboardPage() {
           ) : null
         }
       >
-        <span className="text-foreground">{viewer.company.name}</span>
-        {period ? <span>Billing period {formatRange(period.startsOn, period.lastDay)}</span> : null}
-        <StatusMark
-          status={
-            SUBSCRIPTION_STATUSES[viewer.company.blocked ? "on_hold" : subscription.access]
-          }
-        />
+        <span>{viewer.company.name}</span>
       </PageHeader>
 
-      <div className="grid gap-6">
+      <div className="grid gap-4">
+        <BillingBand
+          period={period ? formatRange(period.startsOn, period.lastDay) : null}
+          status={SUBSCRIPTION_STATUSES[viewer.company.blocked ? "on_hold" : subscription.access]}
+        />
         {!viewer.company.blocked && subscription.access !== "active" ? (
-          <p className="flex flex-wrap items-center gap-x-3 rounded-md border px-3 py-2">
-            <span>
+          <p className="flex flex-wrap items-center gap-x-3 rounded-md border border-warning/40 px-3 py-2">
+            <span className="text-warning-text">
               {subscription.access === "none"
                 ? "You don't have a subscription, so no new leads are on the way."
                 : "Your last payment didn't go through."}
@@ -84,61 +86,29 @@ export default async function DashboardPage() {
             </Link>
           </p>
         ) : null}
-        <StatStrip
-          stats={[
+        <MetricCards
+          metrics={[
             {
-              label: "Qualified leads this period",
-              value: delivered,
-              note: period ? `since ${formatDay(period.startsOn)}` : "No current period",
+              label: "Qualified leads",
+              value: `${delivered} / ${TARGET_LEADS}`,
+              note: "Monthly target progress",
+              accent: true,
             },
-            { label: "Leads contacted", value: counts.contacted, note: `of ${counts.total} ${since}` },
-            { label: "Interested businesses", value: counts.interested, note: "incl. quotes requested" },
-            { label: "Contracts won", value: counts.won, note: since },
+            { label: "To contact", value: counts.toContact, note: "New to you" },
+            { label: "Outreach started", value: counts.contacted, note: `of ${counts.total} ${since}` },
+            { label: "Won", value: counts.won, note: `${counts.interested} interested` },
           ]}
         />
 
-        {period ? (
-          <section
-            aria-label="Monthly guarantee"
-            className="grid gap-4 rounded-lg border p-4 lg:grid-cols-2 lg:items-center"
-          >
-            <div className="grid min-w-0 gap-2">
-              <h2 className="text-section font-semibold">
-                {delivered} of {GUARANTEED_LEADS} guaranteed leads delivered
-              </h2>
-              <GuaranteeMeter delivered={delivered} />
-              <p className="text-xs text-muted-foreground">
-                Guaranteed: {GUARANTEED_LEADS}. Target: {TARGET_LEADS}, not guaranteed.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold">
-                {met
-                  ? "Monthly guarantee: met for this period"
-                  : `${GUARANTEED_LEADS - delivered} more to meet this period's guarantee`}
-              </h3>
-              <p className="text-muted-foreground">
-                Both reports in this period count together.{" "}
-                {met
-                  ? "A lead later found incorrect stops counting."
-                  : "If we deliver fewer than six, we refund the period's full price."}
-              </p>
-            </div>
-          </section>
-        ) : null}
-
-        {!counts.total ? (
-          <EmptyState title="Your first leads are on the way">
-            Leads show up here with your first report.
-            {next && next !== "preparing" ? ` It is due ${formatDay(next)}.` : ""}
-          </EmptyState>
-        ) : (
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
-            <section aria-labelledby="recent-leads" className="grid min-w-0 gap-2">
-              <div className={heading}>
-                <h2 id="recent-leads">Recent leads</h2>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)]">
+          {counts.total ? (
+            <section aria-labelledby="recent-leads" className="grid min-w-0 gap-3 rounded-lg border p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="recent-leads" className="text-section font-semibold">
+                  Recent leads
+                </h2>
                 <Link href="/leads" className={allLink}>
-                  All leads
+                  All leads →
                 </Link>
               </div>
               <DataTable
@@ -170,16 +140,8 @@ export default async function DashboardPage() {
                     ),
                   },
                   {
-                    key: "type",
-                    header: "Type",
-                    className: "compact:hidden phone:block",
-                    cell: (lead) => BUSINESS_TYPES[lead.business_type as BusinessType],
-                  },
-                  { key: "location", header: "Location", cell: (lead) => lead.city },
-                  {
                     key: "project",
                     header: "Project",
-                    className: "compact:hidden phone:block",
                     cell: (lead) => PROJECT_TYPES[lead.project_type as ProjectType],
                   },
                   {
@@ -197,50 +159,25 @@ export default async function DashboardPage() {
                 ]}
               />
             </section>
-
-            <section aria-labelledby="recent-reports" className="grid gap-2">
-              <div className={heading}>
-                <h2 id="recent-reports">Recent reports</h2>
-                <Link href="/reports" className={allLink}>
-                  All reports
-                </Link>
-              </div>
-              {reports.length ? (
-                <ul className="border-t">
-                  {reports.slice(0, 2).map((report) => (
-                    <li key={report.id} className="border-b">
-                      <Link
-                        href={`/reports/${report.id}`}
-                        className="flex items-center gap-3 px-1 py-3 hover:bg-surface"
-                      >
-                        <FileText aria-hidden="true" className="size-4 shrink-0" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium">{report.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            Delivered {dateOf(report.sentAt)}
-                          </span>
-                        </span>
-                        <span>
-                          {report.assignmentIds.length}{" "}
-                          {report.assignmentIds.length === 1 ? "lead" : "leads"}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground">No reports yet.</p>
-              )}
-              {next ? (
-                <p className="text-xs text-muted-foreground">
-                  {next === "preparing"
-                    ? "Your next report is being prepared."
-                    : `Next report is due ${formatDay(next)}.`}
-                </p>
-              ) : null}
-            </section>
+          ) : (
+            <EmptyState title="Your first leads are on the way">
+              Leads show up here with your first report.
+              {next && next !== "preparing" ? ` It is due ${formatDay(next)}.` : ""}
+            </EmptyState>
+          )}
+          <div className="grid gap-4">
+            {period ? <LeadTarget delivered={delivered} /> : null}
+            <RecentReports
+              next={counts.total ? next : null}
+              reports={reports.slice(0, 2).map((report) => ({
+                id: report.id,
+                name: report.name,
+                delivered: `Delivered ${dateOf(report.sentAt)}`,
+                leads: report.assignmentIds.length,
+              }))}
+            />
           </div>
-        )}
+        </div>
       </div>
     </>
   );

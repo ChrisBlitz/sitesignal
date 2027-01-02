@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Downloaded datasets and the tool that fetches them.
     ".research/**",
+    // Design exports kept as a visual reference.
+    "src/components/magicpath/**",
   ]),
 ]);
 

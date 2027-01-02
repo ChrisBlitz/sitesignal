@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/permissions";
 import { countDecided, countQueue } from "@/lib/leads/queries";
 import { countPermits } from "@/lib/permits/queries";
 import { initialsFor } from "@/lib/permissions/routes";
+import { todayLabel } from "@/lib/ui/today";
 import { signOut } from "../(auth)/actions";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -21,6 +22,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <AppShell
       variant="admin"
+      today={todayLabel()}
       counts={counts}
       user={{
         initials: initialsFor(viewer.name, viewer.email),

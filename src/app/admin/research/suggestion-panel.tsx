@@ -30,7 +30,7 @@ export function SuggestionPanel({ suggestion }: { suggestion: Suggestion }) {
         Fill empty fields from research
       </Button>
       <p className="mt-1 text-xs text-muted-on-tint">
-        Nothing is confirmed or verified by this. Read it, then confirm the address, the evidence and the contact.
+        Unverified. Check before using.
       </p>
     </section>
   );

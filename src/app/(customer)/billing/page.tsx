@@ -102,11 +102,14 @@ function Guarantee() {
           You get at least {GUARANTEED_LEADS} qualified leads in every monthly billing period,
           counted across both reports.
         </p>
-        <p>
+        <details>
+<summary className="cursor-pointer text-primary phone:flex phone:min-h-11 phone:items-center">Refund details</summary>
+<p>
           If we deliver fewer, we refund that period&apos;s full plan price:{" "}
           {dollars(FIRST_PERIOD_PRICE_CENTS)} for your first month,{" "}
           {dollars(STANDARD_PRICE_CENTS)} after that. Each period is judged on its own.
         </p>
+</details>
         <p>We aim for {TARGET_LEADS} leads a month. That&apos;s a target, not part of the guarantee.</p>
       </div>
     </aside>

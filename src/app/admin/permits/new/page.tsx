@@ -13,7 +13,7 @@ export default async function NewPermitPage() {
   const options = await listPermitFormOptions();
   return (
     <>
-      <PageHeader title="Add permit">Enter it as it appears on the public record.</PageHeader>
+      <PageHeader title="Add permit">From the public record.</PageHeader>
       <PermitForm
         {...options}
         today={dayOf(new Date())}

@@ -20,8 +20,8 @@
   --text-section--line-height: 1.25rem;
   --text-lead: 0.9375rem;
   --text-lead--line-height: 1.5rem;
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.75rem;
+  --text-title: 1.625rem;
+  --text-title--line-height: 2.125rem;
   --text-metric: 1.375rem;
   --text-metric--line-height: 1.875rem;
 
@@ -46,6 +46,7 @@
   --color-input: var(--input);
   --color-ring: var(--progress);
 
+  --color-app: #f7f8fa;
   --color-surface: var(--surface);
   --color-tint: var(--tint);
   /* Marks and slots only. White text on this color fails contrast. */
@@ -71,7 +72,7 @@
 :root {
   --background: #ffffff;
   --foreground: #182230;
-  --muted-foreground: #697586;
+  --muted-foreground: #5b6778;
   --muted-on-tint: #5b6778;
   --surface: #f7f8fa;
   --tint: #e7f4f1;
@@ -92,6 +93,10 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Bordered panels sit white on the grey work area. :where keeps utilities able to override. */
+  :where(.bg-app) :where(.rounded-lg.border) {
+    background: var(--background);
   }
   /* Chrome doesn't count the day, month and year parts of a date field as keyboard focus on the field. */
   :focus-visible,

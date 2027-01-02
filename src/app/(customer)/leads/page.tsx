@@ -60,8 +60,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
 
       {!summary.total ? (
         <EmptyState title="Your first leads are on the way">
-          We&apos;re researching permits in your counties now. Leads show up here with your first
-          report.
+          Leads arrive with your first report.
         </EmptyState>
       ) : !rows.length ? (
         <EmptyState
@@ -150,10 +149,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
               },
             ]}
           />
-          <p className="mt-3 text-xs text-muted-foreground">
+          <details>
+<summary className="cursor-pointer text-primary phone:flex phone:min-h-11 phone:items-center">About these icons</summary>
+<p className="mt-3 text-xs text-muted-foreground">
             Every lead has a working phone or email and a job title to ask for. The person icon is
             solid when we also found a name.
           </p>
+</details>
         </>
       )}
 

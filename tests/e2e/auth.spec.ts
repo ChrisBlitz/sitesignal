@@ -108,7 +108,7 @@ test("a new customer registers, confirms, signs out, signs in and is kept out of
 }) => {
   const email = track("customer");
   await register(page, email);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, Robin");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Robin\.$/);
   await expect(page.locator("aside")).toContainText("Robin Cleaning");
 
   await logOut(page);

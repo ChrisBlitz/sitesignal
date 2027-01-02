@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Eyebrow } from "@/components/layout/eyebrow";
 
 export function PageHeader({
   title,
@@ -12,6 +13,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex items-start justify-between gap-4 phone:flex-col">
       <div className="min-w-0">
+        <Eyebrow />
         <h1 className="text-title font-semibold">{title}</h1>
         {children ? (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
@@ -38,7 +40,7 @@ export function StatStrip({
       {stats.map((stat) => (
         <div key={stat.label} className="bg-background p-4">
           <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-          <dd className="text-metric font-semibold">{stat.value}</dd>
+          <dd className="mt-1 font-mono text-2xl">{stat.value}</dd>
           {stat.note ? <dd className="text-xs text-muted-foreground">{stat.note}</dd> : null}
         </div>
       ))}

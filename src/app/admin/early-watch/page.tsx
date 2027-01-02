@@ -25,7 +25,7 @@ export default async function EarlyWatchPage({ searchParams }: PageProps<"/admin
     <>
       <PageHeader title="Early Watch">
         <span role="status">
-          {total} waiting. Real prospects that are too early; none count as qualified leads.
+          {total} waiting. Not counted as leads.
         </span>
       </PageHeader>
 
